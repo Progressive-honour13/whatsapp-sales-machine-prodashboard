@@ -1,0 +1,76 @@
+# WhatsApp Sales Machine Pro — Fresh Full-Stack Build 0.2
+
+This is a NEW project, not connected to the previous application or its production data.
+
+## Included
+- Responsive frontend/dashboard and mobile navigation
+- Supabase Auth UI: sign in, sign up, password reset
+- Express backend with health/config endpoints
+- User JWT validation; API requests use the user's token so Supabase RLS applies
+- Validated CRUD API for contacts, tasks, products, message templates and opportunities
+- Contacts, sales pipeline, tasks, template library, product catalogue, education overview, reports, team blueprint and integration screen
+- CSV contact export
+- PostgreSQL schema for workspaces, membership, contacts, tasks, products, templates, opportunities, conversations, messages, orders, subscriptions and audit events
+
+## Not yet implemented
+Live WhatsApp sending/receiving, Paystack checkout/webhooks, Selar sync, AI calls, background reminders, multi-workspace switching, complete role-specific write policies, file storage, production monitoring and backup/restore. This is a development foundation, not a production-ready SaaS product.
+
+## Setup
+1. Install Node.js 20 or later.
+2. Extract the ZIP and open a terminal in the folder.
+3. Run `npm install`.
+4. Copy `.env.example` to `.env`.
+5. Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` in `.env`.
+6. In a NEW development Supabase project, review and run `supabase/schema.sql` in SQL Editor.
+7. Set the same project URL and anon/public key in `public/config.js`. The anon key is intended for browser use with RLS; never put the service-role key there.
+8. Configure Supabase Auth email settings and redirect URLs for `http://localhost:3000`.
+9. Run `npm start`.
+10. Open `http://localhost:3000`.
+
+## Provision a first development workspace
+The app intentionally does not allow public users to assign themselves the owner role. Create and verify a user through the signup screen, then use Supabase SQL Editor with that user's Auth UUID:
+
+```sql
+insert into public.workspaces(name,business_type,currency)
+values ('My Test Business','general','NGN')
+returning id;
+```
+
+Copy the returned workspace UUID, then run:
+
+```sql
+insert into public.workspace_members(workspace_id,user_id,role)
+values ('PASTE_WORKSPACE_UUID','PASTE_AUTH_USER_UUID','owner');
+```
+
+Replace the placeholders with actual UUIDs. Do not share passwords or keys. The first build supports one workspace membership per user. A secure onboarding/invitation workflow and multi-workspace switching are later phases.
+
+## Environment variables
+`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `PORT`, and `NODE_ENV` are used now. Paystack, WhatsApp, AI and service-role variables are placeholders for later phases. Never commit `.env`.
+
+## Deployment
+- Configure environment variables in the hosting provider.
+- Set `NODE_ENV=production`.
+- Configure Supabase Auth redirect URLs for the deployed domain.
+- Ensure HTTPS.
+- Test RLS and tenant isolation using two separate accounts.
+- Do not enable live payments until server-side Paystack verification and webhook signature validation are implemented.
+- Do not advertise live WhatsApp automation until official messaging, opt-in and webhook flows are tested.
+
+## Pricing carried forward from previous planning
+- Monthly: ₦7,500
+- Annual: ₦75,000
+- Lifetime: ₦250,000
+
+These are planning prices only; no checkout is active in this build. Validate hosting, messaging, AI and support costs before launch.
+
+## Next build sequence
+1. Configure Supabase and test sign-in.
+2. Provision first workspace; test data persistence and tenant isolation.
+3. Build workspace onboarding, invitations and fine-grained roles.
+4. Add audit logging, backup/restore and security testing.
+5. Implement Paystack checkout, server verification and webhooks.
+6. Implement official WhatsApp Business Platform, opt-in, templates and webhooks.
+7. Implement supported Selar import/sync and AI assistant.
+8. Expand institutional/company workflows and advanced reports.
+9. Test on your phone and with an independent friend before advertising.
