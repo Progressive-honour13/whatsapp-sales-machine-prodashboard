@@ -1,4 +1,4 @@
-# WhatsApp Sales Machine Pro — Fresh Full-Stack Build 0.2
+# WhatsApp Sales Machine Pro — Stability Release 0.4.0
 
 This is a NEW project, not connected to the previous application or its production data.
 
