@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1 — Corrected complete package
+- Synced the latest user-provided frontend files into the actual served `public/` directory and matching root copies.
+- Included the logo at `public/assets/wsm-logo.svg`, matching the HTML image path.
+- Preserved the existing Express/Supabase backend, schema, setup instructions and environment example.
+- Added a smoke test for the hover sidebar and logo asset path.
+
+
 ## 0.4.0 — Loading and responsiveness
 - Added an immediate branded first-paint loading screen while configuration and saved authentication state are checked.
 - Added a consistent animated loading overlay for dashboard navigation, sign-in, record saves, task completion, pipeline updates, refresh, and sign-out.
