@@ -38,3 +38,18 @@ body.is-loading{cursor:progress}body.is-loading .global-loader{cursor:progress}.
   .boot-mark img{width:100%;height:100%;object-fit:contain;}
 }
 @media (max-width:720px){.brand-mark img{display:block;width:100%;height:100%;object-fit:contain}.sidebar .brand-mark{padding:5px}.sidebar .brand-mark img{width:100%;height:100%;object-fit:contain}}
+
+/* Release 0.5.2: consent, legal notices, and user-selectable theme */
+.consent-row{display:flex;align-items:flex-start;gap:9px;margin:14px 0 8px;padding:11px 12px;background:#f6f8fb;border:1px solid var(--line);border-radius:9px}
+.consent-row input{width:16px!important;height:16px;flex:0 0 16px;margin:2px 0 0!important;accent-color:var(--green)}
+.auth-card .consent-row label{margin:0;font-size:11px;line-height:1.6;font-weight:500}
+.inline-legal{border:0;background:none;padding:0;color:var(--green);text-decoration:underline;font:inherit;font-weight:750;cursor:pointer}
+.security-notice{padding:11px 12px;margin:10px 0 14px;background:#fff7df;border:1px solid #f1e2b4;border-radius:9px;color:#765819;font-size:11px;line-height:1.55}
+.security-notice p{margin:4px 0 0}.legal-body{padding:20px 24px;max-height:60vh;overflow:auto;line-height:1.65;font-size:13px}.legal-body h3{font-size:14px;margin:16px 0 5px}.legal-body h3:first-child{margin-top:0}.legal-body p{margin:0 0 10px}.theme-options{display:flex;gap:9px;flex-wrap:wrap}.policy-list{padding-left:20px;line-height:1.7;font-size:12px;color:var(--muted)}
+:root[data-theme="dark"]{--ink:#e8eef7;--muted:#a8b5c7;--line:#344256;--bg:#0e1725;--green:#46c69b;--navy:#0b1524;--shadow:0 8px 30px #00000024}
+:root[data-theme="dark"] body{background:var(--bg);color:var(--ink)}
+:root[data-theme="dark"] .sidebar,:root[data-theme="dark"] .topbar,:root[data-theme="dark"] .card,:root[data-theme="dark"] .auth-card,:root[data-theme="dark"] dialog,:root[data-theme="dark"] .boot-card,:root[data-theme="dark"] .loader-card{background:#172337;color:var(--ink);border-color:var(--line)}
+:root[data-theme="dark"] .workspace-switch,:root[data-theme="dark"] .consent-row,:root[data-theme="dark"] .kanban-col,:root[data-theme="dark"] .deal,:root[data-theme="dark"] .field input,:root[data-theme="dark"] .field textarea,:root[data-theme="dark"] .field select,:root[data-theme="dark"] .auth-card input,:root[data-theme="dark"] .search,:root[data-theme="dark"] .select,:root[data-theme="dark"] .icon-btn{background:#101b2b;color:var(--ink);border-color:var(--line)}
+:root[data-theme="dark"] .nav-item{color:#b3c0d2}:root[data-theme="dark"] .nav-item:hover{background:#22334a}:root[data-theme="dark"] .nav-item.active{background:#1b443b;color:#73e0b9}
+:root[data-theme="dark"] td,:root[data-theme="dark"] th,:root[data-theme="dark"] .activity{border-color:var(--line)}:root[data-theme="dark"] .notice,:root[data-theme="dark"] .security-notice{background:#3a301b;color:#f3d994;border-color:#5d4b23}
+:root[data-theme="dark"] .btn.ghost,:root[data-theme="dark"] .icon-btn{background:#101b2b;color:var(--ink);border-color:var(--line)}:root[data-theme="dark"] .auth-wrap{background:radial-gradient(circle at 10% 5%,#173c36 0,transparent 35%),var(--bg)}

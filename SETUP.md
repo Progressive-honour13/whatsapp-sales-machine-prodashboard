@@ -12,6 +12,9 @@ This is a NEW project, not connected to the previous application or its producti
 - CSV contact export
 - PostgreSQL schema for workspaces, membership, contacts, tasks, products, templates, opportunities, conversations, messages, orders, subscriptions and audit events
 
+## Privacy and legal notice
+The app includes starter Terms of Use and Privacy Notice text and a required acknowledgement checkbox at sign-in/sign-up. These are templates, not legal advice. Before commercial launch, customise them to match actual data practices, add a verified privacy contact, jurisdiction, effective date, retention/deletion process, and review them with a qualified professional. Checkbox acceptance is currently client-side UI only and is not recorded as a durable server-side consent/audit event.
+
 ## Not yet implemented
 Live WhatsApp sending/receiving, Paystack checkout/webhooks, Selar sync, AI calls, background reminders, multi-workspace switching, complete role-specific write policies, file storage, production monitoring and backup/restore. This is a development foundation, not a production-ready SaaS product.
 

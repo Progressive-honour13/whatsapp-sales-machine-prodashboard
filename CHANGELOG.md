@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.2
+- Added required Terms of Use and Privacy Notice acknowledgement for sign-in and sign-up (not password reset).
+- Added in-app starter Terms of Use and Privacy Notice dialogs plus security guidance.
+- Expanded Settings with privacy/data protection and security practices.
+- Added persistent light/dark theme preference.
+- Included dashboard UI reference image in docs.
+- Synchronized root and public frontend copies.
+
+# Changelog
+
 ## 0.5.1 — Corrected complete package
 - Synced the latest user-provided frontend files into the actual served `public/` directory and matching root copies.
 - Included the logo at `public/assets/wsm-logo.svg`, matching the HTML image path.
