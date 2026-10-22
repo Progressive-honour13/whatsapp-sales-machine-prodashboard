@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.4 — Branding and navigation correction
+- Added a visible brand logo and product name to the dashboard top bar.
+- Replaced text-symbol navigation marks with consistent inline SVG icons.
+- Preserved the 76px collapsed / 255px hover-expanded desktop sidebar.
+- Kept the existing Supabase project configuration and data schema unchanged.
+- This release improves the presentation layer; it does not claim that every planned integration or workflow is complete.
+
+## Release 0.5.3 — Branding asset fix
+- Explicitly includes the WSM Pro SVG logo at `public/assets/wsm-logo.svg`.
+- Adds an SVG favicon at `public/favicon.svg` and links it from the served HTML.
+- Keeps the existing Release 0.5.2 privacy, security, theme, and app files.
+
+# Changelog
+
 ## 0.5.2
 - Added required Terms of Use and Privacy Notice acknowledgement for sign-in and sign-up (not password reset).
 - Added in-app starter Terms of Use and Privacy Notice dialogs plus security guidance.
