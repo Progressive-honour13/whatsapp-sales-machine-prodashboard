@@ -1,6 +1,6 @@
-# WhatsApp Sales Machine Pro — Stability Release 0.4.0
+# WhatsApp Sales Machine Pro — Release 0.5.6 Setup
 
-This is a NEW project, not connected to the previous application or its production data.
+IMPORTANT: This release must not be used as a reason to create a new Supabase project or replace production data. Preserve the existing Supabase project, workspace, membership, records, and credentials. Review every migration before applying it; do not run destructive SQL. The setup steps below describe configuration and local testing only.
 
 ## Included
 - Responsive frontend/dashboard and mobile navigation

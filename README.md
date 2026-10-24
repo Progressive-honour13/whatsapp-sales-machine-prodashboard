@@ -1,3 +1,26 @@
-# WhatsApp Sales Machine Pro — Stability Release 0.4.0
+# WhatsApp Sales Machine Pro — Release 0.6.0
 
-Read `SETUP.md` before running. Fresh frontend + Express backend + Supabase schema. The current build is a development foundation; integrations and production-hardening remain staged work.
+This is a development foundation, not a production-complete SaaS application.
+
+## Release 0.6.0 updates
+- Adds a machine-readable catalog for all 17 target markets and suggested workflow tags.
+- Adds an additive Supabase migration for organisation onboarding profiles, departments, user preferences, privacy requests, consent history, payment-verification event records, and integration webhook idempotency.
+- Adds an implementation status matrix and safe migration/deployment notes.
+
+## Prior Settings update
+- Explicitly labels the requested Settings areas: Account Settings, Workspace Settings, Team Members / Membership & Roles, Notifications, Integrations, Security & Privacy, Billing & Subscription, and Data Management & Backups; also includes appearance, language/region, currency, reminders, contact data, sessions, audit log, legal documents, and help.
+- Membership screen shows the authenticated user's membership returned by the existing API and describes the role model.
+- UI explicitly identifies features that are informational or still need secure backend implementation.
+
+## Important limitations
+The membership UI is not an invitation or member-administration system. Secure invites, accept-invitation, role changes, member removal, audit records, and complete role-enforced RLS policies remain to be implemented and tested. Live WhatsApp sending, production Paystack subscription activation, AI calls, scheduled reminders, Selar sync, and backup/restore are not claimed as operational.
+
+Use `SETUP.md` for environment setup. Do not expose service-role keys or payment/WhatsApp secrets in browser code. Preserve the existing Supabase project and data.
+
+
+## Verification note
+Local checks run for this package: `node --check server.js`, `node --check public/app.js`, and `npm test` (10 tests passed). These are source-level checks only; they do not verify the live Render deployment or production security/integrations.
+
+
+## Important implementation boundary for 0.6.0
+This release adds market catalog data and an additive database foundation; it does **not** mean all 17 industry workflows or all production integrations are complete. WhatsApp sending/receiving needs Meta app configuration, verified webhook endpoints, approved templates and secrets stored only in Render. Paystack processing needs server-side verification and webhook signature validation. Two-factor authentication depends on a configured identity flow. Backup/restore requires a tested operational storage destination and restore drill. Healthcare workflows require a privacy/security review before sensitive clinical data is stored. Do not advertise these as live until implementation and end-to-end tests are completed.

@@ -42,3 +42,17 @@
 ## 0.3.0 — Stability baseline
 - Improved session-token validation and one-time session refresh/retry on 401 responses.
 - Added smoke tests and deployment checklist.
+
+
+## 0.5.5 — Settings and membership clarity
+- Expanded Settings into 20 distinct configuration and administration areas.
+- Added a membership summary that displays the signed-in user's actual workspace and role returned by the API.
+- Expanded Team & Roles to explain role responsibilities and the missing secure invitation/role-management workflows.
+- Clearly labels settings that are informational, device-local, read-only, or not yet backed by a server workflow.
+- No database migrations, membership changes, or new third-party integrations are claimed in this release.
+
+
+## 0.5.6 — Explicit settings sections
+- Made the requested Settings areas explicit: Account Settings, Workspace Settings, Team Members / Membership & Roles, Notifications, Integrations, Security & Privacy, Billing & Subscription, and Data Management & Backups.
+- Clarified which settings are informational or read-only and which backend workflows are not implemented, to avoid implying unavailable functionality.
+- No database schema, credentials, Supabase project, workspace, or existing records changed.

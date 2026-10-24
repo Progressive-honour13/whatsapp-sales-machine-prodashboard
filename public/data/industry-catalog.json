@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "industries": [
+    {"id":"individual_entrepreneur","name":"Individual entrepreneurs","workflows":["contacts","sales","follow_ups","products","reports"]},
+    {"id":"online_seller","name":"Online sellers","workflows":["product_catalog","enquiries","orders","repeat_customers","checkout_links"]},
+    {"id":"digital_publisher","name":"Digital publishers","workflows":["ebooks","courses","digital_downloads","campaigns","checkout_links"]},
+    {"id":"affiliate_marketer","name":"Affiliate marketers","workflows":["prospects","referrals","campaigns","conversion_tracking"]},
+    {"id":"smb","name":"Small and medium-sized businesses","workflows":["customers","staff","sales","tasks","reports"]},
+    {"id":"enterprise","name":"Large companies","workflows":["departments","accounts","sales_teams","permissions","reports"]},
+    {"id":"school","name":"Schools","workflows":["admissions_enquiries","parent_communication","school_services"]},
+    {"id":"college_polytechnic","name":"Colleges and polytechnics","workflows":["admissions_prospects","programme_enquiries","department_requests"]},
+    {"id":"university","name":"Universities","workflows":["prospective_students","partnerships","alumni","service_enquiries"]},
+    {"id":"church_religious","name":"Churches and religious organisations","workflows":["event_enquiries","approved_communications","member_services"]},
+    {"id":"ngo","name":"Non-governmental organisations","workflows":["beneficiaries","donors","volunteers","programmes"]},
+    {"id":"training_centre","name":"Training centres","workflows":["course_enquiries","registrations","student_support"]},
+    {"id":"professional_services","name":"Professional service providers","workflows":["appointments","quotations","contracts","customers"]},
+    {"id":"real_estate","name":"Real estate businesses","workflows":["property_enquiries","prospective_buyers","viewings"]},
+    {"id":"healthcare","name":"Clinics and healthcare businesses","workflows":["administrative_enquiries","appointments","restricted_data_access"]},
+    {"id":"retailer_distributor","name":"Retailers and distributors","workflows":["orders","stock_enquiries","repeat_customers"]},
+    {"id":"agency_consultant","name":"Agencies and consultants","workflows":["leads","proposals","clients","service_delivery"]}
+  ],
+  "security_note":"This registry defines selectable industry profiles and suggested workflow tags. It does not by itself implement each workflow or certify regulatory compliance. Healthcare use must avoid clinical records until specialist privacy and security review is complete."
+}

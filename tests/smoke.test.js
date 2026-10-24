@@ -3,7 +3,7 @@ test('frontend, backend and schema exist',()=>{for(const p of ['server.js','publ
 test('browser config has no service role key',()=>{const s=fs.readFileSync(new URL('../public/config.js',import.meta.url),'utf8');assert.match(s,/supabaseAnonKey/);assert.doesNotMatch(s,/service_role/i)});
 test('backend has auth and validation',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/auth/);assert.match(s,/safeParse/);assert.match(s,/Authorization/)});
 
-test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.5\.4'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
+test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.6\.0'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
 test('frontend retries once after a 401 using refreshed session',()=>{const s=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');assert.match(s,/sb\.auth\.refreshSession\(\)/);assert.match(s,/cache:'no-store'/);});
 
 
@@ -23,4 +23,38 @@ test('hover sidebar and logo asset are included in served public files',()=>{con
 
 test('privacy acknowledgement, legal dialogs, settings policies and themes are present',()=>{const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');assert.match(html,/id="authConsent" type="checkbox" required/);assert.match(html,/id="legalModal"/);assert.match(js,/function settings\(\)/);assert.match(js,/function setTheme\(theme\)/);assert.match(js,/Privacy Notice/);assert.match(css,/data-theme=\"dark\"/);});
 
-test('release 0.5.4 includes visible header branding and SVG navigation icons',()=>{const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');assert.match(html,/class="topbar-brand"/);assert.match(html,/class="nav-icon"/);assert.match(html,/src="\/assets\/wsm-logo\.svg"/);assert.match(css,/\.topbar-brand/);assert.match(css,/\.nav-icon svg/);});
+test('release 0.6.0 includes visible header branding and SVG navigation icons',()=>{const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');assert.match(html,/class="topbar-brand"/);assert.match(html,/class="nav-icon"/);assert.match(html,/src="\/assets\/wsm-logo\.svg"/);assert.match(css,/\.topbar-brand/);assert.match(css,/\.nav-icon svg/);});
+
+test('release 0.6.0 contains expanded settings and honest membership status',()=>{
+ const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
+ assert.match(server,/version:'0\.6\.0'/);
+ assert.match(js,/Settings & administration/);
+ assert.match(js,/Team Members \/ Membership & Roles/);
+ assert.match(js,/Workspace Settings/);
+ assert.match(js,/Account Settings/);
+ assert.match(js,/Notifications/);
+ assert.match(js,/Integrations/);
+ assert.match(js,/Security & Privacy/);
+ assert.match(js,/Billing & Subscription/);
+ assert.match(js,/Data Management & Backups/);
+ assert.match(js,/Audit log/);
+ assert.match(js,/Billing & Subscription/);
+ assert.match(js,/Current role:/);
+ assert.match(js,/does not yet provide a secure invite/);
+});
+
+
+test('release 0.6.0 market catalog includes all 17 requested markets',()=>{
+ const catalog=JSON.parse(fs.readFileSync(new URL('../public/data/industry-catalog.json',import.meta.url),'utf8'));
+ assert.equal(catalog.industries.length,17);
+ assert.ok(catalog.industries.some(x=>x.id==='healthcare'));
+ assert.ok(catalog.industries.some(x=>x.id==='university'));
+});
+
+test('release 0.6.0 additive migration provides onboarding, departments, privacy, consent and payment event foundations',()=>{
+ const sql=fs.readFileSync(new URL('../supabase/migrations/20261024_additive_business_modules.sql',import.meta.url),'utf8');
+ for(const name of ['organisation_profiles','departments','user_preferences','data_subject_requests','consent_events','payment_events','integration_webhook_events']) assert.match(sql,new RegExp('create table if not exists public\\.'+name));
+ assert.match(sql,/enable row level security/i);
+ assert.doesNotMatch(sql,/drop table|truncate table/i);
+});
