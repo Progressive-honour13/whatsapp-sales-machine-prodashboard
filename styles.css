@@ -74,3 +74,10 @@ body.is-loading{cursor:progress}body.is-loading .global-loader{cursor:progress}.
 .role-price small{display:block;font-size:12px;font-weight:500;letter-spacing:0;color:var(--muted,#8793a4);margin-top:4px}
 
 .benefits-bar{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:15px 17px;margin:0 0 18px;background:#eaf7f1;border:1px solid #ccebdd;border-radius:12px}.benefits-bar strong{font-size:12px;color:#12664f}.benefits-bar p{font-size:12px;line-height:1.5;margin:5px 0;color:#284d42}.benefits-bar small{font-size:10px;color:#617d72;line-height:1.5}.pay-plan-btn{margin-top:3px}.role-price-card .subtle{line-height:1.55}@media(max-width:720px){.benefits-bar{align-items:flex-start;flex-direction:column}.benefits-bar .btn{width:100%}}
+
+/* Clickable account identity in the sidebar */
+.profile-link{display:flex;align-items:center;gap:9px;flex:1;min-width:0;text-align:left;border:0;background:transparent;padding:0;color:inherit;font:inherit;cursor:pointer;border-radius:9px;}
+.profile-link:hover .user-info strong,.profile-link:focus-visible .user-info strong{color:var(--green);}
+.profile-link:focus-visible{outline:2px solid var(--green);outline-offset:3px;}
+.profile-link .user-info{min-width:0;}
+.profile-link .user-info strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}

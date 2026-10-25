@@ -66,7 +66,7 @@ test('integration renderer exists in both source and served frontend and is rout
   const publicApp = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   for (const source of [rootApp, publicApp]) {
     assert.match(source, /async function integrations\s*\(/);
-    assert.match(source, /const map=\{overview,contacts,pipeline,tasks,messages,products,education,reports,team,integrations,settings,help\}/);
+    assert.match(source, /const map=\{overview,contacts,pipeline,tasks,messages,products,education,reports,team,integrations,settings\}/);
   }
 });
 
@@ -77,4 +77,16 @@ test('release 0.6.2 shows distinct role pricing with free Owner access and clear
  assert.match(js,/per seat \/ month/);
  assert.match(js,/workflow is not connected yet/);
  assert.match(js,/retry-render/);
+});
+
+
+test('Build Status appears only inside Settings, not as a separate route or Overview shortcut',()=>{
+ const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+ assert.match(js,/build-status-settings/);
+ assert.match(js,/\['Built Now'/);
+ assert.match(js,/<h3>Product Boundary<\/h3>/);
+ assert.doesNotMatch(js,/help:'Build status & help'/);
+ assert.doesNotMatch(js,/const map=\{[^}]*help/);
+ assert.doesNotMatch(html,/data-view="help"/);
 });

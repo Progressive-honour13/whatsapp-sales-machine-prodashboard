@@ -28,3 +28,7 @@ Local checks run for this package: `node --check server.js`, `node --check publi
 
 ## Important implementation boundary for 0.6.0
 This release adds market catalog data and an additive database foundation; it does **not** mean all 17 industry workflows or all production integrations are complete. WhatsApp sending/receiving needs Meta app configuration, verified webhook endpoints, approved templates and secrets stored only in Render. Paystack processing needs server-side verification and webhook signature validation. Two-factor authentication depends on a configured identity flow. Backup/restore requires a tested operational storage destination and restore drill. Healthcare workflows require a privacy/security review before sensitive clinical data is stored. Do not advertise these as live until implementation and end-to-end tests are completed.
+
+
+### Release 0.6.4 account shortcut
+Click the sidebar avatar/initial, account email, or “Workspace member” label to open Settings. The Sign out button remains separate.

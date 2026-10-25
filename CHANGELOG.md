@@ -1,3 +1,15 @@
+# Release 0.6.5 — Build Status moved to Settings only
+
+- Removed the Build Status & Help shortcut from the top header.
+- Removed the standalone Build Status route so it is not exposed as a separate navigation destination.
+- Added the full Build Status information inside Settings, including Built Now, Your Setup, Not Connected Yet, Before Real Use, Testing Plan, Security, and Product Boundary.
+- Kept Overview focused on operational business information.
+- Kept the existing sidebar modules and other working navigation unchanged.
+- Kept root and served `public/` frontend files in sync.
+
+## Important
+Build status statements are informational and do not certify that listed features are production-ready. This change does not modify the database or connect integrations.
+
 # Release 0.6.3 — Benefits and Pay Click
 
 - Added a benefit statement to every main workspace screen.
@@ -8,3 +20,9 @@
 
 ## Important
 This release does not activate Paystack checkout, payment verification, recurring billing, or subscription entitlements. Do not treat the buttons as a live payment gateway. Configure and test the server-side checkout flow before collecting payments. No database schema or records were changed.
+
+
+## Release 0.6.4 — Clickable account identity
+- Made the sidebar account identity (initial/avatar, email address, and Workspace member label) a keyboard-accessible button that opens Settings.
+- Kept Sign out as a separate action so clicking the account identity does not interfere with sign-out.
+- Updated both root and served public frontend copies.
