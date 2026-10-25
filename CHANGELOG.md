@@ -34,3 +34,12 @@ This release does not activate Paystack checkout, payment verification, recurrin
 - Added a prominent Open admissions & enquiries button that opens Contacts & leads.
 - Clearly noted that these routes open existing general modules; dedicated student-information workflows are not implied to be complete.
 - Kept root frontend files and `public/` frontend copies synchronized.
+
+
+## 0.6.7 — staged integration implementation
+- Added server-side Paystack checkout initialization and transaction verification with fixed server-side role prices. Verification does not grant entitlements.
+- Added WhatsApp Business Platform outbound text send endpoint restricted to workspace contacts marked opted-in.
+- Added OpenAI Responses API drafting endpoint.
+- Added Integrations UI actions for checkout, verification, WhatsApp sending and AI drafting; secret values are never shown in the browser.
+- Added environment setup guidance and explicit limitations.
+- Not complete: payment webhook processing/ledger/entitlements, WhatsApp inbound webhooks and delivery receipts, full subscription lifecycle and production security review.

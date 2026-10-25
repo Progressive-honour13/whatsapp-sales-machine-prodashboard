@@ -81,3 +81,20 @@ These are planning prices only; no checkout is active in this build. Validate ho
 
 ## Release 0.6.3 payment button note
 The Pay / View plans buttons are presentation-only. They do not open a real checkout or collect money. Before launch, connect a server-created Paystack transaction, verify its callback/webhook server-side, and enforce entitlements on the server. Never put a Paystack secret key in frontend code.
+
+
+## Release 0.6.7 integration rollout (staged; do not paste secrets into GitHub)
+
+Configure these as **Render Environment variables**, not in `public/config.js`:
+
+- `APP_ORIGIN`: the exact public HTTPS origin for the Render app (for example, your actual `https://...onrender.com` URL; do not use the example literally).
+- Paystack: `PAYSTACK_SECRET_KEY` and `PAYSTACK_PUBLIC_KEY`. Use test-mode keys first. The public key is currently used only as a presence check; checkout initialization and verification are server-to-server.
+- WhatsApp: `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`; optional `WHATSAPP_GRAPH_VERSION` (default `v22.0`). Use credentials for a Meta app and WhatsApp Business phone number you control.
+- AI: `OPENAI_API_KEY`; optional `OPENAI_MODEL` (default `gpt-4.1-mini`).
+- Keep `SUPABASE_URL` and `SUPABASE_ANON_KEY` as currently configured. Never expose `SUPABASE_SERVICE_ROLE_KEY`, Paystack secret keys, WhatsApp tokens, Meta app secrets, or AI keys in browser files or GitHub.
+
+Open Settings → Integrations after deployment. The screen provides a Paystack checkout start and transaction verification, a WhatsApp send action restricted to saved contacts marked `opted_in`, and AI drafting. Only click WhatsApp send when you have valid consent and the recipient is correct; it can send a real message.
+
+**Important limitations in this staged release:** Paystack checkout uses server-fixed role prices and verifies the transaction against the signed-in user, metadata, amount, currency and email. It does not grant paid role entitlements. Automated webhook processing, persisted payment ledger, refunds/cancellations, and subscription enforcement are not complete. WhatsApp outbound text sending is wired to the official Graph API, but inbound webhook verification, delivery receipts, templates, opt-out automation and audit logs are not complete. AI drafting is wired to the OpenAI Responses API; review all output and control usage costs. Do not advertise these as fully production-ready until sandbox/provider tests, role and workspace isolation tests, webhook work and security review are complete.
+
+For initial Paystack testing, use test-mode keys and test transactions only. Do not switch to live keys until the verification, webhook, subscription entitlement and refund paths have been implemented and independently tested.

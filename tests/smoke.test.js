@@ -3,7 +3,7 @@ test('frontend, backend and schema exist',()=>{for(const p of ['server.js','publ
 test('browser config has no service role key',()=>{const s=fs.readFileSync(new URL('../public/config.js',import.meta.url),'utf8');assert.match(s,/supabaseAnonKey/);assert.doesNotMatch(s,/service_role/i)});
 test('backend has auth and validation',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/auth/);assert.match(s,/safeParse/);assert.match(s,/Authorization/)});
 
-test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.6\.2'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
+test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.6\.7'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
 test('frontend retries once after a 401 using refreshed session',()=>{const s=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');assert.match(s,/sb\.auth\.refreshSession\(\)/);assert.match(s,/cache:'no-store'/);});
 
 
@@ -28,7 +28,7 @@ test('release 0.6.0 includes visible header branding and SVG navigation icons',(
 test('release 0.6.0 contains expanded settings and honest membership status',()=>{
  const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
- assert.match(server,/version:'0\.6\.2'/);
+ assert.match(server,/version:'0\.6\.7'/);
  assert.match(js,/Settings & administration/);
  assert.match(js,/Team Members \/ Membership & Roles/);
  assert.match(js,/Workspace Settings/);
@@ -109,4 +109,37 @@ test('release 0.6.6 education workspace cards route to existing modules and disc
   assert.match(app, /data-view="\$\{x\[2\]\}"/);
   assert.match(app, /Dedicated admissions, guardian, fee, safeguarding and student-record workflows are not yet implemented/);
   assert.equal(servedApp, app);
+});
+
+
+test('release 0.6.7 wires server-side Paystack checkout and verifies amount, currency, account and plan',()=>{
+ const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
+ assert.match(server,/\/api\/integrations\/paystack\/initialize/);
+ assert.match(server,/\/api\/integrations\/paystack\/verify/);
+ assert.match(server,/PAYSTACK_SECRET_KEY/);
+ assert.match(server,/PAYMENT_DETAILS_MISMATCH/);
+ assert.match(server,/entitlementActivated:false/);
+});
+
+test('release 0.6.7 wires WhatsApp send with opt-in check and server-side token',()=>{
+ const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
+ assert.match(server,/\/api\/integrations\/whatsapp\/send/);
+ assert.match(server,/consent_status!=='opted_in'/);
+ assert.match(server,/WHATSAPP_ACCESS_TOKEN/);
+});
+
+test('release 0.6.7 wires AI drafting server-side and UI integration actions',()=>{
+ const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
+ const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ assert.match(server,/\/api\/integrations\/ai\/draft/);
+ assert.match(server,/OPENAI_API_KEY/);
+ assert.match(app,/data-action="paystack-start"/);
+ assert.match(app,/data-action="whatsapp-send"/);
+ assert.match(app,/data-action="ai-draft"/);
+ assert.match(app,/Settings.*Integrations/s);
+});
+
+test('release 0.6.7 keeps integration secrets out of public frontend configuration',()=>{
+ const config=fs.readFileSync(new URL('../public/config.js',import.meta.url),'utf8');
+ assert.doesNotMatch(config,/PAYSTACK_SECRET_KEY|WHATSAPP_ACCESS_TOKEN|OPENAI_API_KEY|SERVICE_ROLE/i);
 });

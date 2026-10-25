@@ -36,3 +36,10 @@ Click the sidebar avatar/initial, account email, or “Workspace member” label
 
 ### Release 0.6.6 updates
 The authentication form includes a Show/Hide password control. The Education workspace overview has navigation buttons to existing general modules; these do not represent fully implemented student-information workflows.
+
+
+## Release 0.6.7 integration status
+
+This release wires initial server-side provider workflows for Paystack checkout and verification, WhatsApp outbound text messaging to saved opted-in contacts, and AI drafting. It is a staged implementation, not a declaration that provider credentials are configured or that the integrations are production-ready.
+
+See `SETUP.md` for the environment variables and limitations. Paystack subscription entitlements/webhooks and refunds are incomplete; WhatsApp inbound webhook verification, templates, delivery receipts and opt-out automation are incomplete; Selar sync and scheduled jobs are not implemented. Verify provider sandbox behaviour and complete security review before using live payment or messaging credentials.
