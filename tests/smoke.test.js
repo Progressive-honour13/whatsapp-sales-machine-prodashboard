@@ -3,7 +3,7 @@ test('frontend, backend and schema exist',()=>{for(const p of ['server.js','publ
 test('browser config has no service role key',()=>{const s=fs.readFileSync(new URL('../public/config.js',import.meta.url),'utf8');assert.match(s,/supabaseAnonKey/);assert.doesNotMatch(s,/service_role/i)});
 test('backend has auth and validation',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/auth/);assert.match(s,/safeParse/);assert.match(s,/Authorization/)});
 
-test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.6\.0'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
+test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.6\.2'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
 test('frontend retries once after a 401 using refreshed session',()=>{const s=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');assert.match(s,/sb\.auth\.refreshSession\(\)/);assert.match(s,/cache:'no-store'/);});
 
 
@@ -28,7 +28,7 @@ test('release 0.6.0 includes visible header branding and SVG navigation icons',(
 test('release 0.6.0 contains expanded settings and honest membership status',()=>{
  const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
- assert.match(server,/version:'0\.6\.0'/);
+ assert.match(server,/version:'0\.6\.2'/);
  assert.match(js,/Settings & administration/);
  assert.match(js,/Team Members \/ Membership & Roles/);
  assert.match(js,/Workspace Settings/);
@@ -68,4 +68,13 @@ test('integration renderer exists in both source and served frontend and is rout
     assert.match(source, /async function integrations\s*\(/);
     assert.match(source, /const map=\{overview,contacts,pipeline,tasks,messages,products,education,reports,team,integrations,settings,help\}/);
   }
+});
+
+test('release 0.6.2 shows distinct role pricing with free Owner access and clear unimplemented-action feedback',()=>{
+ const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ assert.match(js,/\['Owner',[^\]]*,0\]/);
+ for(const price of ['7500','5000','2500','2000','4000','3000','4500','1500','3500']) assert.ok(js.includes(price),`role price ${price}`);
+ assert.match(js,/per seat \/ month/);
+ assert.match(js,/workflow is not connected yet/);
+ assert.match(js,/retry-render/);
 });

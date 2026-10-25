@@ -1,3 +1,8 @@
+## Release 0.6.2
+- Improved delegated button handling and added visible feedback for actions that are not implemented.
+- Added retry UI for page-render errors instead of leaving the main panel blank.
+- Added differentiated proposed monthly role pricing in NGN; Owner remains free. Prices are display-only, not active billing.
+
 # Changelog
 
 ## 0.6.1 — Integration view render hotfix
