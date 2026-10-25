@@ -90,3 +90,23 @@ test('Build Status appears only inside Settings, not as a separate route or Over
  assert.doesNotMatch(js,/const map=\{[^}]*help/);
  assert.doesNotMatch(html,/data-view="help"/);
 });
+
+test('release 0.6.6 includes accessible password visibility control in source and served frontend', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const app = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const servedHtml = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  const servedApp = fs.readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.match(html, /id="togglePassword"[^>]*aria-controls="authPassword"/);
+  assert.match(app, /input\.type=reveal\?'text':'password'/);
+  assert.equal(servedHtml, html);
+  assert.equal(servedApp, app);
+});
+
+test('release 0.6.6 education workspace cards route to existing modules and disclose scope', () => {
+  const app = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const servedApp = fs.readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.match(app, /education-open-enquiries/);
+  assert.match(app, /data-view="\$\{x\[2\]\}"/);
+  assert.match(app, /Dedicated admissions, guardian, fee, safeguarding and student-record workflows are not yet implemented/);
+  assert.equal(servedApp, app);
+});

@@ -32,3 +32,7 @@ This release adds market catalog data and an additive database foundation; it do
 
 ### Release 0.6.4 account shortcut
 Click the sidebar avatar/initial, account email, or “Workspace member” label to open Settings. The Sign out button remains separate.
+
+
+### Release 0.6.6 updates
+The authentication form includes a Show/Hide password control. The Education workspace overview has navigation buttons to existing general modules; these do not represent fully implemented student-information workflows.

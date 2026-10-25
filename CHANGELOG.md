@@ -26,3 +26,11 @@ This release does not activate Paystack checkout, payment verification, recurrin
 - Made the sidebar account identity (initial/avatar, email address, and Workspace member label) a keyboard-accessible button that opens Settings.
 - Kept Sign out as a separate action so clicking the account identity does not interfere with sign-out.
 - Updated both root and served public frontend copies.
+
+
+## 0.6.6 — Password visibility and education navigation
+- Added a Show/Hide password control to the authentication screen. It changes only the field visibility and never stores or sends the password.
+- Added action buttons to each Education workspace overview card. Buttons route to existing contacts, products, tasks, team, or settings screens.
+- Added a prominent Open admissions & enquiries button that opens Contacts & leads.
+- Clearly noted that these routes open existing general modules; dedicated student-information workflows are not implied to be complete.
+- Kept root frontend files and `public/` frontend copies synchronized.

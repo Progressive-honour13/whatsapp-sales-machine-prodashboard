@@ -81,3 +81,6 @@ body.is-loading{cursor:progress}body.is-loading .global-loader{cursor:progress}.
 .profile-link:focus-visible{outline:2px solid var(--green);outline-offset:3px;}
 .profile-link .user-info{min-width:0;}
 .profile-link .user-info strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* Release 0.6.6: password visibility and education navigation */
+.password-field{display:flex;align-items:stretch;gap:8px;margin-top:6px}.auth-card .password-field input{flex:1;min-width:0;margin-top:0}.password-toggle{margin-top:0;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--green);font:inherit;font-size:12px;font-weight:750;padding:0 13px;cursor:pointer}.password-toggle:focus-visible,.education-link:focus-visible{outline:3px solid #70c8a8;outline-offset:2px}.education-link{margin-top:12px}.education-footnote{margin-top:16px;line-height:1.6}
