@@ -58,3 +58,14 @@ test('release 0.6.0 additive migration provides onboarding, departments, privacy
  assert.match(sql,/enable row level security/i);
  assert.doesNotMatch(sql,/drop table|truncate table/i);
 });
+
+
+test('integration renderer exists in both source and served frontend and is routed', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const rootApp = await readFile(new URL('../app.js', import.meta.url), 'utf8');
+  const publicApp = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  for (const source of [rootApp, publicApp]) {
+    assert.match(source, /async function integrations\s*\(/);
+    assert.match(source, /const map=\{overview,contacts,pipeline,tasks,messages,products,education,reports,team,integrations,settings,help\}/);
+  }
+});

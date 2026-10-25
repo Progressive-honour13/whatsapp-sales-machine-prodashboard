@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.1 — Integration view render hotfix
+- Fixed the missing `integrations()` page renderer referenced by the main view router. That missing function could throw a `ReferenceError` while the app was rendering, resulting in a blank main panel.
+- Added safe handling when `/api/config-status` is unavailable; the page still renders and shows integrations as not configured rather than breaking the app.
+- Updated both `app.js` and `public/app.js` so the server source and served frontend stay in sync.
+- This is a targeted frontend repair. It does not change Supabase data, credentials, workspace membership, or existing records, and it does not make external integrations live by itself.
+
+
 ## 0.5.4 — Branding and navigation correction
 - Added a visible brand logo and product name to the dashboard top bar.
 - Replaced text-symbol navigation marks with consistent inline SVG icons.
