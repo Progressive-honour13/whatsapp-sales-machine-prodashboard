@@ -1,3 +1,7 @@
+## Release 0.6.3 — Benefits and Pay Click
+
+Every main section now includes a concise user benefit. Payment buttons show the selected plan and clearly state that checkout is not yet connected; no payment is collected by this release. Owner remains free and other role prices remain proposals.
+
 # WhatsApp Sales Machine Pro — Release 0.6.0
 
 This is a development foundation, not a production-complete SaaS application.

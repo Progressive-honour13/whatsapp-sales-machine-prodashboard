@@ -77,3 +77,7 @@ These are planning prices only; no checkout is active in this build. Validate ho
 7. Implement supported Selar import/sync and AI assistant.
 8. Expand institutional/company workflows and advanced reports.
 9. Test on your phone and with an independent friend before advertising.
+
+
+## Release 0.6.3 payment button note
+The Pay / View plans buttons are presentation-only. They do not open a real checkout or collect money. Before launch, connect a server-created Paystack transaction, verify its callback/webhook server-side, and enforce entitlements on the server. Never put a Paystack secret key in frontend code.
