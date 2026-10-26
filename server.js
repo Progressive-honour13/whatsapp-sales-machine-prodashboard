@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
+import crypto from 'node:crypto';
 
 const app=express(), root=path.dirname(fileURLToPath(import.meta.url));
 const PORT=Number(process.env.PORT||3000);
@@ -156,8 +157,74 @@ app.delete('/api/data/:table/:id',async(req,res)=>{
  if(!data)return safe(res,404,'NOT_FOUND','Record not found or permission denied.');
  res.json({ok:true});
 });
-app.use('/api',(_req,res)=>safe(res,404,'API_ROUTE_NOT_FOUND','API route does not exist.'));
-app.use(express.static(path.join(root,'public')));
-app.get('*',(_req,res)=>res.sendFile(path.join(root,'public','index.html')));
-app.use((err,_req,res,_next)=>{if(process.env.NODE_ENV!=='production')console.error(err);safe(res,500,'INTERNAL_ERROR','Something went wrong. Try again.');});
-app.listen(PORT,()=>console.log(`WSM Pro running on port ${PORT}`));
+```js
+// Meta WhatsApp webhook verification
+app.get('/webhooks/whatsapp', (req, res) => {
+  const mode = req.query['hub.mode'];
+  const token = req.query['hub.verify_token'];
+  const challenge = req.query['hub.challenge'];
+
+  if (
+    mode === 'subscribe' &&
+    process.env.WHATSAPP_VERIFY_TOKEN &&
+    token === process.env.WHATSAPP_VERIFY_TOKEN &&
+    challenge
+  ) {
+    return res.status(200).send(String(challenge));
+  }
+
+  return res.sendStatus(403);
+});
+
+// Meta WhatsApp webhook event receiver
+app.post('/webhooks/whatsapp', (req, res) => {
+  const appSecret = process.env.META_APP_SECRET;
+  const signature = req.get('X-Hub-Signature-256');
+  const rawBody = req.rawBody;
+
+  if (!appSecret || !signature || !rawBody) {
+    return res.sendStatus(401);
+  }
+
+  const expectedSignature =
+    'sha256=' +
+    crypto
+      .createHmac('sha256', appSecret)
+      .update(rawBody)
+      .digest('hex');
+
+  const received = Buffer.from(signature);
+  const expected = Buffer.from(expectedSignature);
+
+  if (
+    received.length !== expected.length ||
+    !crypto.timingSafeEqual(received, expected)
+  ) {
+    return res.sendStatus(401);
+  }
+
+  // Signature verified. Message processing will be added separately.
+  return res.sendStatus(200);
+});
+
+// API fallback
+app.use('/api', (_req, res) =>
+  safe(res, 404, 'API_ROUTE_NOT_FOUND', 'API route does not exist.')
+);
+
+// Serve static files
+app.use(express.static(path.join(root, 'public')));
+
+// Serve the app interface
+app.get('*', (_req, res) =>
+  res.sendFile(path.join(root, 'public', 'index.html'))
+);
+
+// Error handler
+app.use((err, _req, res, _next) => {
+  if (process.env.NODE_ENV !== 'production') console.error(err);
+  safe(res, 500, 'INTERNAL_ERROR', 'Something went wrong. Try again.');
+});
+
+app.listen(PORT, () => console.log(`WSM Pro running on port ${PORT}`));
+```
