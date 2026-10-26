@@ -157,7 +157,6 @@ app.delete('/api/data/:table/:id',async(req,res)=>{
  if(!data)return safe(res,404,'NOT_FOUND','Record not found or permission denied.');
  res.json({ok:true});
 });
-```js
 // Meta WhatsApp webhook verification
 app.get('/webhooks/whatsapp', (req, res) => {
   const mode = req.query['hub.mode'];
