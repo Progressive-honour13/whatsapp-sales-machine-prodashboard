@@ -1,5 +1,3 @@
 WhatsApp Sales Machine Pro
-Release: 0.7.5
-Package: whatsapp-sales-machine-pro
-
-This file identifies the release archive version. It does not certify live deployment or every integration.
+Release: 0.7.7
+Focus: consolidated cumulative release package; AI error diagnostics and customer-facing interface cleanup retained

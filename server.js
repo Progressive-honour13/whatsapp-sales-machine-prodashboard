@@ -23,7 +23,7 @@ const schemas={
  opportunities:z.object({title:z.string().trim().min(1).max(220),contact_id:z.string().uuid().optional().nullable(),product_id:z.string().uuid().optional().nullable(),stage:z.enum(['new_lead','interested','qualified','proposal','follow_up','won','lost']).default('new_lead'),estimated_value:z.coerce.number().min(0).default(0),probability:z.coerce.number().int().min(0).max(100).default(10),expected_close_date:z.string().date().optional().nullable(),source:z.string().max(100).optional().nullable(),notes:z.string().max(5000).optional().nullable()})
 };
 const tables=new Set(Object.keys(schemas));
-app.get('/api/health',(_req,res)=>res.json({ok:true,name:'WhatsApp Sales Machine Pro',version:'0.7.5',backend:configured?'supabase-configured':'supabase-needs-configuration'}));
+app.get('/api/health',(_req,res)=>res.json({ok:true,name:'WhatsApp Sales Machine Pro',version:'0.7.7',backend:configured?'supabase-configured':'supabase-needs-configuration'}));
 app.get('/api/config-status',(_req,res)=>res.json({
  supabaseConfigured:configured,
  paystackConfigured:Boolean(process.env.PAYSTACK_PUBLIC_KEY&&process.env.PAYSTACK_SECRET_KEY),
@@ -114,12 +114,20 @@ app.post('/api/integrations/whatsapp/send',auth,async(req,res)=>{
  }catch(err){if(process.env.NODE_ENV!=='production')console.error('WhatsApp send failed:',err.message);safe(res,502,'WHATSAPP_SEND_FAILED','WhatsApp did not accept the message. Check token permissions, phone-number ID and messaging limits.');}
 });
 app.post('/api/integrations/ai/draft',auth,async(req,res)=>{
- if(!process.env.OPENAI_API_KEY)return safe(res,503,'AI_NOT_CONFIGURED','Add OPENAI_API_KEY to the Render environment before using AI drafting.');
+ if(!process.env.OPENAI_API_KEY)return safe(res,503,'AI_NOT_CONFIGURED','AI drafting is temporarily unavailable. Please contact your workspace administrator.');
  const prompt=String(req.body?.prompt||'').trim();const context=String(req.body?.context||'').trim();
  if(prompt.length<5||prompt.length>3000||context.length>3000)return safe(res,422,'INVALID_AI_INPUT','Enter a task of 5–3000 characters. Optional context must be 3000 characters or less.');
  try{
   const response=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:`Bearer ${process.env.OPENAI_API_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({model:process.env.OPENAI_MODEL||'gpt-4.1-mini',instructions:'You assist a business user with drafting and analysis. Be accurate, concise, do not invent facts, and do not claim messages were sent or payments occurred. Avoid sensitive personal data unless necessary.',input:`Task:\n${prompt}\n\nOptional context:\n${context}`,max_output_tokens:700})});
-  const result=await response.json().catch(()=>({}));if(!response.ok){if(process.env.NODE_ENV!=='production')console.error('AI provider failed:',response.status);return safe(res,502,'AI_REQUEST_FAILED','AI provider request failed. Check the API key, model access and usage limits.');}
+  const result=await response.json().catch(()=>({}));if(!response.ok){
+      const providerCode=String(result?.error?.code||result?.error?.type||'').toLowerCase();
+      if(process.env.NODE_ENV!=='production')console.error('AI provider failed:',response.status,providerCode||'unclassified');
+      if(response.status===401||providerCode.includes('api_key')||providerCode.includes('authentication'))return safe(res,502,'AI_AUTH_FAILED','AI drafting could not authenticate. The service administrator needs to check the provider credentials.');
+      if(response.status===403||providerCode.includes('model_not_found')||providerCode.includes('permission'))return safe(res,502,'AI_MODEL_UNAVAILABLE','The selected AI model is unavailable to this service. The service administrator needs to check model access.');
+      if(response.status===429||providerCode.includes('quota')||providerCode.includes('rate_limit'))return safe(res,503,'AI_USAGE_LIMIT','AI drafting has reached a provider usage or rate limit. Please try again later.');
+      if(response.status>=500)return safe(res,503,'AI_PROVIDER_UNAVAILABLE','The AI service is temporarily unavailable. Please try again shortly.');
+      return safe(res,502,'AI_REQUEST_FAILED','AI drafting could not be completed. Please try again or contact support if the problem continues.');
+     }
   let output=String(result.output_text||'').trim();if(!output&&Array.isArray(result.output))output=result.output.flatMap(x=>x.content||[]).filter(x=>x.type==='output_text').map(x=>x.text).join('\n').trim();
   if(!output)return safe(res,502,'AI_EMPTY_RESPONSE','The AI provider returned no draft. Please retry.');
   res.json({draft:output,model:process.env.OPENAI_MODEL||'gpt-4.1-mini',note:'Review AI output before use. Do not submit confidential or sensitive data unless authorised.'});
