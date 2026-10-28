@@ -3,7 +3,7 @@ test('frontend, backend and schema exist',()=>{for(const p of ['server.js','publ
 test('browser config has no service role key',()=>{const s=fs.readFileSync(new URL('../public/config.js',import.meta.url),'utf8');assert.match(s,/supabaseAnonKey/);assert.doesNotMatch(s,/service_role/i)});
 test('backend has auth and validation',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/auth/);assert.match(s,/safeParse/);assert.match(s,/Authorization/)});
 
-test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.6\.7'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
+test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.7\.5'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
 test('frontend retries once after a 401 using refreshed session',()=>{const s=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');assert.match(s,/sb\.auth\.refreshSession\(\)/);assert.match(s,/cache:'no-store'/);});
 
 
@@ -28,7 +28,7 @@ test('release 0.6.0 includes visible header branding and SVG navigation icons',(
 test('release 0.6.0 contains expanded settings and honest membership status',()=>{
  const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
- assert.match(server,/version:'0\.6\.7'/);
+ assert.match(server,/version:'0\.7\.5'/);
  assert.match(js,/Settings & administration/);
  assert.match(js,/Team Members \/ Membership & Roles/);
  assert.match(js,/Workspace Settings/);
@@ -66,7 +66,7 @@ test('integration renderer exists in both source and served frontend and is rout
   const publicApp = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   for (const source of [rootApp, publicApp]) {
     assert.match(source, /async function integrations\s*\(/);
-    assert.match(source, /const map=\{overview,contacts,pipeline,tasks,messages,products,education,reports,team,integrations,settings\}/);
+    assert.match(source, /const map=\{overview,contacts,pipeline,tasks,messages,products,education,reports,team,plans,integrations,settings\}/);
   }
 });
 
@@ -80,12 +80,12 @@ test('release 0.6.2 shows distinct role pricing with free Owner access and clear
 });
 
 
-test('Build Status appears only inside Settings, not as a separate route or Overview shortcut',()=>{
+test('Product readiness appears only inside Settings, not as a separate route or Overview shortcut',()=>{
  const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
  const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
  assert.match(js,/build-status-settings/);
- assert.match(js,/\['Built Now'/);
- assert.match(js,/<h3>Product Boundary<\/h3>/);
+ assert.match(js,/\['Available now'/);
+ assert.match(js,/productReadinessTitle/);
  assert.doesNotMatch(js,/help:'Build status & help'/);
  assert.doesNotMatch(js,/const map=\{[^}]*help/);
  assert.doesNotMatch(html,/data-view="help"/);
@@ -142,4 +142,26 @@ test('release 0.6.7 wires AI drafting server-side and UI integration actions',()
 test('release 0.6.7 keeps integration secrets out of public frontend configuration',()=>{
  const config=fs.readFileSync(new URL('../public/config.js',import.meta.url),'utf8');
  assert.doesNotMatch(config,/PAYSTACK_SECRET_KEY|WHATSAPP_ACCESS_TOKEN|OPENAI_API_KEY|SERVICE_ROLE/i);
+});
+
+test('release 0.6.8 template library includes live count, search, refresh, and legacy-purpose display fallback',()=>{const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');assert.match(js,/templates returned to this account/);assert.match(js,/id=\"templateSearch\"/);assert.match(js,/refresh-templates/);assert.match(js,/t\.category\|\|t\.purpose/);assert.match(css,/\.template-hero/);assert.match(css,/\.template-card-footer/);});
+
+
+test('release 0.7.5 has consistent version and full-width vertical settings layout',()=>{
+ const pkg=JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8'));
+ const version=fs.readFileSync(new URL('../VERSION.txt',import.meta.url),'utf8');
+ const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
+ const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
+ const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ assert.equal(pkg.version,'0.7.5'); assert.match(version,/Release: 0\.7\.5/); assert.match(server,/version:'0\.7\.5'/);
+ assert.match(css,/settings-grid>\.settings-card\{width:100%;max-width:none;display:flex;flex-direction:column/);
+ assert.match(app,/Plans & Upgrade/); assert.match(app,/AI usage allowance per month/); assert.match(app,/AI usage allowance per year/); assert.match(app,/enforcement pending/);
+});
+
+
+test('release 0.7.5 shows approved product prices and AI allowance policy',()=>{
+ const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ assert.match(js,/price:8000/); assert.match(js,/price:76000/); assert.match(js,/price:350000/);
+ assert.match(js,/₦500/); assert.match(js,/₦1,000/); assert.match(js,/No included credits/);
+ assert.match(js,/enforcement pending/);
 });

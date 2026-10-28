@@ -1,3 +1,7 @@
+## Release 0.7.3 note
+
+This release is compatible with the existing project structure and does not require a database migration for its UI changes. Preserve the existing Supabase project, Render environment variables, and user data. The message-template refresh indicator reports the number of records returned by the current authenticated API request; it does not bypass RLS.
+
 # WhatsApp Sales Machine Pro — Release 0.5.6 Setup
 
 IMPORTANT: This release must not be used as a reason to create a new Supabase project or replace production data. Preserve the existing Supabase project, workspace, membership, records, and credentials. Review every migration before applying it; do not run destructive SQL. The setup steps below describe configuration and local testing only.
