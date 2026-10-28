@@ -3,7 +3,7 @@ test('frontend, backend and schema exist',()=>{for(const p of ['server.js','publ
 test('browser config has no service role key',()=>{const s=fs.readFileSync(new URL('../public/config.js',import.meta.url),'utf8');assert.match(s,/supabaseAnonKey/);assert.doesNotMatch(s,/service_role/i)});
 test('backend has auth and validation',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/auth/);assert.match(s,/safeParse/);assert.match(s,/Authorization/)});
 
-test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.7\.7'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
+test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.7\.9'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
 test('frontend retries once after a 401 using refreshed session',()=>{const s=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');assert.match(s,/sb\.auth\.refreshSession\(\)/);assert.match(s,/cache:'no-store'/);});
 
 
@@ -28,7 +28,7 @@ test('release 0.6.0 includes visible header branding and SVG navigation icons',(
 test('release 0.6.0 contains expanded settings and honest membership status',()=>{
  const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
- assert.match(server,/version:'0\.7\.7'/);
+ assert.match(server,/version:'0\.7\.9'/);
  assert.match(js,/Settings & administration/);
  assert.match(js,/Team Members \/ Membership & Roles/);
  assert.match(js,/Workspace Settings/);
@@ -80,12 +80,12 @@ test('release 0.6.2 shows distinct role pricing with free Owner access and clear
 });
 
 
-test('Product readiness appears only inside Settings, not as a separate route or Overview shortcut',()=>{
+test('Product readiness panel is removed from the customer-facing Settings screen',()=>{
  const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
  const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
- assert.match(js,/build-status-settings/);
- assert.match(js,/\['Available now'/);
- assert.match(js,/productReadinessTitle/);
+ assert.doesNotMatch(js,/build-status-settings/);
+ assert.doesNotMatch(js,/\['Available now'/);
+ assert.doesNotMatch(js,/productReadinessTitle/);
  assert.doesNotMatch(js,/help:'Build status & help'/);
  assert.doesNotMatch(js,/const map=\{[^}]*help/);
  assert.doesNotMatch(html,/data-view="help"/);
@@ -153,7 +153,7 @@ test('release 0.7.5 has consistent version and full-width vertical settings layo
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
  const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
  const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
- assert.equal(pkg.version,'0.7.7'); assert.match(version,/Release: 0\.7\.7/); assert.match(server,/version:'0\.7\.7'/);
+ assert.equal(pkg.version,'0.7.9'); assert.match(version,/Release: 0\.7\.9/); assert.match(server,/version:'0\.7\.9'/);
  assert.match(css,/settings-grid>\.settings-card\{width:100%;max-width:none;display:flex;flex-direction:column/);
  assert.match(app,/Plans & Upgrade/); assert.match(app,/AI usage allowance per month/); assert.match(app,/AI usage allowance per year/); assert.match(app,/enforcement pending/);
 });
@@ -167,16 +167,19 @@ test('release 0.7.5 shows approved product prices and AI allowance policy',()=>{
 });
 
 
-test('release 0.7.7 retains AI provider failure diagnostics to safe actionable customer messages',()=>{
+test('release 0.7.8 retains AI provider failure diagnostics to safe actionable customer messages',()=>{
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
  assert.match(server,/AI_AUTH_FAILED/); assert.match(server,/AI_MODEL_UNAVAILABLE/); assert.match(server,/AI_USAGE_LIMIT/); assert.match(server,/AI_PROVIDER_UNAVAILABLE/);
  assert.doesNotMatch(server,/Check the API key, model access and usage limits/);
 });
 
-test('release 0.7.7 retains customer-facing interface cleanup and honesty labels from customer interface',()=>{
+test('release 0.7.8 retains customer-facing interface cleanup and honesty labels from customer interface',()=>{
  const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
  assert.doesNotMatch(js,/Requires a server-side AI provider key and available provider usage/);
  assert.doesNotMatch(js,/Honest status:/);
- assert.doesNotMatch(js,/Configured on server/);
- assert.match(js,/Setup needed/);
+ assert.doesNotMatch(js,/Configured on server/); assert.doesNotMatch(js,/Setup needed/); assert.doesNotMatch(js,/Product readiness/);
+ assert.doesNotMatch(js,/Setup needed/);
 });
+
+
+test('release 0.7.9 premium dashboard includes responsive hero and working navigation shortcuts',()=>{const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');assert.match(js,/dashboard-hero/);assert.match(js,/dashboardRefreshBtn/);assert.match(js,/data-view=\"contacts\"/);assert.match(css,/\.dashboard-hero/);assert.match(css,/@media\(max-width:560px\)/);});

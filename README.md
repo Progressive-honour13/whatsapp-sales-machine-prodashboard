@@ -1,20 +1,20 @@
-# WhatsApp Sales Machine Pro — Release 0.7.5
+# WhatsApp Sales Machine Pro — Release 0.7.9
 
-A workspace for managing customer contacts, leads, sales opportunities, follow-ups, reusable message templates, products and services, reports, team roles, integrations, settings, and subscription-plan information.
+WhatsApp Sales Machine Pro provides a workspace for contacts, leads, sales opportunities, follow-ups, reusable message templates, products and services, reports, team roles, integrations, settings, and plan information.
 
-## Release improvements
-- Settings sections are full-width and vertically stacked.
-- Plans & Upgrade remains in the main navigation and displays total prices.
-- AI credit allowances are explicitly shown as not configured until a real credit policy is implemented.
-- Product-facing footer language is simplified.
-- Existing account and data configuration approach is preserved.
+## Release 0.7.9 interface cleanup
+- Removed the customer-facing Product readiness panel.
+- Removed the “Available / Setup needed” status pills and refresh-diagnostics button from the Connections & Integrations page.
+- Kept essential integration and backend routes intact.
+- Kept the package consolidated; previous release ZIPs are not nested in this archive.
 
-## Run locally
-Requires Node.js 20 or newer. Follow `SETUP.md` for operator setup. Do not replace production configuration or apply a database migration without reviewing it and backing up existing data.
+## Approved displayed pricing
+- Monthly Pro: ₦8,000/month; displayed AI allowance policy: ₦500/month.
+- Annual Pro: ₦76,000/year; displayed AI allowance policy: ₦1,000/year.
+- Lifetime Pro: ₦350,000 one-time; AI usage purchased separately.
 
-## Current pricing shown
-- Monthly Pro: ₦7,500 for one month.
-- Annual Pro: ₦75,000 for 12 months.
-- Lifetime Pro: ₦250,000 one-time, subject to final published terms.
+## Important limitations
+This ZIP is a source package, not a live deployment. The displayed pricing and allowance policy do not prove that payment processing, subscription activation, AI credit accounting, international currency conversion, or all role permissions are operational. Validate those workflows in a safe staging environment before commercial use. Back up production data before any migration; do not commit secrets.
 
-Pricing display is not proof of payment processing or automatic plan activation. AI credit quantities are not yet configured. Verify all live workflows before commercial launch.
+## Run tests
+Requires Node.js 20 or newer. Run `npm test`. See `SETUP.md` for setup guidance.

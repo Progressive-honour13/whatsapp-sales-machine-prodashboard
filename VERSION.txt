@@ -1,3 +1,5 @@
 WhatsApp Sales Machine Pro
-Release: 0.7.7
-Focus: consolidated cumulative release package; AI error diagnostics and customer-facing interface cleanup retained
+Release: 0.7.9
+Focus: original premium dashboard redesign and improved dashboard actions.
+
+The interface uses an original visual system inspired by common modern product-design patterns. It does not embed or add third-party social networks or their functionality.
