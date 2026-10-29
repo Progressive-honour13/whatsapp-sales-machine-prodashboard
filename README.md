@@ -1,8 +1,8 @@
-# WhatsApp Sales Machine Pro — Release 0.7.9
+# WhatsApp Sales Machine Pro — Release 0.7.8
 
 WhatsApp Sales Machine Pro provides a workspace for contacts, leads, sales opportunities, follow-ups, reusable message templates, products and services, reports, team roles, integrations, settings, and plan information.
 
-## Release 0.7.9 interface cleanup
+## Release 0.7.8 interface cleanup
 - Removed the customer-facing Product readiness panel.
 - Removed the “Available / Setup needed” status pills and refresh-diagnostics button from the Connections & Integrations page.
 - Kept essential integration and backend routes intact.

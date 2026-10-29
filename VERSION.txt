@@ -1,5 +1,1 @@
-WhatsApp Sales Machine Pro
-Release: 0.7.9
-Focus: original premium dashboard redesign and improved dashboard actions.
-
-The interface uses an original visual system inspired by common modern product-design patterns. It does not embed or add third-party social networks or their functionality.
+0.8.2

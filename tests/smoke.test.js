@@ -3,7 +3,7 @@ test('frontend, backend and schema exist',()=>{for(const p of ['server.js','publ
 test('browser config has no service role key',()=>{const s=fs.readFileSync(new URL('../public/config.js',import.meta.url),'utf8');assert.match(s,/supabaseAnonKey/);assert.doesNotMatch(s,/service_role/i)});
 test('backend has auth and validation',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/auth/);assert.match(s,/safeParse/);assert.match(s,/Authorization/)});
 
-test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.7\.9'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
+test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.8\.2'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
 test('frontend retries once after a 401 using refreshed session',()=>{const s=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');assert.match(s,/sb\.auth\.refreshSession\(\)/);assert.match(s,/cache:'no-store'/);});
 
 
@@ -28,7 +28,7 @@ test('release 0.6.0 includes visible header branding and SVG navigation icons',(
 test('release 0.6.0 contains expanded settings and honest membership status',()=>{
  const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
- assert.match(server,/version:'0\.7\.9'/);
+ assert.match(server,/version:'0\.8\.2'/);
  assert.match(js,/Settings & administration/);
  assert.match(js,/Team Members \/ Membership & Roles/);
  assert.match(js,/Workspace Settings/);
@@ -153,7 +153,7 @@ test('release 0.7.5 has consistent version and full-width vertical settings layo
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
  const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
  const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
- assert.equal(pkg.version,'0.7.9'); assert.match(version,/Release: 0\.7\.9/); assert.match(server,/version:'0\.7\.9'/);
+ assert.equal(pkg.version,'0.8.2'); assert.match(version,/0\.8\.2/); assert.match(server,/version:'0\.8\.2'/);
  assert.match(css,/settings-grid>\.settings-card\{width:100%;max-width:none;display:flex;flex-direction:column/);
  assert.match(app,/Plans & Upgrade/); assert.match(app,/AI usage allowance per month/); assert.match(app,/AI usage allowance per year/); assert.match(app,/enforcement pending/);
 });
@@ -182,4 +182,34 @@ test('release 0.7.8 retains customer-facing interface cleanup and honesty labels
 });
 
 
-test('release 0.7.9 premium dashboard includes responsive hero and working navigation shortcuts',()=>{const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');assert.match(js,/dashboard-hero/);assert.match(js,/dashboardRefreshBtn/);assert.match(js,/data-view=\"contacts\"/);assert.match(css,/\.dashboard-hero/);assert.match(css,/@media\(max-width:560px\)/);});
+test('release 0.7.9 includes contact CSV import and duplicate safeguards',()=>{
+ const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ assert.match(js,/function parseContactsCsv/);
+ assert.match(js,/function importContactsFile/);
+ assert.match(js,/function parseContactsVcard/);
+ assert.match(js,/contactsImportFile/);
+ assert.match(js,/possible duplicate/);
+ assert.match(js,/consent_status/);
+});
+test('release 0.7.9 includes redesigned overview and contact workspace',()=>{
+ const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
+ assert.match(js,/Turn every conversation/);
+ assert.match(js,/Bring your contacts together/);
+ assert.match(css,/\.overview-hero/);
+ assert.match(css,/\.contacts-hero/);
+});
+
+test('0.8.2 requires explicit manual workspace creation and does not auto-create on login',()=>{
+ const app=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
+ const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
+ const migration=fs.readFileSync(new URL('../supabase/migrations/20261029_manual_workspace_creation.sql',import.meta.url),'utf8');
+ assert.match(app,/workspaceSetupForm/);
+ assert.match(app,/api\('\/api\/workspaces'/);
+ assert.match(app,/if\(!memberships\.length\)\{\$\('#workspaceSetupScreen'\)\.classList\.remove\('hidden'\)/);
+ assert.match(server,/app\.post\('\/api\/workspaces',auth/);
+ assert.match(server,/create_workspace_for_current_user/);
+ assert.match(migration,/if exists\(select 1 from public\.workspace_members where user_id = caller\)/);
+ assert.match(migration,/grant execute on function public\.create_workspace_for_current_user/);
+ assert.doesNotMatch(migration,/insert into public\.workspaces[^;]*;\s*$/i); // no deployment-time workspace creation
+});
