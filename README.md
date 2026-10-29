@@ -1,20 +1,27 @@
-# WhatsApp Sales Machine Pro — Release 0.7.8
+# WSM Pro — Dashboard Create Workspace Update (v0.8.2)
 
-WhatsApp Sales Machine Pro provides a workspace for contacts, leads, sales opportunities, follow-ups, reusable message templates, products and services, reports, team roles, integrations, settings, and plan information.
+This is an **update bundle/patch**, not a complete standalone project. It contains the `server.js` and browser `public/app.js` source supplied for review, the matching `package.json`, and a corrected Supabase SQL migration that enables explicit workspace creation for a signed-in user who has no membership.
 
-## Release 0.7.8 interface cleanup
-- Removed the customer-facing Product readiness panel.
-- Removed the “Available / Setup needed” status pills and refresh-diagnostics button from the Connections & Integrations page.
-- Kept essential integration and backend routes intact.
-- Kept the package consolidated; previous release ZIPs are not nested in this archive.
+## What this update does
 
-## Approved displayed pricing
-- Monthly Pro: ₦8,000/month; displayed AI allowance policy: ₦500/month.
-- Annual Pro: ₦76,000/year; displayed AI allowance policy: ₦1,000/year.
-- Lifetime Pro: ₦350,000 one-time; AI usage purchased separately.
+- Uses the existing dashboard flow: after sign-in, the app calls `/api/me`; if the account has no membership, it shows the Create Workspace screen.
+- The form posts to `POST /api/workspaces`.
+- The backend calls `public.create_workspace_for_current_user(...)` through the authenticated Supabase client.
+- The SQL function creates a workspace and assigns the authenticated caller the `owner` role in the same transaction.
+- It refuses to create a workspace for an account that already belongs to one. It does not transfer or alter the existing `WhatsApp Sales Machine Pro` workspace.
 
-## Important limitations
-This ZIP is a source package, not a live deployment. The displayed pricing and allowance policy do not prove that payment processing, subscription activation, AI credit accounting, international currency conversion, or all role permissions are operational. Validate those workflows in a safe staging environment before commercial use. Back up production data before any migration; do not commit secrets.
+## Apply safely
 
-## Run tests
-Requires Node.js 20 or newer. Run `npm test`. See `SETUP.md` for setup guidance.
+1. Back up your current repository and Supabase project first.
+2. In your existing GitHub repository, compare `server.js`, `public/app.js`, and `package.json` with these files before replacing anything. Keep the existing `public/index.html`, CSS, and public configuration file; they are not included in this patch because they were not supplied here.
+3. In Supabase SQL Editor, inspect the migration, then run `database/20261029_create_workspace_function.sql` against the **existing** project. This creates/replaces a function only; it does not create a workspace at migration time.
+4. Confirm Render has the required `SUPABASE_URL` and `SUPABASE_ANON_KEY` environment variables. Never place a service-role key in browser code or expose it to users.
+5. Deploy the matching code to Render.
+6. Test with a separate test account that has no membership. Sign in, create a workspace, then confirm `/api/me` returns that workspace with role `owner`.
+7. Test again with `bracademy2004@gmail.com`. The existing owner should continue seeing the existing workspace. Do not use the create flow to duplicate that workspace.
+
+## Important limits
+
+- The supplied dashboard code and SQL schema are from WSM Pro v0.8.2. This patch does not include `public/index.html`, CSS, or the public Supabase config file, so it is not a full project ZIP.
+- The current schema design is one workspace per user. If another account should access the existing workspace instead of creating its own, implement a secure owner-controlled invitation/membership flow; do not use this create-workspace function for that case.
+- Test in a development environment before production. Review RLS policies and function ownership before launch.
