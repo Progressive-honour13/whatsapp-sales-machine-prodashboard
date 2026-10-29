@@ -3,7 +3,7 @@ test('frontend, backend and schema exist',()=>{for(const p of ['server.js','publ
 test('browser config has no service role key',()=>{const s=fs.readFileSync(new URL('../public/config.js',import.meta.url),'utf8');assert.match(s,/supabaseAnonKey/);assert.doesNotMatch(s,/service_role/i)});
 test('backend has auth and validation',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/auth/);assert.match(s,/safeParse/);assert.match(s,/Authorization/)});
 
-test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.8\.2'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
+test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.8\.4'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
 test('frontend retries once after a 401 using refreshed session',()=>{const s=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');assert.match(s,/sb\.auth\.refreshSession\(\)/);assert.match(s,/cache:'no-store'/);});
 
 
@@ -28,7 +28,7 @@ test('release 0.6.0 includes visible header branding and SVG navigation icons',(
 test('release 0.6.0 contains expanded settings and honest membership status',()=>{
  const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
- assert.match(server,/version:'0\.8\.2'/);
+ assert.match(server,/version:'0\.8\.4'/);
  assert.match(js,/Settings & administration/);
  assert.match(js,/Team Members \/ Membership & Roles/);
  assert.match(js,/Workspace Settings/);
@@ -153,7 +153,7 @@ test('release 0.7.5 has consistent version and full-width vertical settings layo
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
  const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
  const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
- assert.equal(pkg.version,'0.8.2'); assert.match(version,/0\.8\.2/); assert.match(server,/version:'0\.8\.2'/);
+ assert.equal(pkg.version,'0.8.4'); assert.match(version,/0\.8\.4/); assert.match(server,/version:'0\.8\.4'/);
  assert.match(css,/settings-grid>\.settings-card\{width:100%;max-width:none;display:flex;flex-direction:column/);
  assert.match(app,/Plans & Upgrade/); assert.match(app,/AI usage allowance per month/); assert.match(app,/AI usage allowance per year/); assert.match(app,/enforcement pending/);
 });
@@ -194,13 +194,21 @@ test('release 0.7.9 includes contact CSV import and duplicate safeguards',()=>{
 test('release 0.7.9 includes redesigned overview and contact workspace',()=>{
  const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
  const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
- assert.match(js,/Turn every conversation/);
+ assert.match(js,/Sales Pipeline/);
+ assert.match(js,/Recent Activities/);
+ assert.match(js,/Upcoming Tasks/);
+ assert.match(js,/Quick Actions/);
+ assert.match(js,/dash-metrics/);
+ assert.match(js,/Open pipeline estimate in NGN · not verified revenue/);
+ assert.match(js,/a full audit activity log is not enabled/);
  assert.match(js,/Bring your contacts together/);
- assert.match(css,/\.overview-hero/);
+ assert.match(css,/\.dash-metrics/);
+ assert.match(css,/\.dash-chart/);
+ assert.match(css,/\.dash-quick-grid/);
  assert.match(css,/\.contacts-hero/);
 });
 
-test('0.8.2 requires explicit manual workspace creation and does not auto-create on login',()=>{
+test('0.8.3 requires explicit manual workspace creation and does not auto-create on login',()=>{
  const app=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
  const migration=fs.readFileSync(new URL('../supabase/migrations/20261029_manual_workspace_creation.sql',import.meta.url),'utf8');
@@ -212,4 +220,40 @@ test('0.8.2 requires explicit manual workspace creation and does not auto-create
  assert.match(migration,/if exists\(select 1 from public\.workspace_members where user_id = caller\)/);
  assert.match(migration,/grant execute on function public\.create_workspace_for_current_user/);
  assert.doesNotMatch(migration,/insert into public\.workspaces[^;]*;\s*$/i); // no deployment-time workspace creation
+});
+
+
+test('release 0.8.3 includes 181 ISO currency codes and form currency selectors',()=>{
+ const currencies=JSON.parse(fs.readFileSync(new URL('../public/data/currencies.json',import.meta.url),'utf8'));
+ const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ assert.equal(currencies.length,181);
+ assert.ok(currencies.some(c=>c.code==='NGN'));
+ assert.ok(currencies.some(c=>c.code==='USD'));
+ assert.match(app,/const currencySelectOptions/);
+ assert.match(app,/field\('currency','Value currency','currency'/);
+ assert.match(app,/field\('currency','Price currency','currency'/);
+ assert.match(app,/money\(c\.estimated_value,c\.currency\|\|'NGN'\)/);
+ assert.match(app,/money\(p\.price,p\.currency\|\|'NGN'\)/);
+});
+
+test('release 0.8.3 contains expanded retail categories and Leadash agreement documentation',()=>{
+ const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ const agreement=fs.readFileSync(new URL('../docs/LEADASH_PRODUCT_AGREEMENT_AND_CURRENCY_RETAIL_SCOPE.md',import.meta.url),'utf8');
+ for(const label of ['Groceries, food and beverages','Clothing, footwear and fashion','Electronics, phones and accessories','Agriculture and farm supplies','Wholesale and distribution']) assert.ok(app.includes(label),label);
+ assert.match(agreement,/Find Customers/);
+ assert.match(agreement,/Find Opportunities/);
+ assert.match(agreement,/do not mean Paystack/);
+});
+
+
+test('release 0.8.4 dashboard uses existing data and keeps mobile and desktop visual layouts',()=>{
+ const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
+ assert.match(js,/stageCounts=stages\.map/);
+ assert.match(js,/contacts\.filter\(x=>x\.created_at\)/);
+ assert.match(js,/data\.tasks/);
+ assert.match(js,/data\.opportunities/);
+ assert.match(js,/open-whatsapp/);
+ assert.match(css,/@media\(max-width:680px\)/);
+ assert.match(css,/\.sidebar:hover/);
 });

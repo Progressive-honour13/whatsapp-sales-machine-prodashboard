@@ -1,4 +1,4 @@
-# WSM Pro — Dashboard Create Workspace Update (v0.8.2)
+# WSM Pro — Dashboard Create Workspace Update (v0.8.3)
 
 This is an **update bundle/patch**, not a complete standalone project. It contains the `server.js` and browser `public/app.js` source supplied for review, the matching `package.json`, and a corrected Supabase SQL migration that enables explicit workspace creation for a signed-in user who has no membership.
 
@@ -22,6 +22,6 @@ This is an **update bundle/patch**, not a complete standalone project. It contai
 
 ## Important limits
 
-- The supplied dashboard code and SQL schema are from WSM Pro v0.8.2. This patch does not include `public/index.html`, CSS, or the public Supabase config file, so it is not a full project ZIP.
+- The supplied dashboard code and SQL schema are from WSM Pro v0.8.3. This patch does not include `public/index.html`, CSS, or the public Supabase config file, so it is not a full project ZIP.
 - The current schema design is one workspace per user. If another account should access the existing workspace instead of creating its own, implement a secure owner-controlled invitation/membership flow; do not use this create-workspace function for that case.
 - Test in a development environment before production. Review RLS policies and function ownership before launch.
