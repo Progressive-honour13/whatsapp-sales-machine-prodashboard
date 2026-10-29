@@ -23,7 +23,7 @@ const schemas={
  opportunities:z.object({title:z.string().trim().min(1).max(220),contact_id:z.string().uuid().optional().nullable(),product_id:z.string().uuid().optional().nullable(),stage:z.enum(['new_lead','interested','qualified','proposal','follow_up','won','lost']).default('new_lead'),estimated_value:z.coerce.number().min(0).default(0),probability:z.coerce.number().int().min(0).max(100).default(10),expected_close_date:z.string().date().optional().nullable(),source:z.string().max(100).optional().nullable(),notes:z.string().max(5000).optional().nullable()})
 };
 const tables=new Set(Object.keys(schemas));
-app.get('/api/health',(_req,res)=>res.json({ok:true,name:'WhatsApp Sales Machine Pro',version:'0.8.5',backend:configured?'supabase-configured':'supabase-needs-configuration'}));
+app.get('/api/health',(_req,res)=>res.json({ok:true,name:'WhatsApp Sales Machine Pro',version:'0.8.7',backend:configured?'supabase-configured':'supabase-needs-configuration'}));
 app.get('/api/config-status',(_req,res)=>res.json({
  supabaseConfigured:configured,
  paystackConfigured:Boolean(process.env.PAYSTACK_PUBLIC_KEY&&process.env.PAYSTACK_SECRET_KEY),
@@ -57,7 +57,13 @@ async function auth(req,res,next){
   return safe(res,503,'AUTH_SERVICE_UNAVAILABLE','Could not verify your sign-in right now. Please retry shortly.');
  }
 }
-app.use('/api/data',auth);
+app.use('/api/data',auth,async(req,res,next)=>{
+ const workspaceId=String(req.headers['x-workspace-id']||'');
+ if(!workspaceId)return safe(res,400,'WORKSPACE_REQUIRED','Choose a workspace before accessing business records.');
+ const {data,error}=await req.db.from('workspace_members').select('workspace_id').eq('user_id',req.user.id).eq('workspace_id',workspaceId).maybeSingle();
+ if(error||!data)return safe(res,403,'WORKSPACE_ACCESS_DENIED','You do not have access to the selected workspace.');
+ req.activeWorkspaceId=workspaceId;next();
+});
 app.post('/api/workspaces',auth,async(req,res)=>{
  const name=String(req.body?.name||'').trim();
  const business_type=String(req.body?.business_type||'general');
@@ -76,7 +82,7 @@ app.post('/api/workspaces',auth,async(req,res)=>{
 app.get('/api/me',auth,async(req,res)=>{
  const {data,error}=await req.db.from('workspace_members').select('workspace_id,role,workspaces(id,name,business_type,currency)').eq('user_id',req.user.id);
  if(error)return safe(res,400,'PROFILE_LOOKUP_FAILED','Could not load workspace membership.');
- res.json({user:{id:req.user.id,email:req.user.email},memberships:data||[]});
+ res.json({user:{id:req.user.id,email:req.user.email,avatar_url:req.user.user_metadata?.avatar_url||null},memberships:data||[],workspace_limit:3});
 });
 const paidPlans={
  Admin:{amount:750000,currency:'NGN'}, Manager:{amount:500000,currency:'NGN'}, 'Department head':{amount:450000,currency:'NGN'}, Finance:{amount:400000,currency:'NGN'}, 'Data protection':{amount:350000,currency:'NGN'}, Educator:{amount:300000,currency:'NGN'}, Sales:{amount:250000,currency:'NGN'}, Support:{amount:200000,currency:'NGN'}, Auditor:{amount:150000,currency:'NGN'}
@@ -150,7 +156,7 @@ app.post('/api/integrations/ai/draft',auth,async(req,res)=>{
 });
 app.get('/api/data/:table',async(req,res)=>{
  const t=req.params.table;if(!tables.has(t))return safe(res,404,'UNKNOWN_RESOURCE','Resource not available.');
- const limit=Math.min(Math.max(Number(req.query.limit||100),1),500);let q=req.db.from(t).select('*').order('created_at',{ascending:false}).limit(limit);
+ const limit=Math.min(Math.max(Number(req.query.limit||100),1),500);let q=req.db.from(t).select('*').eq('workspace_id',req.activeWorkspaceId).order('created_at',{ascending:false}).limit(limit);
  const search=String(req.query.search||'').trim().replace(/[%_,]/g,'').slice(0,100);
  if(search){const col=t==='tasks'?'title':t==='opportunities'?'title':'name';q=q.ilike(col,`%${search}%`);}
  const {data,error}=await q;if(error)return safe(res,400,'QUERY_FAILED','Could not load records. Check schema and membership.');
@@ -159,7 +165,7 @@ app.get('/api/data/:table',async(req,res)=>{
 app.post('/api/data/:table',async(req,res)=>{
  const t=req.params.table;if(!tables.has(t))return safe(res,404,'UNKNOWN_RESOURCE','Resource not available.');
  const parsed=schemas[t].safeParse(req.body);if(!parsed.success)return res.status(422).json({error:{code:'VALIDATION_FAILED',message:'Review the submitted fields.',fields:parsed.error.flatten()}});
- const {data,error}=await req.db.from(t).insert(parsed.data).select('*').single();
+ const {data,error}=await req.db.from(t).insert({...parsed.data,workspace_id:req.activeWorkspaceId}).select('*').single();
  if(error)return safe(res,400,'CREATE_FAILED','Could not save record. Confirm schema, membership and RLS.');
  res.status(201).json({data});
 });
@@ -167,14 +173,14 @@ app.patch('/api/data/:table/:id',async(req,res)=>{
  const t=req.params.table;if(!tables.has(t))return safe(res,404,'UNKNOWN_RESOURCE','Resource not available.');
  const parsed=schemas[t].partial().safeParse(req.body);if(!parsed.success)return res.status(422).json({error:{code:'VALIDATION_FAILED',message:'Review the submitted fields.'}});
  if(!Object.keys(parsed.data).length)return safe(res,400,'EMPTY_UPDATE','Provide a field to update.');
- const {data,error}=await req.db.from(t).update({...parsed.data,updated_at:new Date().toISOString()}).eq('id',req.params.id).select('*').maybeSingle();
+ const {data,error}=await req.db.from(t).update({...parsed.data,updated_at:new Date().toISOString()}).eq('workspace_id',req.activeWorkspaceId).eq('id',req.params.id).select('*').maybeSingle();
  if(error)return safe(res,400,'UPDATE_FAILED','Could not update record.');
  if(!data)return safe(res,404,'NOT_FOUND','Record not found or permission denied.');
  res.json({data});
 });
 app.delete('/api/data/:table/:id',async(req,res)=>{
  const t=req.params.table;if(!tables.has(t))return safe(res,404,'UNKNOWN_RESOURCE','Resource not available.');
- const {data,error}=await req.db.from(t).delete().eq('id',req.params.id).select('id').maybeSingle();
+ const {data,error}=await req.db.from(t).delete().eq('workspace_id',req.activeWorkspaceId).eq('id',req.params.id).select('id').maybeSingle();
  if(error)return safe(res,400,'DELETE_FAILED','Could not delete record.');
  if(!data)return safe(res,404,'NOT_FOUND','Record not found or permission denied.');
  res.json({ok:true});

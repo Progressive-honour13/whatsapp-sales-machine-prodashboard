@@ -3,7 +3,7 @@ test('frontend, backend and schema exist',()=>{for(const p of ['server.js','publ
 test('browser config has no service role key',()=>{const s=fs.readFileSync(new URL('../public/config.js',import.meta.url),'utf8');assert.match(s,/supabaseAnonKey/);assert.doesNotMatch(s,/service_role/i)});
 test('backend has auth and validation',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/auth/);assert.match(s,/safeParse/);assert.match(s,/Authorization/)});
 
-test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.8\.5'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
+test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.8\.7'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
 test('frontend retries once after a 401 using refreshed session',()=>{const s=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');assert.match(s,/sb\.auth\.refreshSession\(\)/);assert.match(s,/cache:'no-store'/);});
 
 
@@ -28,7 +28,7 @@ test('release 0.6.0 includes visible header branding and SVG navigation icons',(
 test('release 0.6.0 contains expanded settings and honest membership status',()=>{
  const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
- assert.match(server,/version:'0\.8\.5'/);
+ assert.match(server,/version:'0\.8\.7'/);
  assert.match(js,/Settings & administration/);
  assert.match(js,/Team Members \/ Membership & Roles/);
  assert.match(js,/Workspace Settings/);
@@ -153,7 +153,7 @@ test('release 0.7.5 has consistent version and full-width vertical settings layo
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
  const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
  const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
- assert.equal(pkg.version,'0.8.5'); assert.match(version,/0\.8\.5/); assert.match(server,/version:'0\.8\.5'/);
+ assert.equal(pkg.version,'0.8.7'); assert.match(version,/0\.8\.7/); assert.match(server,/version:'0\.8\.7'/);
  assert.match(css,/settings-grid\.settings-grid\{display:grid!important;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
  assert.match(app,/Plans & Upgrade/); assert.match(app,/AI usage allowance per month/); assert.match(app,/AI usage allowance per year/); assert.match(app,/enforcement pending/);
 });
@@ -217,7 +217,7 @@ test('0.8.3 requires explicit manual workspace creation and does not auto-create
  assert.match(app,/if\(!memberships\.length\)\{\$\('#workspaceSetupScreen'\)\.classList\.remove\('hidden'\)/);
  assert.match(server,/app\.post\('\/api\/workspaces',auth/);
  assert.match(server,/create_workspace_for_current_user/);
- assert.match(migration,/if exists\(select 1 from public\.workspace_members where user_id = caller\)/);
+ assert.match(migration,/member_count >= 3/); assert.match(migration,/Workspace limit reached/);
  assert.match(migration,/grant execute on function public\.create_workspace_for_current_user/);
  assert.doesNotMatch(migration,/insert into public\.workspaces[^;]*;\s*$/i); // no deployment-time workspace creation
 });
@@ -256,4 +256,41 @@ test('release 0.8.4 dashboard uses existing data and keeps mobile and desktop vi
  assert.match(js,/open-whatsapp/);
  assert.match(css,/@media\(max-width:680px\)/);
  assert.match(css,/\.sidebar:hover/);
+});
+
+test('release 0.8.6 exposes clickable routes and owner permissions action',()=>{
+ const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ const rootApp=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
+ const notes=fs.readFileSync(new URL('../docs/CLICKABLE_FEATURE_AUDIT_0.8.6.md',import.meta.url),'utf8');
+ for(const view of ['overview','contacts','pipeline','tasks','messages','products','education','reports','team','plans','integrations','settings']) assert.ok(app.includes(`${view}:`),`route ${view}`);
+ assert.match(app,/data-action="feature-info" data-feature="Owner permissions"/);
+ assert.match(app,/if\(action==='feature-info'\)/);
+ assert.equal(rootApp,app);
+ assert.match(notes,/Clickable Feature Audit/);
+});
+
+
+test('release 0.8.7 enforces three workspaces and supports active workspace scoping',()=>{
+ const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
+ const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ const migration=fs.readFileSync(new URL('../supabase/migrations/20261029_manual_workspace_creation.sql',import.meta.url),'utf8');
+ assert.match(migration,/member_count >= 3/);
+ assert.match(migration,/Workspace limit reached/);
+ assert.match(migration,/set_workspace_id_from_membership/);
+ assert.match(server,/x-workspace-id/);
+ assert.match(server,/eq\('workspace_id',req\.activeWorkspaceId\)/);
+ assert.match(app,/workspaceSwitcher/);
+ assert.match(app,/create-workspace/);
+ assert.match(app,/localStorage\.setItem\('wsm_active_workspace'/);
+});
+
+test('release 0.8.7 includes profile photo upload and private-account path policies',()=>{
+ const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+ const migration=fs.readFileSync(new URL('../supabase/migrations/20261029_manual_workspace_creation.sql',import.meta.url),'utf8');
+ assert.match(app,/upload-profile-photo/);
+ assert.match(app,/profile-avatars/);
+ assert.match(app,/5\*1024\*1024/);
+ assert.match(app,/accept=\"image\/jpeg,image\/png,image\/webp\"/);
+ assert.match(migration,/create policy wsm_avatar_insert_own/);
 });
