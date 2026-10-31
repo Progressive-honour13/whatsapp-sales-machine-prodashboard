@@ -3,7 +3,7 @@ test('frontend, backend and schema exist',()=>{for(const p of ['server.js','publ
 test('browser config has no service role key',()=>{const s=fs.readFileSync(new URL('../public/config.js',import.meta.url),'utf8');assert.match(s,/supabaseAnonKey/);assert.doesNotMatch(s,/service_role/i)});
 test('backend has auth and validation',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/auth/);assert.match(s,/safeParse/);assert.match(s,/Authorization/)});
 
-test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.9\.3'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
+test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.9\.4'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
 test('frontend retries once after a 401 using refreshed session',()=>{const s=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');assert.match(s,/sb\.auth\.refreshSession\(\)/);assert.match(s,/cache:'no-store'/);});
 
 
@@ -152,7 +152,7 @@ test('release 0.9.2 has consistent version and compact settings layout',()=>{
  const version=fs.readFileSync(new URL('../VERSION.txt',import.meta.url),'utf8');
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
  const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
- assert.equal(pkg.version,'0.9.3'); assert.match(version,/0\.9\.3/); assert.match(server,/version:'0\.9\.3'/);
+ assert.equal(pkg.version,'0.9.4'); assert.match(version,/0\.9\.4/); assert.match(server,/version:'0\.9\.4'/);
  assert.match(css,/\.settings-layout/); assert.match(css,/\.settings-sidebar/);
 });
 
@@ -295,4 +295,12 @@ test('release 0.8.8 leaves profile-picture upload disabled and retains workspace
  assert.doesNotMatch(migration,/profile-avatars|wsm_avatar_insert_own/);
  assert.match(app,/workspaceSwitcher/);
  assert.match(app,/create-workspace/);
+});
+
+
+test('release 0.9.4 supports seven AI providers with configurable fallback and no DeepSeek',()=>{
+ const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ for(const token of ['OPENROUTER_API_KEY','GEMINI_API_KEY','OPENAI_API_KEY','XAI_API_KEY','ANTHROPIC_API_KEY','MISTRAL_API_KEY','GROQ_API_KEY','AI_PROVIDER_ORDER','requestXAI','requestClaude','requestMistral','requestGroq'])assert.ok(server.includes(token),token);
+ for(const token of ['xAI Grok','Anthropic Claude','XAI_API_KEY','ANTHROPIC_API_KEY','Mistral','Groq','MISTRAL_API_KEY','GROQ_API_KEY'])assert.ok(js.includes(token),token);
+ assert.match(server,/api\.x\.ai\/v1\/chat\/completions/);assert.match(server,/api\.anthropic\.com\/v1\/messages/);assert.match(server,/api\.mistral\.ai\/v1\/chat\/completions/);assert.match(server,/api\.groq\.com\/openai\/v1\/chat\/completions/);assert.doesNotMatch(server,/DEEPSEEK_API_KEY/);
 });
