@@ -124,3 +124,12 @@ For initial Paystack testing, use test-mode keys and test transactions only. Ref
 - Monthly and annual terms in this release are prepaid and renewed manually. Automatic recurring card charging is not enabled; that requires Paystack plan configuration, customer authorization and a separate recurring billing lifecycle.
 - Paystack verification happens on the server. Payment activation uses a unique transaction reference and an atomic Supabase RPC. The browser cannot grant itself entitlements.
 - This release records paid core-plan status and workspace add-on status. Detailed feature-by-feature Pro gating, refunds, chargebacks, subscription cancellation UI and automated recurring renewals require separate implementation before being advertised as available.
+
+## Release 0.9.3 workspace improvements
+
+Before deploying 0.9.3, apply `supabase/migrations/20261031_workspace_invitations.sql` in Supabase SQL Editor. Keep `SUPABASE_SERVICE_ROLE_KEY` configured only in Render environment variables. After deployment:
+
+- Settings → Workspace lists all workspaces the signed-in account belongs to. Use Open workspace to switch.
+- Team & roles → Create invitation code lets a workspace owner/admin create a seven-day, single-use code. Send the code privately to the intended colleague.
+- The colleague signs in to their own WSM Pro account, opens Settings → Workspace, enters the code under Join a workspace, and selects Join workspace. A joined workspace is a membership, not an owned workspace, so it does not consume the two-free-owned-workspace allowance.
+- Products & services → Explore demo products adds four sample catalogue records to the currently active workspace. It skips sample SKUs already present to avoid duplicates. Delete or edit the examples after exploring if desired.
