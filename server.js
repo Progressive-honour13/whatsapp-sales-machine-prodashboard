@@ -26,7 +26,7 @@ const schemas={
  opportunities:z.object({title:z.string().trim().min(1).max(220),contact_id:z.string().uuid().optional().nullable(),product_id:z.string().uuid().optional().nullable(),stage:z.enum(['new_lead','interested','qualified','proposal','follow_up','won','lost']).default('new_lead'),estimated_value:z.coerce.number().min(0).default(0),probability:z.coerce.number().int().min(0).max(100).default(10),expected_close_date:z.string().date().optional().nullable(),source:z.string().max(100).optional().nullable(),notes:z.string().max(5000).optional().nullable()})
 };
 const tables=new Set(Object.keys(schemas));
-app.get('/api/health',(_req,res)=>res.json({ok:true,name:'WhatsApp Sales Machine Pro',version:'0.9.4',backend:configured?'supabase-configured':'supabase-needs-configuration'}));
+app.get('/api/health',(_req,res)=>res.json({ok:true,name:'WhatsApp Sales Machine Pro',version:'0.9.5',backend:configured?'supabase-configured':'supabase-needs-configuration'}));
 app.get('/api/config-status',(_req,res)=>res.json({
  supabaseConfigured:configured,
  paystackConfigured:Boolean(process.env.PAYSTACK_SECRET_KEY&&billingAdminConfigured),
@@ -34,8 +34,8 @@ app.get('/api/config-status',(_req,res)=>res.json({
  billingAdminConfigured,
  whatsappConfigured:Boolean(process.env.WHATSAPP_ACCESS_TOKEN&&process.env.WHATSAPP_PHONE_NUMBER_ID),
  whatsappWebhookConfigured:Boolean(process.env.WHATSAPP_VERIFY_TOKEN&&process.env.META_APP_SECRET),
- aiConfigured:Boolean(process.env.OPENROUTER_API_KEY||process.env.GEMINI_API_KEY||process.env.OPENAI_API_KEY||process.env.XAI_API_KEY||process.env.ANTHROPIC_API_KEY),
- aiProviders:{openrouter:Boolean(process.env.OPENROUTER_API_KEY),gemini:Boolean(process.env.GEMINI_API_KEY),openai:Boolean(process.env.OPENAI_API_KEY),xai:Boolean(process.env.XAI_API_KEY),claude:Boolean(process.env.ANTHROPIC_API_KEY)},
+ aiConfigured:Object.values(configuredAIProviders()).some(Boolean),
+ aiProviders:configuredAIProviders(),
  aiPrimary:process.env.AI_PRIMARY_PROVIDER||'openrouter',
  note:'Configuration presence only; Paystack checkout additionally requires the billing migration and server-only service-role key.'
 }));
@@ -117,9 +117,9 @@ app.get('/api/me',auth,async(req,res)=>{
  res.json({user:{id:req.user.id,email:req.user.email,avatar_url:req.user.user_metadata?.avatar_url||null},memberships:data||[],workspace_limit:2});
 });
 const billingProducts={
- pro_monthly:{amount:750000,currency:'NGN',kind:'core',label:'WSM Pro Monthly',period:'one month'},
- pro_annual:{amount:7500000,currency:'NGN',kind:'core',label:'WSM Pro Annual',period:'one year'},
- pro_lifetime:{amount:25000000,currency:'NGN',kind:'core',label:'WSM Pro Lifetime',period:'lifetime'},
+ pro_monthly:{amount:800000,currency:'NGN',kind:'core',label:'WSM Pro Monthly',period:'one month'},
+ pro_annual:{amount:2500000,currency:'NGN',kind:'core',label:'WSM Pro Annual',period:'one year'},
+ pro_lifetime:{amount:35000000,currency:'NGN',kind:'core',label:'WSM Pro Lifetime',period:'lifetime'},
  workspace_monthly:{amount:250000,currency:'NGN',kind:'workspace',label:'Unlimited additional workspaces - monthly',period:'one month'},
  workspace_annual:{amount:2500000,currency:'NGN',kind:'workspace',label:'Unlimited additional workspaces - annual',period:'one year'}
 };
@@ -147,7 +147,7 @@ async function verifyPaystackAndActivate(reference,expectedUserId=null){
   p_amount_kobo:product.amount,p_currency:product.currency,
   p_paid_at:tx.paid_at||new Date().toISOString()
  });
- if(error)throw Object.assign(new Error('Payment was verified, but entitlement activation failed. Contact support with the transaction reference.'),{status:500,code:'ENTITLEMENT_ACTIVATION_FAILED'});
+ if(error){console.error('Paystack entitlement RPC failed:',{code:error.code||null,message:error.message||'unknown',details:error.details||null,hint:error.hint||null,reference});throw Object.assign(new Error('Paystack confirmed this payment, but WSM Pro could not activate access yet. Your payment has not been requested again. Retry verification or contact support with the transaction reference.'),{status:503,code:'ENTITLEMENT_ACTIVATION_FAILED'});}
  return {verified:true,activated:true,reference,productCode:meta.product_code,productName:product.label,amount:tx.amount,currency:tx.currency,paidAt:tx.paid_at||null,activation:data};
 }
 app.get('/api/billing/status',auth,async(req,res)=>{
@@ -241,19 +241,29 @@ async function requestClaude(prompt,context){
  const response=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:AbortSignal.timeout(30000),headers:{'x-api-key':key,'anthropic-version':'2023-06-01','content-type':'application/json'},body:JSON.stringify({model,max_tokens:700,system:'You assist a business user with drafting and analysis. Be accurate, concise, do not invent facts or claim actions occurred.',messages:[{role:'user',content:`Task:\n${prompt}\n\nOptional context:\n${context}`}]})});const body=await response.json().catch(()=>({}));if(!response.ok)throw Object.assign(new Error(body?.error?.message||`Claude request failed (${response.status}).`),{provider:'claude',status:response.status});const text=String(body?.content?.filter(x=>x.type==='text').map(x=>x.text).join('\n')||'').trim();if(!text)throw Object.assign(new Error('Claude returned an empty response.'),{provider:'claude',code:'EMPTY'});return {text,model,provider:'claude'};
 }
 const AI_PROVIDERS={openrouter:requestOpenRouter,gemini:requestGemini,openai:requestOpenAI,xai:requestXAI,claude:requestClaude,mistral:requestMistral,groq:requestGroq};
-function configuredAIProviders(){return Object.fromEntries([['openrouter','OPENROUTER_API_KEY'],['gemini','GEMINI_API_KEY'],['openai','OPENAI_API_KEY'],['xai','XAI_API_KEY'],['claude','ANTHROPIC_API_KEY'],['mistral','MISTRAL_API_KEY'],['groq','GROQ_API_KEY']].map(([name,key])=>[name,Boolean(process.env[key])]));}
+const AI_KEY_NAMES={openrouter:'OPENROUTER_API_KEY',gemini:'GEMINI_API_KEY',openai:'OPENAI_API_KEY',xai:'XAI_API_KEY',claude:'ANTHROPIC_API_KEY',mistral:'MISTRAL_API_KEY',groq:'GROQ_API_KEY'};
+function configuredAIProviders(){return Object.fromEntries(Object.entries(AI_KEY_NAMES).map(([name,key])=>[name,Boolean(process.env[key]?.trim())]));}
+function aiProviderOrder(){const preferred=String(process.env.AI_PRIMARY_PROVIDER||'openrouter').toLowerCase();const requested=String(process.env.AI_PROVIDER_ORDER||`${preferred},openrouter,gemini,openai,xai,claude,mistral,groq`).split(',').map(x=>x.trim().toLowerCase());return [...new Set([...requested,preferred,...Object.keys(AI_PROVIDERS)])].filter(name=>AI_PROVIDERS[name]);}
+function providerErrorCategory(err){const status=Number(err?.status||0);if(err?.name==='TimeoutError'||err?.name==='AbortError')return 'timeout';if(status===401||status===403)return 'authentication_or_permission';if(status===402)return 'billing_or_credit';if(status===404)return 'model_or_endpoint_not_found';if(status===429)return 'rate_limit';if(status>=500)return 'provider_service_error';return err?.code||'request_failed';}
+function publicProviderError(err){return {category:providerErrorCategory(err),httpStatus:Number(err?.status||0)||null,message:String(err?.message||'Provider request failed').slice(0,240)};}
 async function generateWithGateway(prompt,context){
- const available=configuredAIProviders();const preferred=String(process.env.AI_PRIMARY_PROVIDER||'openrouter').toLowerCase();const order=String(process.env.AI_PROVIDER_ORDER||`${preferred},openrouter,gemini,openai,xai,claude,mistral,groq`).split(',').map(x=>x.trim().toLowerCase()).filter((x,i,a)=>AI_PROVIDERS[x]&&a.indexOf(x)===i);let last;
- for(const name of order){if(!available[name])continue;try{return await AI_PROVIDERS[name](prompt,context)}catch(err){last=err;if(process.env.NODE_ENV!=='production')console.warn(`AI ${name} attempt failed:`,err.status||err.code||err.message);}}
- throw last||new Error('No AI provider is configured. Add at least one supported provider key in Render.');
+ const available=configuredAIProviders();const configured=aiProviderOrder().filter(name=>available[name]);if(!configured.length)throw Object.assign(new Error('No AI API keys are configured on the server.'),{code:'NO_PROVIDER_KEYS'});
+ const failures=[];
+ for(const name of configured){try{return await AI_PROVIDERS[name](prompt,context)}catch(err){failures.push({provider:name,...publicProviderError(err)});console.warn(`AI provider ${name} failed (${providerErrorCategory(err)}).`);}}
+ const error=Object.assign(new Error('All configured AI providers failed their request.'),{code:'ALL_PROVIDERS_FAILED',failures});throw error;
 }
-app.get('/api/integrations/ai/status',auth,(_req,res)=>{const providers=configuredAIProviders();res.json({primary:process.env.AI_PRIMARY_PROVIDER||'openrouter',providers,openrouterConfigured:providers.openrouter,geminiConfigured:providers.gemini,openaiConfigured:providers.openai,xaiConfigured:providers.xai,claudeConfigured:providers.claude,mistralConfigured:providers.mistral,groqConfigured:providers.groq,ready:Object.values(providers).some(Boolean),keysStoredOnServer:true,providerOrder:process.env.AI_PROVIDER_ORDER||null});});
-app.post('/api/integrations/ai/test',auth,async(_req,res)=>{try{const result=await generateWithGateway('Reply with exactly: WSM Pro AI connection test successful.','');res.json({ok:true,provider:result.provider,model:result.model,message:result.text});}catch(err){safe(res,503,'AI_CONNECTION_FAILED','No configured AI provider completed the test. Check the server environment keys, provider billing, model access and service status.');}});
+async function testAIProviders(){
+ const available=configuredAIProviders();const names=Object.keys(AI_PROVIDERS);const results={};
+ await Promise.all(names.map(async name=>{if(!available[name]){results[name]={configured:false,ok:false,status:'not_configured'};return;}try{const r=await AI_PROVIDERS[name]('Reply with exactly: WSM Pro AI connection test successful.','');results[name]={configured:true,ok:true,status:'connected',model:r.model};}catch(err){results[name]={configured:true,ok:false,status:'failed',error:publicProviderError(err)};}}));
+ const connected=Object.entries(results).filter(([,v])=>v.ok).map(([k])=>k);return {results,connected,configured:Object.keys(results).filter(k=>results[k].configured),operational:connected.length>0,primary:process.env.AI_PRIMARY_PROVIDER||'openrouter',providerOrder:aiProviderOrder()};
+}
+app.get('/api/integrations/ai/status',auth,(_req,res)=>{const providers=configuredAIProviders();res.json({primary:process.env.AI_PRIMARY_PROVIDER||'openrouter',providers,...Object.fromEntries(Object.entries(providers).map(([name,ok])=>[`${name}Configured`,ok])),ready:Object.values(providers).some(Boolean),keysStoredOnServer:true,providerOrder:aiProviderOrder(),status:Object.values(providers).some(Boolean)?'keys_configured':'no_keys_configured'});});
+app.post('/api/integrations/ai/test',auth,async(_req,res)=>{try{const report=await testAIProviders();if(!report.configured.length)return safe(res,503,'AI_KEYS_NOT_CONFIGURED','No AI API keys are configured on the server. Add at least one provider key in Render.');return res.json({...report,ok:report.operational,message:report.operational?`${report.connected.length} AI provider(s) connected successfully.`:'API keys are present, but none of the configured providers completed the test.'});}catch(err){console.error('AI provider diagnostics failed:',err?.message||err);return safe(res,500,'AI_DIAGNOSTICS_FAILED','Could not complete AI provider diagnostics. Check server logs.');}});
 app.post('/api/integrations/ai/draft',auth,async(req,res)=>{
  const prompt=String(req.body?.prompt||'').trim();const context=String(req.body?.context||'').trim();
  if(prompt.length<5||prompt.length>3000||context.length>3000)return safe(res,422,'INVALID_AI_INPUT','Enter a task of 5–3000 characters. Optional context must be 3000 characters or less.');
  try{const result=await generateWithGateway(prompt,context);res.json({draft:result.text,model:result.model,provider:result.provider,note:'Review AI output before use. Do not submit confidential or sensitive data unless authorised.'});}
- catch(err){if(process.env.NODE_ENV!=='production')console.error('Universal AI Gateway failed:',err?.provider||'',err?.status||err?.code||err?.message);safe(res,503,'AI_GATEWAY_UNAVAILABLE','No configured AI provider completed this request. Check provider keys, usage billing, model access and service status.');}
+ catch(err){if(process.env.NODE_ENV!=='production')console.error('Universal AI Gateway failed:',err?.provider||'',err?.status||err?.code||err?.message);res.status(503).json({error:{code:'AI_GATEWAY_UNAVAILABLE',message:err?.code==='NO_PROVIDER_KEYS'?'No AI API keys are configured on the server. Add at least one working provider key in Render.':'All configured AI providers failed this request. Check the provider diagnostics in AI Settings; WSM Pro tried each configured provider.',failures:err?.failures||[]}});}
 });
 app.get('/api/data/:table',async(req,res)=>{
  const t=req.params.table;if(!tables.has(t))return safe(res,404,'UNKNOWN_RESOURCE','Resource not available.');

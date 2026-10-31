@@ -40,3 +40,9 @@ The live application still requires end-to-end implementation and verification o
 - Enforced the two-free-owned-workspace policy in UI messaging and API error handling; the existing Supabase workspace creation function enforces the paid add-on.
 - Removed the old proposed per-role payment model; team roles are not separate paid products.
 - Monthly/annual terms are prepaid and manually renewed; automatic recurring card charging is not enabled.
+
+
+## 0.9.5
+- Independent AI provider health checks and robust fallback across seven providers.
+- Paystack entitlement activation recovery migration and clearer retry guidance.
+- Updated core plan prices.

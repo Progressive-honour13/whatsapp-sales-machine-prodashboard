@@ -137,3 +137,11 @@ Before deploying 0.9.3, apply `supabase/migrations/20261031_workspace_invitation
 ## WSM Pro 0.9.4 multi-provider AI setup
 
 Add provider credentials only in Render → Web Service → Environment. You can configure any subset of the seven providers. Set `AI_PRIMARY_PROVIDER` to the provider you want tried first and `AI_PROVIDER_ORDER` to the fallback sequence. Supported names: `openrouter`, `gemini`, `openai`, `xai`, `claude`. The default sequence is `openrouter,gemini,openai,xai,claude,mistral,groq`. Do not include API secrets in source code, frontend settings, GitHub, screenshots or chat. Each provider account may require its own billing balance and model access. The Test AI connection action tests the first configured provider that completes a request; it does not certify every provider.
+
+## Release 0.9.5 payment and AI reliability update
+
+Before deploying, back up the current Render source and database. Apply `supabase/migrations/20261031_paystack_activation_recovery_0_9_5.sql` once in the Supabase SQL Editor. This is an additive migration; do not re-run older migrations blindly. It adds an activation timestamp and replaces the Paystack activation function with a retry-safe version.
+
+Core plan prices in this release are ₦8,000 monthly, ₦25,000 annually and ₦350,000 lifetime. Workspace add-ons remain ₦2,500 monthly and ₦25,000 annually. Ensure the Paystack account is configured for the corresponding NGN amounts before publishing these prices.
+
+The AI settings page can independently test OpenRouter, Gemini, OpenAI, xAI, Claude, Mistral and Groq. A key being present is not proof that provider billing/model access works; use the test results. The AI gateway attempts all configured providers in order, even if a configured provider was accidentally omitted from `AI_PROVIDER_ORDER`.

@@ -3,7 +3,7 @@ test('frontend, backend and schema exist',()=>{for(const p of ['server.js','publ
 test('browser config has no service role key',()=>{const s=fs.readFileSync(new URL('../public/config.js',import.meta.url),'utf8');assert.match(s,/supabaseAnonKey/);assert.doesNotMatch(s,/service_role/i)});
 test('backend has auth and validation',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/auth/);assert.match(s,/safeParse/);assert.match(s,/Authorization/)});
 
-test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.9\.4'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
+test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.9\.5'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
 test('frontend retries once after a 401 using refreshed session',()=>{const s=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');assert.match(s,/sb\.auth\.refreshSession\(\)/);assert.match(s,/cache:'no-store'/);});
 
 
@@ -152,14 +152,14 @@ test('release 0.9.2 has consistent version and compact settings layout',()=>{
  const version=fs.readFileSync(new URL('../VERSION.txt',import.meta.url),'utf8');
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
  const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
- assert.equal(pkg.version,'0.9.4'); assert.match(version,/0\.9\.4/); assert.match(server,/version:'0\.9\.4'/);
+ assert.equal(pkg.version,'0.9.5'); assert.match(version,/0\.9\.5/); assert.match(server,/version:'0\.9\.5'/);
  assert.match(css,/\.settings-layout/); assert.match(css,/\.settings-sidebar/);
 });
 
 
 test('release 0.9.2 shows live billing options and workspace add-on pricing',()=>{
  const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
- assert.match(js,/price:7500/); assert.match(js,/price:75000/); assert.match(js,/price:250000/);
+ assert.match(js,/price:8000/); assert.match(js,/price:25000/); assert.match(js,/price:350000/);
  assert.match(js,/2 free owned workspaces/); assert.match(js,/workspace_monthly/);
  assert.match(js,/workspace_annual/);
  assert.match(js,/Payment references, amount, currency, customer email and product are checked/);
@@ -303,4 +303,25 @@ test('release 0.9.4 supports seven AI providers with configurable fallback and n
  for(const token of ['OPENROUTER_API_KEY','GEMINI_API_KEY','OPENAI_API_KEY','XAI_API_KEY','ANTHROPIC_API_KEY','MISTRAL_API_KEY','GROQ_API_KEY','AI_PROVIDER_ORDER','requestXAI','requestClaude','requestMistral','requestGroq'])assert.ok(server.includes(token),token);
  for(const token of ['xAI Grok','Anthropic Claude','XAI_API_KEY','ANTHROPIC_API_KEY','Mistral','Groq','MISTRAL_API_KEY','GROQ_API_KEY'])assert.ok(js.includes(token),token);
  assert.match(server,/api\.x\.ai\/v1\/chat\/completions/);assert.match(server,/api\.anthropic\.com\/v1\/messages/);assert.match(server,/api\.mistral\.ai\/v1\/chat\/completions/);assert.match(server,/api\.groq\.com\/openai\/v1\/chat\/completions/);assert.doesNotMatch(server,/DEEPSEEK_API_KEY/);
+});
+
+
+test('release 0.9.5 independently tests all seven AI providers and keeps fallback alive when one fails',()=>{
+ const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
+ const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ for(const name of ['openrouter','gemini','openai','xai','claude','mistral','groq'])assert.match(server,new RegExp(name));
+ assert.match(server,/async function testAIProviders/);
+ assert.match(server,/Promise\.all\(names\.map/);
+ assert.match(server,/AI_PROVIDERS\[name\]\(prompt,context\)/);
+ assert.match(server,/AI_PROVIDER_ORDER/);
+ assert.match(server,/ALL_PROVIDERS_FAILED/);
+ assert.match(app,/AI SERVICE:/);
+});
+
+test('release 0.9.5 includes retry-safe entitlement recovery and updated prices',()=>{
+ const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
+ const sql=fs.readFileSync(new URL('../supabase/migrations/20261031_paystack_activation_recovery_0_9_5.sql',import.meta.url),'utf8');
+ assert.match(server,/amount:800000/);assert.match(server,/amount:2500000/);assert.match(server,/amount:35000000/);
+ assert.match(sql,/last_payment_reference/);assert.match(sql,/ON CONFLICT \(reference\) DO NOTHING/);assert.match(sql,/already_processed/);
+ assert.match(server,/Paystack confirmed this payment/);
 });
