@@ -18,3 +18,9 @@ The live application still requires end-to-end implementation and verification o
 - Rebuilt the overview dashboard with vibrant metric cards, stage-count bars, record-derived recent activity, upcoming tasks and six quick actions.
 - Added responsive dashboard styling while preserving the existing desktop hover sidebar and mobile navigation.
 - Added dashboard scope documentation and automated regression checks.
+
+## 0.9.0 — Universal AI Gateway and compact Settings
+- OpenRouter primary AI route, Gemini direct fallback, optional legacy OpenAI fallback.
+- Authenticated provider status and live connection test endpoints.
+- Compact Supabase-inspired Settings navigation and focused panels.
+- Provider keys remain server-side in hosting environment variables.

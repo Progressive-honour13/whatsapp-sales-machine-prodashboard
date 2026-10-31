@@ -3,7 +3,7 @@ test('frontend, backend and schema exist',()=>{for(const p of ['server.js','publ
 test('browser config has no service role key',()=>{const s=fs.readFileSync(new URL('../public/config.js',import.meta.url),'utf8');assert.match(s,/supabaseAnonKey/);assert.doesNotMatch(s,/service_role/i)});
 test('backend has auth and validation',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/auth/);assert.match(s,/safeParse/);assert.match(s,/Authorization/)});
 
-test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.8\.7'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
+test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.9\.0'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
 test('frontend retries once after a 401 using refreshed session',()=>{const s=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');assert.match(s,/sb\.auth\.refreshSession\(\)/);assert.match(s,/cache:'no-store'/);});
 
 
@@ -25,23 +25,11 @@ test('privacy acknowledgement, legal dialogs, settings policies and themes are p
 
 test('release 0.6.0 includes visible header branding and SVG navigation icons',()=>{const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');assert.match(html,/class="topbar-brand"/);assert.match(html,/class="nav-icon"/);assert.match(html,/src="\/assets\/wsm-logo\.svg"/);assert.match(css,/\.topbar-brand/);assert.match(css,/\.nav-icon svg/);});
 
-test('release 0.6.0 contains expanded settings and honest membership status',()=>{
+test('settings includes compact Supabase-inspired navigation and workspace controls',()=>{
  const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
- const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
- assert.match(server,/version:'0\.8\.7'/);
- assert.match(js,/Settings & administration/);
- assert.match(js,/Team Members \/ Membership & Roles/);
- assert.match(js,/Workspace Settings/);
- assert.match(js,/Account Settings/);
- assert.match(js,/Notifications/);
- assert.match(js,/Integrations/);
- assert.match(js,/Security & Privacy/);
- assert.match(js,/Billing & Subscription/);
- assert.match(js,/Data Management & Backups/);
- assert.match(js,/Audit log/);
- assert.match(js,/Billing & Subscription/);
- assert.match(js,/Current role:/);
- assert.match(js,/does not yet provide a secure invite/);
+ const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
+ assert.match(js,/settings-layout/); assert.match(js,/PROJECT SETTINGS/); assert.match(js,/workspaceSwitcher/);
+ assert.match(js,/settings-section/); assert.match(css,/\.settings-sidebar/); assert.match(css,/grid-template-columns:220px minmax\(0,1fr\)/);
 });
 
 
@@ -147,15 +135,13 @@ test('release 0.6.7 keeps integration secrets out of public frontend configurati
 test('release 0.6.8 template library includes live count, search, refresh, and legacy-purpose display fallback',()=>{const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');assert.match(js,/templates returned to this account/);assert.match(js,/id=\"templateSearch\"/);assert.match(js,/refresh-templates/);assert.match(js,/t\.category\|\|t\.purpose/);assert.match(css,/\.template-hero/);assert.match(css,/\.template-card-footer/);});
 
 
-test('release 0.7.5 has consistent version and full-width vertical settings layout',()=>{
+test('release 0.9.0 has consistent version and compact settings layout',()=>{
  const pkg=JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8'));
  const version=fs.readFileSync(new URL('../VERSION.txt',import.meta.url),'utf8');
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
  const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
- const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
- assert.equal(pkg.version,'0.8.7'); assert.match(version,/0\.8\.7/); assert.match(server,/version:'0\.8\.7'/);
- assert.match(css,/settings-grid\.settings-grid\{display:grid!important;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
- assert.match(app,/Plans & Upgrade/); assert.match(app,/AI usage allowance per month/); assert.match(app,/AI usage allowance per year/); assert.match(app,/enforcement pending/);
+ assert.equal(pkg.version,'0.9.0'); assert.match(version,/0\.9\.0/); assert.match(server,/version:'0\.9\.0'/);
+ assert.match(css,/\.settings-layout/); assert.match(css,/\.settings-sidebar/);
 });
 
 
@@ -167,11 +153,14 @@ test('release 0.7.5 shows approved product prices and AI allowance policy',()=>{
 });
 
 
-test('release 0.7.8 retains AI provider failure diagnostics to safe actionable customer messages',()=>{
+test('release 0.9.0 includes provider-independent AI gateway with OpenRouter and Gemini fallback',()=>{
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
- assert.match(server,/AI_AUTH_FAILED/); assert.match(server,/AI_MODEL_UNAVAILABLE/); assert.match(server,/AI_USAGE_LIMIT/); assert.match(server,/AI_PROVIDER_UNAVAILABLE/);
- assert.doesNotMatch(server,/Check the API key, model access and usage limits/);
+ const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ for(const token of ['OPENROUTER_API_KEY','GEMINI_API_KEY','AI_PRIMARY_PROVIDER','generateWithGateway','/api/integrations/ai/test','/api/integrations/ai/status'])assert.ok(server.includes(token),token);
+ assert.match(server,/openrouter\.ai\/api/); assert.match(server,/generativelanguage\.googleapis\.com/);
+ assert.match(js,/Test AI connection/); assert.match(server,/keysStoredOnServer:true/);
 });
+
 
 test('release 0.7.8 retains customer-facing interface cleanup and honesty labels from customer interface',()=>{
  const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
@@ -284,13 +273,11 @@ test('release 0.8.7 enforces three workspaces and supports active workspace scop
  assert.match(app,/localStorage\.setItem\('wsm_active_workspace'/);
 });
 
-test('release 0.8.7 includes profile photo upload and private-account path policies',()=>{
+test('release 0.8.8 leaves profile-picture upload disabled and retains workspace controls',()=>{
  const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
- const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
  const migration=fs.readFileSync(new URL('../supabase/migrations/20261029_manual_workspace_creation.sql',import.meta.url),'utf8');
- assert.match(app,/upload-profile-photo/);
- assert.match(app,/profile-avatars/);
- assert.match(app,/5\*1024\*1024/);
- assert.match(app,/accept=\"image\/jpeg,image\/png,image\/webp\"/);
- assert.match(migration,/create policy wsm_avatar_insert_own/);
+ assert.doesNotMatch(app,/upload-profile-photo|profile-avatars/);
+ assert.doesNotMatch(migration,/profile-avatars|wsm_avatar_insert_own/);
+ assert.match(app,/workspaceSwitcher/);
+ assert.match(app,/create-workspace/);
 });

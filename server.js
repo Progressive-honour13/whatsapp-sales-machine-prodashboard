@@ -23,14 +23,16 @@ const schemas={
  opportunities:z.object({title:z.string().trim().min(1).max(220),contact_id:z.string().uuid().optional().nullable(),product_id:z.string().uuid().optional().nullable(),stage:z.enum(['new_lead','interested','qualified','proposal','follow_up','won','lost']).default('new_lead'),estimated_value:z.coerce.number().min(0).default(0),probability:z.coerce.number().int().min(0).max(100).default(10),expected_close_date:z.string().date().optional().nullable(),source:z.string().max(100).optional().nullable(),notes:z.string().max(5000).optional().nullable()})
 };
 const tables=new Set(Object.keys(schemas));
-app.get('/api/health',(_req,res)=>res.json({ok:true,name:'WhatsApp Sales Machine Pro',version:'0.8.7',backend:configured?'supabase-configured':'supabase-needs-configuration'}));
+app.get('/api/health',(_req,res)=>res.json({ok:true,name:'WhatsApp Sales Machine Pro',version:'0.9.0',backend:configured?'supabase-configured':'supabase-needs-configuration'}));
 app.get('/api/config-status',(_req,res)=>res.json({
  supabaseConfigured:configured,
  paystackConfigured:Boolean(process.env.PAYSTACK_PUBLIC_KEY&&process.env.PAYSTACK_SECRET_KEY),
  paystackWebhookConfigured:Boolean(process.env.PAYSTACK_WEBHOOK_SECRET),
  whatsappConfigured:Boolean(process.env.WHATSAPP_ACCESS_TOKEN&&process.env.WHATSAPP_PHONE_NUMBER_ID),
  whatsappWebhookConfigured:Boolean(process.env.WHATSAPP_VERIFY_TOKEN&&process.env.META_APP_SECRET),
- aiConfigured:Boolean(process.env.OPENAI_API_KEY),
+ aiConfigured:Boolean(process.env.OPENROUTER_API_KEY||process.env.GEMINI_API_KEY||process.env.OPENAI_API_KEY),
+ aiProviders:{openrouter:Boolean(process.env.OPENROUTER_API_KEY),gemini:Boolean(process.env.GEMINI_API_KEY),openai:Boolean(process.env.OPENAI_API_KEY)},
+ aiPrimary:process.env.AI_PRIMARY_PROVIDER||'openrouter',
  note:'Configuration presence only; each provider still needs live connection tests and production review.'
 }));
 async function auth(req,res,next){
@@ -134,25 +136,32 @@ app.post('/api/integrations/whatsapp/send',auth,async(req,res)=>{
   res.json({sent:true,contactName:contact.name,messageId:result.messages?.[0]?.id||null,status:'accepted_by_whatsapp_api',note:'API acceptance is not a guarantee of delivery. Respect WhatsApp policy, opt-in, templates and customer-service windows.'});
  }catch(err){if(process.env.NODE_ENV!=='production')console.error('WhatsApp send failed:',err.message);safe(res,502,'WHATSAPP_SEND_FAILED','WhatsApp did not accept the message. Check token permissions, phone-number ID and messaging limits.');}
 });
+async function requestOpenRouter(prompt,context){
+ const key=process.env.OPENROUTER_API_KEY;if(!key)throw Object.assign(new Error('OpenRouter is not configured.'),{provider:'openrouter',code:'NOT_CONFIGURED'});
+ const response=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',signal:AbortSignal.timeout(30000),headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json','HTTP-Referer':process.env.APP_ORIGIN||'https://whatsapp-sales-machine-prodashboard.onrender.com','X-Title':'WhatsApp Sales Machine Pro'},body:JSON.stringify({model:process.env.OPENROUTER_MODEL||'openai/gpt-4o-mini',messages:[{role:'system',content:'You assist a business user with drafting and analysis. Be accurate, concise, do not invent facts, and do not claim messages were sent or payments occurred. Avoid sensitive personal data unless necessary.'},{role:'user',content:`Task:\n${prompt}\n\nOptional context:\n${context}`}],max_tokens:700})});
+ const body=await response.json().catch(()=>({}));if(!response.ok)throw Object.assign(new Error(body?.error?.message||`OpenRouter request failed (${response.status}).`),{provider:'openrouter',status:response.status,code:body?.error?.code});
+ const text=String(body?.choices?.[0]?.message?.content||'').trim();if(!text)throw Object.assign(new Error('OpenRouter returned an empty response.'),{provider:'openrouter',code:'EMPTY'});return {text,model:body.model||process.env.OPENROUTER_MODEL||'openai/gpt-4o-mini',provider:'openrouter'};
+}
+async function requestGemini(prompt,context){
+ const key=process.env.GEMINI_API_KEY;if(!key)throw Object.assign(new Error('Gemini is not configured.'),{provider:'gemini',code:'NOT_CONFIGURED'});
+ const model=process.env.GEMINI_MODEL||'gemini-2.5-flash';const response=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',signal:AbortSignal.timeout(30000),headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({systemInstruction:{parts:[{text:'You assist a business user with drafting and analysis. Be accurate, concise, do not invent facts, and do not claim messages were sent or payments occurred. Avoid sensitive personal data unless necessary.'}]},contents:[{parts:[{text:`Task:\n${prompt}\n\nOptional context:\n${context}`}]}],generationConfig:{maxOutputTokens:700}})});
+ const body=await response.json().catch(()=>({}));if(!response.ok)throw Object.assign(new Error(body?.error?.message||`Gemini request failed (${response.status}).`),{provider:'gemini',status:response.status,code:body?.error?.status});
+ const text=String(body?.candidates?.[0]?.content?.parts?.map(x=>x.text||'').join('\n')||'').trim();if(!text)throw Object.assign(new Error('Gemini returned an empty response.'),{provider:'gemini',code:'EMPTY'});return {text,model,provider:'gemini'};
+}
+async function generateWithGateway(prompt,context){
+ const primary=String(process.env.AI_PRIMARY_PROVIDER||'openrouter').toLowerCase();const attempts=primary==='gemini'?[requestGemini,requestOpenRouter]:[requestOpenRouter,requestGemini];let last;
+ for(const provider of attempts){try{return await provider(prompt,context)}catch(err){last=err;if(err.code==='NOT_CONFIGURED')continue;if(process.env.NODE_ENV!=='production')console.warn(`AI ${err.provider||'provider'} attempt failed:`,err.status||err.code||err.message);}}
+ // Retain legacy OpenAI as an optional final migration fallback, never as a requirement.
+ if(process.env.OPENAI_API_KEY){try{const response=await fetch('https://api.openai.com/v1/responses',{method:'POST',signal:AbortSignal.timeout(30000),headers:{Authorization:`Bearer ${process.env.OPENAI_API_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({model:process.env.OPENAI_MODEL||'gpt-4.1-mini',instructions:'You assist a business user with drafting and analysis. Be accurate and concise. Do not invent facts or claim actions occurred.',input:`Task:\n${prompt}\n\nOptional context:\n${context}`,max_output_tokens:700})});const body=await response.json().catch(()=>({}));if(response.ok){const text=String(body.output_text||body.output?.flatMap(x=>x.content||[]).filter(x=>x.type==='output_text').map(x=>x.text).join('\n')||'').trim();if(text)return {text,model:process.env.OPENAI_MODEL||'gpt-4.1-mini',provider:'openai'};}last=new Error(body?.error?.message||`OpenAI request failed (${response.status}).`)}catch(e){last=e}}
+ throw last||new Error('No AI provider is configured. Add OPENROUTER_API_KEY and/or GEMINI_API_KEY in the hosting environment.');
+}
+app.get('/api/integrations/ai/status',auth,(_req,res)=>res.json({primary:process.env.AI_PRIMARY_PROVIDER||'openrouter',openrouterConfigured:Boolean(process.env.OPENROUTER_API_KEY),geminiConfigured:Boolean(process.env.GEMINI_API_KEY),openaiConfigured:Boolean(process.env.OPENAI_API_KEY),ready:Boolean(process.env.OPENROUTER_API_KEY||process.env.GEMINI_API_KEY||process.env.OPENAI_API_KEY),keysStoredOnServer:true}));
+app.post('/api/integrations/ai/test',auth,async(_req,res)=>{try{const result=await generateWithGateway('Reply with exactly: WSM Pro AI connection test successful.','');res.json({ok:true,provider:result.provider,model:result.model,message:result.text});}catch(err){safe(res,503,'AI_CONNECTION_FAILED','No configured AI provider completed the test. Check the server environment keys, provider billing, model access and service status.');}});
 app.post('/api/integrations/ai/draft',auth,async(req,res)=>{
- if(!process.env.OPENAI_API_KEY)return safe(res,503,'AI_NOT_CONFIGURED','AI drafting is temporarily unavailable. Please contact your workspace administrator.');
  const prompt=String(req.body?.prompt||'').trim();const context=String(req.body?.context||'').trim();
  if(prompt.length<5||prompt.length>3000||context.length>3000)return safe(res,422,'INVALID_AI_INPUT','Enter a task of 5–3000 characters. Optional context must be 3000 characters or less.');
- try{
-  const response=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:`Bearer ${process.env.OPENAI_API_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({model:process.env.OPENAI_MODEL||'gpt-4.1-mini',instructions:'You assist a business user with drafting and analysis. Be accurate, concise, do not invent facts, and do not claim messages were sent or payments occurred. Avoid sensitive personal data unless necessary.',input:`Task:\n${prompt}\n\nOptional context:\n${context}`,max_output_tokens:700})});
-  const result=await response.json().catch(()=>({}));if(!response.ok){
-      const providerCode=String(result?.error?.code||result?.error?.type||'').toLowerCase();
-      if(process.env.NODE_ENV!=='production')console.error('AI provider failed:',response.status,providerCode||'unclassified');
-      if(response.status===401||providerCode.includes('api_key')||providerCode.includes('authentication'))return safe(res,502,'AI_AUTH_FAILED','AI drafting could not authenticate. The service administrator needs to check the provider credentials.');
-      if(response.status===403||providerCode.includes('model_not_found')||providerCode.includes('permission'))return safe(res,502,'AI_MODEL_UNAVAILABLE','The selected AI model is unavailable to this service. The service administrator needs to check model access.');
-      if(response.status===429||providerCode.includes('quota')||providerCode.includes('rate_limit'))return safe(res,503,'AI_USAGE_LIMIT','AI drafting has reached a provider usage or rate limit. Please try again later.');
-      if(response.status>=500)return safe(res,503,'AI_PROVIDER_UNAVAILABLE','The AI service is temporarily unavailable. Please try again shortly.');
-      return safe(res,502,'AI_REQUEST_FAILED','AI drafting could not be completed. Please try again or contact support if the problem continues.');
-     }
-  let output=String(result.output_text||'').trim();if(!output&&Array.isArray(result.output))output=result.output.flatMap(x=>x.content||[]).filter(x=>x.type==='output_text').map(x=>x.text).join('\n').trim();
-  if(!output)return safe(res,502,'AI_EMPTY_RESPONSE','The AI provider returned no draft. Please retry.');
-  res.json({draft:output,model:process.env.OPENAI_MODEL||'gpt-4.1-mini',note:'Review AI output before use. Do not submit confidential or sensitive data unless authorised.'});
- }catch(err){if(process.env.NODE_ENV!=='production')console.error('AI request failed:',err.message);safe(res,502,'AI_REQUEST_FAILED','Could not reach the AI provider. Retry shortly.');}
+ try{const result=await generateWithGateway(prompt,context);res.json({draft:result.text,model:result.model,provider:result.provider,note:'Review AI output before use. Do not submit confidential or sensitive data unless authorised.'});}
+ catch(err){if(process.env.NODE_ENV!=='production')console.error('Universal AI Gateway failed:',err?.provider||'',err?.status||err?.code||err?.message);safe(res,503,'AI_GATEWAY_UNAVAILABLE','No configured AI provider completed this request. Check provider keys, usage billing, model access and service status.');}
 });
 app.get('/api/data/:table',async(req,res)=>{
  const t=req.params.table;if(!tables.has(t))return safe(res,404,'UNKNOWN_RESOURCE','Resource not available.');

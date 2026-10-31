@@ -33,15 +33,4 @@ begin
  return new;
 end; $$;
 
--- Private profile-photo bucket. Files are stored under the authenticated user's UUID.
-insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
-values('profile-avatars','profile-avatars',true,5242880,array['image/jpeg','image/png','image/webp'])
-on conflict (id) do update set public=true,file_size_limit=5242880,allowed_mime_types=array['image/jpeg','image/png','image/webp'];
-drop policy if exists wsm_avatar_read_own on storage.objects;
-create policy wsm_avatar_read_own on storage.objects for select to authenticated using(bucket_id='profile-avatars' and (storage.foldername(name))[1]=auth.uid()::text);
-drop policy if exists wsm_avatar_insert_own on storage.objects;
-create policy wsm_avatar_insert_own on storage.objects for insert to authenticated with check(bucket_id='profile-avatars' and (storage.foldername(name))[1]=auth.uid()::text);
-drop policy if exists wsm_avatar_update_own on storage.objects;
-create policy wsm_avatar_update_own on storage.objects for update to authenticated using(bucket_id='profile-avatars' and (storage.foldername(name))[1]=auth.uid()::text) with check(bucket_id='profile-avatars' and (storage.foldername(name))[1]=auth.uid()::text);
-drop policy if exists wsm_avatar_delete_own on storage.objects;
-create policy wsm_avatar_delete_own on storage.objects for delete to authenticated using(bucket_id='profile-avatars' and (storage.foldername(name))[1]=auth.uid()::text);
+-- Profile-picture storage setup intentionally omitted in this workspace-focused release.
