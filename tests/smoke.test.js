@@ -3,7 +3,7 @@ test('frontend, backend and schema exist',()=>{for(const p of ['server.js','publ
 test('browser config has no service role key',()=>{const s=fs.readFileSync(new URL('../public/config.js',import.meta.url),'utf8');assert.match(s,/supabaseAnonKey/);assert.doesNotMatch(s,/service_role/i)});
 test('backend has auth and validation',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/auth/);assert.match(s,/safeParse/);assert.match(s,/Authorization/)});
 
-test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.9\.0'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
+test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.9\.2'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
 test('frontend retries once after a 401 using refreshed session',()=>{const s=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');assert.match(s,/sb\.auth\.refreshSession\(\)/);assert.match(s,/cache:'no-store'/);});
 
 
@@ -58,11 +58,10 @@ test('integration renderer exists in both source and served frontend and is rout
   }
 });
 
-test('release 0.6.2 shows distinct role pricing with free Owner access and clear unimplemented-action feedback',()=>{
+test('release 0.9.2 separates team roles from subscription pricing',()=>{
  const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
- assert.match(js,/\['Owner',[^\]]*,0\]/);
- for(const price of ['7500','5000','2500','2000','4000','3000','4500','1500','3500']) assert.ok(js.includes(price),`role price ${price}`);
- assert.match(js,/per seat \/ month/);
+ assert.match(js,/Roles are not separate paid products/);
+ assert.match(js,/data-feature="Owner permissions"/);
  assert.match(js,/workflow is not connected yet/);
  assert.match(js,/retry-render/);
 });
@@ -100,13 +99,26 @@ test('release 0.6.6 education workspace cards route to existing modules and disc
 });
 
 
-test('release 0.6.7 wires server-side Paystack checkout and verifies amount, currency, account and plan',()=>{
+
+test('release 0.9.2 includes the two-free-owned-workspace SQL policy and selected-workspace membership trigger',()=>{
+ const sql=fs.readFileSync(new URL('../supabase/migrations/20261031_workspace_two_free_policy.sql',import.meta.url),'utf8');
+ assert.match(sql,/owned_count >= 2/);
+ assert.match(sql,/FREE_WORKSPACE_LIMIT/);
+ assert.match(sql,/NEW\.workspace_id/);
+ assert.match(sql,/wm\.user_id = auth\.uid\(\)/);
+});
+
+test('release 0.9.2 wires secure Paystack billing and verified entitlement activation',()=>{
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
- assert.match(server,/\/api\/integrations\/paystack\/initialize/);
- assert.match(server,/\/api\/integrations\/paystack\/verify/);
+ const migration=fs.readFileSync(new URL('../supabase/migrations/20261031_paystack_billing_entitlements.sql',import.meta.url),'utf8');
+ assert.match(server,/\/api\/billing\/initialize/);
+ assert.match(server,/\/api\/billing\/verify/);
+ assert.match(server,/\/api\/webhooks\/paystack/);
  assert.match(server,/PAYSTACK_SECRET_KEY/);
- assert.match(server,/PAYMENT_DETAILS_MISMATCH/);
- assert.match(server,/entitlementActivated:false/);
+ assert.match(server,/SUPABASE_SERVICE_ROLE_KEY/);
+ assert.match(server,/timingSafeEqual/);
+ assert.match(migration,/activate_wsm_paystack_payment/);
+ assert.match(migration,/wsm_payment_transactions/);
 });
 
 test('release 0.6.7 wires WhatsApp send with opt-in check and server-side token',()=>{
@@ -121,7 +133,7 @@ test('release 0.6.7 wires AI drafting server-side and UI integration actions',()
  const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
  assert.match(server,/\/api\/integrations\/ai\/draft/);
  assert.match(server,/OPENAI_API_KEY/);
- assert.match(app,/data-action="paystack-start"/);
+ assert.match(app,/data-action="billing-purchase"/);
  assert.match(app,/data-action="whatsapp-send"/);
  assert.match(app,/data-action="ai-draft"/);
  assert.match(app,/Settings.*Integrations/s);
@@ -135,25 +147,28 @@ test('release 0.6.7 keeps integration secrets out of public frontend configurati
 test('release 0.6.8 template library includes live count, search, refresh, and legacy-purpose display fallback',()=>{const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');assert.match(js,/templates returned to this account/);assert.match(js,/id=\"templateSearch\"/);assert.match(js,/refresh-templates/);assert.match(js,/t\.category\|\|t\.purpose/);assert.match(css,/\.template-hero/);assert.match(css,/\.template-card-footer/);});
 
 
-test('release 0.9.0 has consistent version and compact settings layout',()=>{
+test('release 0.9.2 has consistent version and compact settings layout',()=>{
  const pkg=JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8'));
  const version=fs.readFileSync(new URL('../VERSION.txt',import.meta.url),'utf8');
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
  const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
- assert.equal(pkg.version,'0.9.0'); assert.match(version,/0\.9\.0/); assert.match(server,/version:'0\.9\.0'/);
+ assert.equal(pkg.version,'0.9.2'); assert.match(version,/0\.9\.2/); assert.match(server,/version:'0\.9\.2'/);
  assert.match(css,/\.settings-layout/); assert.match(css,/\.settings-sidebar/);
 });
 
 
-test('release 0.7.5 shows approved product prices and AI allowance policy',()=>{
+test('release 0.9.2 shows live billing options and workspace add-on pricing',()=>{
  const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
- assert.match(js,/price:8000/); assert.match(js,/price:76000/); assert.match(js,/price:350000/);
- assert.match(js,/₦500/); assert.match(js,/₦1,000/); assert.match(js,/No included credits/);
- assert.match(js,/enforcement pending/);
+ assert.match(js,/price:7500/); assert.match(js,/price:75000/); assert.match(js,/price:250000/);
+ assert.match(js,/2 free owned workspaces/); assert.match(js,/workspace_monthly/);
+ assert.match(js,/workspace_annual/);
+ assert.match(js,/Payment references, amount, currency, customer email and product are checked/);
+ assert.match(js,/Renew manually/);
+ assert.match(js,/AI provider usage billed separately/);
 });
 
 
-test('release 0.9.0 includes provider-independent AI gateway with OpenRouter and Gemini fallback',()=>{
+test('release 0.9.2 includes provider-independent AI gateway with OpenRouter and Gemini fallback',()=>{
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
  const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
  for(const token of ['OPENROUTER_API_KEY','GEMINI_API_KEY','AI_PRIMARY_PROVIDER','generateWithGateway','/api/integrations/ai/test','/api/integrations/ai/status'])assert.ok(server.includes(token),token);

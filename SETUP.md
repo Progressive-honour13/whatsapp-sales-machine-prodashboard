@@ -53,7 +53,7 @@ values ('PASTE_WORKSPACE_UUID','PASTE_AUTH_USER_UUID','owner');
 Replace the placeholders with actual UUIDs. Do not share passwords or keys. The first build supports one workspace membership per user. A secure onboarding/invitation workflow and multi-workspace switching are later phases.
 
 ## Environment variables
-`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `PORT`, and `NODE_ENV` are used now. Paystack, WhatsApp, AI and service-role variables are placeholders for later phases. Never commit `.env`.
+`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `PORT`, and `NODE_ENV` are used by the app. WSM Pro 0.9.2 billing additionally requires the server-only `SUPABASE_SERVICE_ROLE_KEY`, `PAYSTACK_SECRET_KEY`, and `APP_ORIGIN`. Never commit `.env`.
 
 ## Deployment
 - Configure environment variables in the hosting provider.
@@ -61,7 +61,7 @@ Replace the placeholders with actual UUIDs. Do not share passwords or keys. The 
 - Configure Supabase Auth redirect URLs for the deployed domain.
 - Ensure HTTPS.
 - Test RLS and tenant isolation using two separate accounts.
-- Do not enable live payments until server-side Paystack verification and webhook signature validation are implemented.
+- Keep Paystack in test mode until the billing migration, server-side verification, webhook signature validation and test transactions have all been checked.
 - Do not advertise live WhatsApp automation until official messaging, opt-in and webhook flows are tested.
 
 ## Pricing carried forward from previous planning
@@ -84,7 +84,7 @@ These are planning prices only; no checkout is active in this build. Validate ho
 
 
 ## Release 0.6.3 payment button note
-The Pay / View plans buttons are presentation-only. They do not open a real checkout or collect money. Before launch, connect a server-created Paystack transaction, verify its callback/webhook server-side, and enforce entitlements on the server. Never put a Paystack secret key in frontend code.
+Plans & Upgrade now starts a server-created Paystack transaction. The server verifies reference, user, customer email, product, amount and currency before calling the restricted entitlement-activation RPC. Never put a Paystack secret key or Supabase service-role key in frontend code.
 
 
 ## Release 0.6.7 integration rollout (staged; do not paste secrets into GitHub)
@@ -101,6 +101,26 @@ Configure these as **Render Environment variables**, not in `public/config.js`:
 
 Open Settings → AI gateway after deployment to view key-presence status and run the authenticated Test AI connection request. Add provider keys only in Render → Web Service → Environment; never paste keys into the browser or commit them to GitHub. Open Settings → Integrations for WhatsApp and Paystack. The screen provides a Paystack checkout start and transaction verification, a WhatsApp send action restricted to saved contacts marked `opted_in`, and AI drafting. Only click WhatsApp send when you have valid consent and the recipient is correct; it can send a real message.
 
-**Important limitations in this staged release:** Paystack checkout uses server-fixed role prices and verifies the transaction against the signed-in user, metadata, amount, currency and email. It does not grant paid role entitlements. Automated webhook processing, persisted payment ledger, refunds/cancellations, and subscription enforcement are not complete. WhatsApp outbound text sending is wired to the official Graph API, but inbound webhook verification, delivery receipts, templates, opt-out automation and audit logs are not complete. AI drafting now uses the Universal AI Gateway: OpenRouter primary, Gemini direct fallback, and optional legacy OpenAI fallback. Review all output and control provider usage costs. The connection-status screen only detects whether environment keys exist; use Test AI connection for a real provider request. Do not advertise these as fully production-ready until sandbox/provider tests, role and workspace isolation tests, webhook work and security review are complete.
+**Important limitations in this staged release:** Paystack checkout supports WSM Pro core plans and the additional-workspace add-on. Successful transactions are verified server-side, recorded in a payment ledger and activate the matching plan/add-on through a service-role-only database function. Monthly and annual terms renew manually; automatic recurring card charging, refunds/chargebacks, cancellation self-service and fine-grained feature gating are not complete. WhatsApp outbound text sending is wired to the official Graph API, but inbound webhook verification, delivery receipts, templates, opt-out automation and audit logs are not complete. AI drafting now uses the Universal AI Gateway: OpenRouter primary, Gemini direct fallback, and optional legacy OpenAI fallback. Review all output and control provider usage costs. The connection-status screen only detects whether environment keys exist; use Test AI connection for a real provider request. Do not advertise these as fully production-ready until sandbox/provider tests, role and workspace isolation tests, webhook work and security review are complete.
 
-For initial Paystack testing, use test-mode keys and test transactions only. Do not switch to live keys until the verification, webhook, subscription entitlement and refund paths have been implemented and independently tested.
+For initial Paystack testing, use test-mode keys and test transactions only. Refund/chargeback handling and automatic recurring card charging are not included in this release; monthly and annual plans are prepaid and renew manually.
+
+
+## WSM Pro 0.9.2 Paystack billing setup
+
+1. The two-free-workspace policy is in `supabase/migrations/20261031_workspace_two_free_policy.sql`; this includes the selected-workspace trigger and the two-owned-workspace limit. If those exact changes have already been applied in your project, do not run it again unnecessarily. Apply `supabase/migrations/20261031_paystack_billing_entitlements.sql` in the production Supabase SQL Editor. This creates server-managed billing and payment tables and an activation RPC.
+2. In Render → Web Service → Environment, set `SUPABASE_SERVICE_ROLE_KEY` to the Supabase service-role key. Keep it server-side only; never put it in `public/config.js`, frontend code, GitHub client bundles, or chat.
+3. Set `PAYSTACK_SECRET_KEY` to the matching Paystack test key first. `PAYSTACK_PUBLIC_KEY` is retained for configuration visibility but checkout is initialized server-to-server.
+4. Set `APP_ORIGIN` to the exact public HTTPS origin of the deployed WSM Pro app, without a trailing slash.
+5. In Paystack Dashboard → Settings/API Keys & Webhooks, configure the webhook URL as `https://YOUR-APP-DOMAIN/api/webhooks/paystack`. Paystack's webhook signature is verified using the Paystack secret key.
+6. Deploy the application and test with Paystack test credentials and a test customer. Confirm `/api/health` reports `0.9.2`, then open Plans & Upgrade.
+7. Test a monthly core plan and the monthly workspace add-on. Confirm payment appears in Payment History and the server returns the expected entitlement. Test failed and duplicate references too.
+8. Only after successful test-mode verification should you switch to live Paystack keys. Never send secret keys to support or commit them to the repository.
+
+### Billing behaviour and limits
+
+- Core plans: Pro Monthly ₦7,500 for one prepaid month; Pro Annual ₦75,000 for 12 prepaid months; Pro Lifetime ₦250,000 one-time.
+- Additional-workspace add-on: ₦2,500 for one prepaid month or ₦25,000 for 12 prepaid months. An active add-on permits unlimited additional owned workspaces; the first two owned workspaces remain free.
+- Monthly and annual terms in this release are prepaid and renewed manually. Automatic recurring card charging is not enabled; that requires Paystack plan configuration, customer authorization and a separate recurring billing lifecycle.
+- Paystack verification happens on the server. Payment activation uses a unique transaction reference and an atomic Supabase RPC. The browser cannot grant itself entitlements.
+- This release records paid core-plan status and workspace add-on status. Detailed feature-by-feature Pro gating, refunds, chargebacks, subscription cancellation UI and automated recurring renewals require separate implementation before being advertised as available.

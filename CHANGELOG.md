@@ -24,3 +24,19 @@ The live application still requires end-to-end implementation and verification o
 - Authenticated provider status and live connection test endpoints.
 - Compact Supabase-inspired Settings navigation and focused panels.
 - Provider keys remain server-side in hosting environment variables.
+
+
+## 0.9.1 — Plans & Upgrade rebuild
+- Rebuilt Plans & Upgrade as a subscription centre with current-plan transparency, plan comparison, workspace add-on policy, AI usage notes and payment readiness information.
+- Updated displayed core-plan proposal to ₦7,500 monthly, ₦75,000 annually and ₦250,000 lifetime.
+- Clearly labels checkout and entitlement activation as not yet connected; plan selection does not take payment.
+- Added responsive pricing, comparison and workspace expansion layouts.
+- No Supabase schema, customer data, live payment settings or Render deployment was changed.
+
+## 0.9.2 — Paystack billing and workspace add-on
+- Added Paystack checkout for Pro Monthly (₦7,500), Pro Annual (₦75,000), Pro Lifetime (₦250,000), Workspace Monthly (₦2,500) and Workspace Annual (₦25,000).
+- Added server-side verification, signed webhook handling, payment ledger and restricted entitlement activation RPC.
+- Added billing status and verified payment history to Plans & Upgrade.
+- Enforced the two-free-owned-workspace policy in UI messaging and API error handling; the existing Supabase workspace creation function enforces the paid add-on.
+- Removed the old proposed per-role payment model; team roles are not separate paid products.
+- Monthly/annual terms are prepaid and manually renewed; automatic recurring card charging is not enabled.

@@ -14,6 +14,8 @@ app.use(express.json({limit:'200kb',verify:(req,_res,buf)=>{req.rawBody=Buffer.f
 // Authenticated API responses must never be served from a browser or shared cache.
 app.use('/api',(_req,res,next)=>{res.set('Cache-Control','no-store, no-cache, must-revalidate, private');res.set('Pragma','no-cache');res.set('Expires','0');next();});
 const configured=Boolean(process.env.SUPABASE_URL&&process.env.SUPABASE_ANON_KEY);
+const billingAdminConfigured=Boolean(process.env.SUPABASE_URL&&process.env.SUPABASE_SERVICE_ROLE_KEY);
+const adminDb=billingAdminConfigured?createClient(process.env.SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}):null;
 const safe=(res,status,code,message)=>res.status(status).json({error:{code,message}});
 const schemas={
  contacts:z.object({name:z.string().trim().min(1).max(160),phone_e164:z.string().max(30).optional().nullable(),email:z.string().email().optional().or(z.literal('')).nullable(),contact_type:z.string().max(80).default('individual'),organisation:z.string().max(180).optional().nullable(),department:z.string().max(120).optional().nullable(),source:z.string().max(100).optional().nullable(),stage:z.string().max(80).default('new_lead'),estimated_value:z.coerce.number().min(0).default(0),currency:z.string().length(3).default('NGN'),consent_status:z.enum(['unknown','opted_in','opted_out','not_required']).default('unknown'),consent_source:z.string().max(200).optional().nullable(),notes:z.string().max(5000).optional().nullable()}),
@@ -23,17 +25,18 @@ const schemas={
  opportunities:z.object({title:z.string().trim().min(1).max(220),contact_id:z.string().uuid().optional().nullable(),product_id:z.string().uuid().optional().nullable(),stage:z.enum(['new_lead','interested','qualified','proposal','follow_up','won','lost']).default('new_lead'),estimated_value:z.coerce.number().min(0).default(0),probability:z.coerce.number().int().min(0).max(100).default(10),expected_close_date:z.string().date().optional().nullable(),source:z.string().max(100).optional().nullable(),notes:z.string().max(5000).optional().nullable()})
 };
 const tables=new Set(Object.keys(schemas));
-app.get('/api/health',(_req,res)=>res.json({ok:true,name:'WhatsApp Sales Machine Pro',version:'0.9.0',backend:configured?'supabase-configured':'supabase-needs-configuration'}));
+app.get('/api/health',(_req,res)=>res.json({ok:true,name:'WhatsApp Sales Machine Pro',version:'0.9.2',backend:configured?'supabase-configured':'supabase-needs-configuration'}));
 app.get('/api/config-status',(_req,res)=>res.json({
  supabaseConfigured:configured,
- paystackConfigured:Boolean(process.env.PAYSTACK_PUBLIC_KEY&&process.env.PAYSTACK_SECRET_KEY),
- paystackWebhookConfigured:Boolean(process.env.PAYSTACK_WEBHOOK_SECRET),
+ paystackConfigured:Boolean(process.env.PAYSTACK_SECRET_KEY&&billingAdminConfigured),
+ paystackWebhookConfigured:Boolean(process.env.PAYSTACK_SECRET_KEY),
+ billingAdminConfigured,
  whatsappConfigured:Boolean(process.env.WHATSAPP_ACCESS_TOKEN&&process.env.WHATSAPP_PHONE_NUMBER_ID),
  whatsappWebhookConfigured:Boolean(process.env.WHATSAPP_VERIFY_TOKEN&&process.env.META_APP_SECRET),
  aiConfigured:Boolean(process.env.OPENROUTER_API_KEY||process.env.GEMINI_API_KEY||process.env.OPENAI_API_KEY),
  aiProviders:{openrouter:Boolean(process.env.OPENROUTER_API_KEY),gemini:Boolean(process.env.GEMINI_API_KEY),openai:Boolean(process.env.OPENAI_API_KEY)},
  aiPrimary:process.env.AI_PRIMARY_PROVIDER||'openrouter',
- note:'Configuration presence only; each provider still needs live connection tests and production review.'
+ note:'Configuration presence only; Paystack checkout additionally requires the billing migration and server-only service-role key.'
 }));
 async function auth(req,res,next){
  if(!configured)return safe(res,503,'BACKEND_NOT_CONFIGURED','Configure Supabase URL and anon key using SETUP.md.');
@@ -75,7 +78,7 @@ app.post('/api/workspaces',auth,async(req,res)=>{
  if(!['NGN','USD','GBP','EUR','CAD','AUD'].includes(currency))return safe(res,422,'INVALID_CURRENCY','Choose a supported workspace currency.');
  try{
   const {data,error}=await req.db.rpc('create_workspace_for_current_user',{workspace_name:name,workspace_business_type:business_type,workspace_currency:currency});
-  if(error){if(process.env.NODE_ENV!=='production')console.error('Workspace creation RPC failed:',error.message);return safe(res,400,'WORKSPACE_CREATE_FAILED','Could not create the workspace. Confirm the manual workspace setup migration has been applied, then retry.');}
+  if(error){if(process.env.NODE_ENV!=='production')console.error('Workspace creation RPC failed:',error.message);if(String(error.message||'').includes('FREE_WORKSPACE_LIMIT'))return safe(res,402,'FREE_WORKSPACE_LIMIT','Your two free owned workspaces are in use. Purchase the additional-workspace plan to create more.');return safe(res,400,'WORKSPACE_CREATE_FAILED','Could not create the workspace. Confirm the workspace migration and membership permissions, then retry.');}
   const workspaceId=typeof data==='string'?data:data?.workspace_id||data?.id;
   if(!workspaceId)return safe(res,500,'WORKSPACE_CREATE_UNCONFIRMED','The server could not confirm workspace creation. Refresh before trying again.');
   return res.status(201).json({workspace_id:workspaceId,name,business_type,currency});
@@ -84,43 +87,84 @@ app.post('/api/workspaces',auth,async(req,res)=>{
 app.get('/api/me',auth,async(req,res)=>{
  const {data,error}=await req.db.from('workspace_members').select('workspace_id,role,workspaces(id,name,business_type,currency)').eq('user_id',req.user.id);
  if(error)return safe(res,400,'PROFILE_LOOKUP_FAILED','Could not load workspace membership.');
- res.json({user:{id:req.user.id,email:req.user.email,avatar_url:req.user.user_metadata?.avatar_url||null},memberships:data||[],workspace_limit:3});
+ res.json({user:{id:req.user.id,email:req.user.email,avatar_url:req.user.user_metadata?.avatar_url||null},memberships:data||[],workspace_limit:2});
 });
-const paidPlans={
- Admin:{amount:750000,currency:'NGN'}, Manager:{amount:500000,currency:'NGN'}, 'Department head':{amount:450000,currency:'NGN'}, Finance:{amount:400000,currency:'NGN'}, 'Data protection':{amount:350000,currency:'NGN'}, Educator:{amount:300000,currency:'NGN'}, Sales:{amount:250000,currency:'NGN'}, Support:{amount:200000,currency:'NGN'}, Auditor:{amount:150000,currency:'NGN'}
+const billingProducts={
+ pro_monthly:{amount:750000,currency:'NGN',kind:'core',label:'WSM Pro Monthly',period:'one month'},
+ pro_annual:{amount:7500000,currency:'NGN',kind:'core',label:'WSM Pro Annual',period:'one year'},
+ pro_lifetime:{amount:25000000,currency:'NGN',kind:'core',label:'WSM Pro Lifetime',period:'lifetime'},
+ workspace_monthly:{amount:250000,currency:'NGN',kind:'workspace',label:'Unlimited additional workspaces - monthly',period:'one month'},
+ workspace_annual:{amount:2500000,currency:'NGN',kind:'workspace',label:'Unlimited additional workspaces - annual',period:'one year'}
 };
 const providerJson=async(url,options={})=>{
  const response=await fetch(url,options);let body={};try{body=await response.json()}catch{}
  if(!response.ok||body.status===false)throw new Error(body.message||`Provider request failed (${response.status}).`);
  return body;
 };
-app.post('/api/integrations/paystack/initialize',auth,async(req,res)=>{
- if(!process.env.PAYSTACK_SECRET_KEY)return safe(res,503,'PAYSTACK_NOT_CONFIGURED','Add PAYSTACK_SECRET_KEY to the Render environment before starting checkout.');
- const plan=String(req.body?.plan||'');const selected=paidPlans[plan];
- if(!selected)return safe(res,422,'INVALID_PLAN','Choose one of the available paid team roles. Owner access is free.');
- const {data:memberships,error:memberError}=await req.db.from('workspace_members').select('workspace_id,role,workspaces(name)').eq('user_id',req.user.id).limit(1);
- if(memberError||!memberships?.length)return safe(res,403,'WORKSPACE_REQUIRED','A workspace membership is required before checkout.');
- const email=String(req.user.email||'');if(!email)return safe(res,400,'EMAIL_REQUIRED','Your account needs a verified email before checkout.');
- const origin=(process.env.APP_ORIGIN||'').replace(/\/$/,'');if(!origin||!/^https:\/\//i.test(origin)&&process.env.NODE_ENV==='production')return safe(res,503,'APP_ORIGIN_REQUIRED','Set APP_ORIGIN to the public HTTPS URL of this app in Render.');
+const billingReady=()=>Boolean(process.env.PAYSTACK_SECRET_KEY&&adminDb);
+const appOrigin=()=>String(process.env.APP_ORIGIN||'').replace(/\/$/,'');
+async function verifyPaystackAndActivate(reference,expectedUserId=null){
+ if(!billingReady())throw Object.assign(new Error('Billing requires PAYSTACK_SECRET_KEY and SUPABASE_SERVICE_ROLE_KEY on the server.'),{status:503,code:'BILLING_NOT_CONFIGURED'});
+ if(!/^[A-Za-z0-9._=-]{5,120}$/.test(String(reference||'')))throw Object.assign(new Error('Invalid Paystack transaction reference.'),{status:422,code:'INVALID_REFERENCE'});
+ const result=await providerJson(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,{headers:{Authorization:`Bearer ${process.env.PAYSTACK_SECRET_KEY}`}});
+ const tx=result.data||{}, meta=tx.metadata||{}, product=billingProducts[String(meta.product_code||'')];
+ if(tx.status!=='success')throw Object.assign(new Error('Paystack has not confirmed a successful payment.'),{status:409,code:'PAYMENT_NOT_SUCCESSFUL'});
+ if(String(tx.reference||'')!==reference)throw Object.assign(new Error('Paystack returned a different transaction reference.'),{status:409,code:'REFERENCE_MISMATCH'});
+ if(!product||Number(tx.amount)!==product.amount||String(tx.currency||'').toUpperCase()!==product.currency)throw Object.assign(new Error('The transaction amount, currency or product does not match WSM Pro pricing.'),{status:409,code:'PAYMENT_DETAILS_MISMATCH'});
+ const userId=String(meta.user_id||'');
+ if(!userId|| (expectedUserId&&userId!==expectedUserId))throw Object.assign(new Error('This payment does not belong to the signed-in account.'),{status:403,code:'PAYMENT_ACCOUNT_MISMATCH'});
+ const expectedEmail=String(meta.customer_email||'').toLowerCase();
+ if(!expectedEmail||String(tx.customer?.email||'').toLowerCase()!==expectedEmail)throw Object.assign(new Error('The verified customer email does not match the checkout account.'),{status:409,code:'PAYMENT_EMAIL_MISMATCH'});
+ const {data,error}=await adminDb.rpc('activate_wsm_paystack_payment',{
+  p_user_id:userId,p_reference:reference,p_product_code:meta.product_code,
+  p_amount_kobo:product.amount,p_currency:product.currency,
+  p_paid_at:tx.paid_at||new Date().toISOString()
+ });
+ if(error)throw Object.assign(new Error('Payment was verified, but entitlement activation failed. Contact support with the transaction reference.'),{status:500,code:'ENTITLEMENT_ACTIVATION_FAILED'});
+ return {verified:true,activated:true,reference,productCode:meta.product_code,productName:product.label,amount:tx.amount,currency:tx.currency,paidAt:tx.paid_at||null,activation:data};
+}
+app.get('/api/billing/status',auth,async(req,res)=>{
+ if(!adminDb)return safe(res,503,'BILLING_ADMIN_NOT_CONFIGURED','Billing status requires SUPABASE_SERVICE_ROLE_KEY on the server.');
  try{
-  const result=await providerJson('https://api.paystack.co/transaction/initialize',{method:'POST',headers:{Authorization:`Bearer ${process.env.PAYSTACK_SECRET_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({email,amount:selected.amount,currency:selected.currency,callback_url:origin,metadata:{user_id:req.user.id,workspace_id:memberships[0].workspace_id,plan,product:'WhatsApp Sales Machine Pro',billing_period:'monthly'}})});
-  if(!result.data?.authorization_url||!result.data?.reference)return safe(res,502,'PAYSTACK_BAD_RESPONSE','Paystack did not return a valid checkout session.');
-  res.json({authorizationUrl:result.data.authorization_url,reference:result.data.reference,plan,amount:selected.amount,currency:selected.currency,note:'Payment must be verified server-side. Role access is not automatically granted by checkout in this release.'});
- }catch(err){if(process.env.NODE_ENV!=='production')console.error('Paystack initialize failed:',err.message);safe(res,502,'PAYSTACK_INITIALIZE_FAILED','Could not start Paystack checkout. Check the key mode and Paystack account.');}
+  const [{data:core,error:coreError},{data:addon,error:addonError},{data:payments,error:paymentsError}]=await Promise.all([
+   adminDb.from('wsm_billing_subscriptions').select('plan_code,status,started_at,expires_at,last_payment_reference,amount_kobo,currency').eq('user_id',req.user.id).maybeSingle(),
+   adminDb.from('workspace_entitlements').select('plan_code,status,expires_at').eq('user_id',req.user.id).maybeSingle(),
+   adminDb.from('wsm_payment_transactions').select('reference,product_code,amount_kobo,currency,paid_at,payment_status').eq('user_id',req.user.id).order('created_at',{ascending:false}).limit(10)
+  ]);
+  if(coreError||addonError||paymentsError)return safe(res,503,'BILLING_SCHEMA_NOT_READY','Apply the WSM Pro Paystack billing migration in Supabase first.');
+  const now=Date.now();
+  const coreActive=Boolean(core&&core.status==='active'&&(!core.expires_at||new Date(core.expires_at).getTime()>now));
+  const addonActive=Boolean(addon&&addon.status==='active'&&(!addon.expires_at||new Date(addon.expires_at).getTime()>now));
+  res.json({core:coreActive?{...core,status:'active'}:core?{...core,status:'expired'}:null,workspaceAddon:addonActive?{...addon,status:'active'}:addon?{...addon,status:'expired'}:null,workspaceLimit:2,additionalWorkspacesEnabled:addonActive,payments:payments||[]});
+ }catch(err){if(process.env.NODE_ENV!=='production')console.error('Billing status failed:',err.message);return safe(res,503,'BILLING_STATUS_FAILED','Could not load billing status.');}
 });
-app.post('/api/integrations/paystack/verify',auth,async(req,res)=>{
- if(!process.env.PAYSTACK_SECRET_KEY)return safe(res,503,'PAYSTACK_NOT_CONFIGURED','Paystack is not configured on the server.');
- const reference=String(req.body?.reference||'');if(!/^[A-Za-z0-9._=-]{5,120}$/.test(reference))return safe(res,422,'INVALID_REFERENCE','Enter a valid Paystack transaction reference.');
+app.post('/api/billing/initialize',auth,async(req,res)=>{
+ if(!billingReady())return safe(res,503,'BILLING_NOT_CONFIGURED','Add PAYSTACK_SECRET_KEY and SUPABASE_SERVICE_ROLE_KEY to Render Environment before checkout.');
+ const productCode=String(req.body?.product_code||''), selected=billingProducts[productCode];
+ if(!selected)return safe(res,422,'INVALID_BILLING_PRODUCT','Choose a valid WSM Pro plan or workspace add-on.');
+ const email=String(req.user.email||'').trim();if(!email)return safe(res,400,'EMAIL_REQUIRED','Your account needs an email address before checkout.');
+ const origin=appOrigin();if(!origin||(!/^https:\/\//i.test(origin)&&process.env.NODE_ENV==='production'))return safe(res,503,'APP_ORIGIN_REQUIRED','Set APP_ORIGIN to the public HTTPS URL of WSM Pro in Render.');
  try{
-  const result=await providerJson(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,{headers:{Authorization:`Bearer ${process.env.PAYSTACK_SECRET_KEY}`} });
-  const tx=result.data||{};const meta=tx.metadata||{};
-  if(tx.status!=='success')return res.status(409).json({verified:false,status:tx.status||'unknown',message:'Paystack has not confirmed a successful payment.'});
-  if(String(tx.reference||'')!==reference)return safe(res,409,'REFERENCE_MISMATCH','Paystack returned a different transaction reference than requested.');
-  if(meta.user_id!==req.user.id)return safe(res,403,'PAYMENT_ACCOUNT_MISMATCH','This transaction does not belong to the signed-in account.');
-  const expected=paidPlans[String(meta.plan||'')];
-  if(!expected||Number(tx.amount)!==expected.amount||String(tx.currency).toUpperCase()!==expected.currency||String(tx.customer?.email||'').toLowerCase()!==String(req.user.email||'').toLowerCase())return safe(res,409,'PAYMENT_DETAILS_MISMATCH','Transaction details do not match the expected plan and account.');
-  res.json({verified:true,reference,plan:meta.plan,amount:tx.amount,currency:tx.currency,paidAt:tx.paid_at||null,entitlementActivated:false,message:'Payment verified by Paystack. Team-role subscription activation is not enabled yet; do not treat this response as role or permission activation.'});
- }catch(err){if(process.env.NODE_ENV!=='production')console.error('Paystack verify failed:',err.message);safe(res,502,'PAYSTACK_VERIFY_FAILED','Could not verify this transaction with Paystack.');}
+  const result=await providerJson('https://api.paystack.co/transaction/initialize',{method:'POST',headers:{Authorization:`Bearer ${process.env.PAYSTACK_SECRET_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({email,amount:selected.amount,currency:selected.currency,callback_url:`${origin}/?payment=complete`,metadata:{user_id:req.user.id,customer_email:email,product_code:productCode,product_name:selected.label,product:'WhatsApp Sales Machine Pro'}})});
+  if(!result.data?.authorization_url||!result.data?.reference)return safe(res,502,'PAYSTACK_BAD_RESPONSE','Paystack did not return a valid checkout session.');
+  res.json({authorizationUrl:result.data.authorization_url,reference:result.data.reference,productCode,productName:selected.label,amount:selected.amount,currency:selected.currency,renewal:'manual'});
+ }catch(err){if(process.env.NODE_ENV!=='production')console.error('Paystack initialize failed:',err.message);return safe(res,502,'PAYSTACK_INITIALIZE_FAILED','Could not start Paystack checkout. Check the key mode and Paystack account.');}
+});
+app.post('/api/billing/verify',auth,async(req,res)=>{
+ try{const result=await verifyPaystackAndActivate(String(req.body?.reference||''),req.user.id);return res.json(result);}
+ catch(err){if(process.env.NODE_ENV!=='production')console.error('Paystack billing verification failed:',err.message);return safe(res,err.status||502,err.code||'PAYSTACK_VERIFY_FAILED',err.message||'Could not verify this transaction with Paystack.');}
+});
+app.post('/api/webhooks/paystack',async(req,res)=>{
+ const signature=String(req.headers['x-paystack-signature']||'');
+ if(!process.env.PAYSTACK_SECRET_KEY)return safe(res,503,'PAYSTACK_WEBHOOK_NOT_CONFIGURED','Configure PAYSTACK_SECRET_KEY on the server.');
+ const crypto=await import('node:crypto');
+ const expected=crypto.createHmac('sha512',process.env.PAYSTACK_SECRET_KEY).update(req.rawBody||Buffer.alloc(0)).digest('hex');
+ const a=Buffer.from(signature),b=Buffer.from(expected);
+ if(a.length!==b.length||!crypto.timingSafeEqual(a,b))return safe(res,401,'INVALID_WEBHOOK_SIGNATURE','Webhook signature could not be verified.');
+ const event=req.body||{};if(event.event!=='charge.success')return res.status(200).json({received:true,ignored:true});
+ const reference=String(event.data?.reference||'');
+ try{const activated=await verifyPaystackAndActivate(reference,null);return res.status(200).json({received:true,activated:true,reference:activated.reference});}
+ catch(err){if(process.env.NODE_ENV!=='production')console.error('Paystack webhook activation failed:',err.message);return safe(res,err.status||502,err.code||'WEBHOOK_ACTIVATION_FAILED',err.message||'Webhook processing failed.');}
 });
 app.post('/api/integrations/whatsapp/send',auth,async(req,res)=>{
  if(!process.env.WHATSAPP_ACCESS_TOKEN||!process.env.WHATSAPP_PHONE_NUMBER_ID)return safe(res,503,'WHATSAPP_NOT_CONFIGURED','Add the WhatsApp access token and phone-number ID to Render first.');

@@ -25,3 +25,7 @@ This is an **update bundle/patch**, not a complete standalone project. It contai
 - The supplied dashboard code and SQL schema are from WSM Pro v0.8.3. This patch does not include `public/index.html`, CSS, or the public Supabase config file, so it is not a full project ZIP.
 - The current schema design is one workspace per user. If another account should access the existing workspace instead of creating its own, implement a secure owner-controlled invitation/membership flow; do not use this create-workspace function for that case.
 - Test in a development environment before production. Review RLS policies and function ownership before launch.
+
+## Current billing release
+
+WSM Pro 0.9.2 includes server-side Paystack billing for Pro Monthly (₦7,500 / one prepaid month), Pro Annual (₦75,000 / 12 prepaid months), Pro Lifetime (₦250,000 one-time), and unlimited additional owned workspaces (₦2,500 / one prepaid month or ₦25,000 / 12 prepaid months). Two owned workspaces are free. Apply `supabase/migrations/20261031_paystack_billing_entitlements.sql` and configure the server-only environment variables described in `SETUP.md` before testing checkout. Monthly and annual terms renew manually; automatic recurring card charging and detailed feature-by-feature Pro gating are not enabled in this release.
