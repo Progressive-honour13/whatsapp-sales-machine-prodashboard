@@ -1,3 +1,8 @@
+## 0.9.7 — Academy navigation and compact video previews
+- Promoted WSM Pro Academy near the top of the sidebar and made long navigation menus scrollable.
+- Included three compressed screen-recording previews with responsive playback.
+- Kept unfinished lessons and subscription/completion limitations clearly labelled.
+
 # Release 0.7.9
 
 - Refreshed the dashboard and contacts workspace with a polished responsive visual system.
@@ -46,3 +51,9 @@ The live application still requires end-to-end implementation and verification o
 - Independent AI provider health checks and robust fallback across seven providers.
 - Paystack entitlement activation recovery migration and clearer retry guidance.
 - Updated core plan prices.
+
+
+## 0.9.8
+- Widened and restyled the desktop navigation into a persistent full-label sidebar with reusable button states.
+- Kept mobile navigation as a slide-out panel.
+- Added provider-specific error detail to the AI connection test output.

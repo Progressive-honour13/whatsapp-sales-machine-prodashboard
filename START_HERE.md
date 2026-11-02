@@ -1,7 +1,7 @@
 # WhatsApp Sales Machine Pro
 ## Professional Source Distribution Package
 
-**Application source version:** 0.9.5  
+**Application source version:** 0.9.6  
 **Package purpose:** Existing WSM Pro application source, release records, setup guidance and AI-provider deployment guidance.
 
 ### Important
@@ -10,7 +10,7 @@ This is a source-code distribution package. It is not a claim that the AI provid
 ### Start here
 1. Read `README.md`.
 2. Read `SETUP.md` and `AI_PROVIDER_DEPLOYMENT_GUIDE_0.9.6.md`.
-3. Review `PACKAGE_MANIFEST.md` and `RELEASE_NOTES_AI_READINESS_0.9.5.md`.
+3. Review `PACKAGE_MANIFEST.md` and `RELEASE_NOTES_AI_READINESS_0.9.6.md`.
 4. Keep all secrets in the Environment section of your existing Render service. Never add secrets to source files, GitHub, screenshots or chat.
 
 ### Preserve the existing service
@@ -25,8 +25,3 @@ Use the existing GitHub repository, Render web service and Supabase project. Do 
 
 ### AI providers included in the source
 OpenRouter, Google Gemini, OpenAI, xAI, Anthropic Claude, Mistral and Groq. DeepSeek is intentionally excluded.
-
-## WSM Pro Academy (Release 0.9.6)
-After signing in, open **WSM Pro Academy** from the workspace sidebar. The Academy catalogue contains the 12 agreed lesson topics. Three short, compressed screen demonstrations are included for contact editing, sales opportunity creation and pipeline stage movement. Contacts, pipeline, tasks, templates and products screens also have a **Watch tutorial** shortcut.
-
-Lessons without a finished recording are labelled as planned 5–6 minute lessons. Academy subscription entitlement enforcement and per-user completion tracking are not enabled in this release; see `ACADEMY_IMPLEMENTATION_STATUS.md` before presenting Academy access as a paid-plan feature.

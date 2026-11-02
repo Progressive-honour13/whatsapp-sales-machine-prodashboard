@@ -3,7 +3,7 @@ test('frontend, backend and schema exist',()=>{for(const p of ['server.js','publ
 test('browser config has no service role key',()=>{const s=fs.readFileSync(new URL('../public/config.js',import.meta.url),'utf8');assert.match(s,/supabaseAnonKey/);assert.doesNotMatch(s,/service_role/i)});
 test('backend has auth and validation',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/auth/);assert.match(s,/safeParse/);assert.match(s,/Authorization/)});
 
-test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.9\.6'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
+test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.9\.8'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
 test('frontend retries once after a 401 using refreshed session',()=>{const s=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');assert.match(s,/sb\.auth\.refreshSession\(\)/);assert.match(s,/cache:'no-store'/);});
 
 
@@ -152,7 +152,7 @@ test('release 0.9.2 has consistent version and compact settings layout',()=>{
  const version=fs.readFileSync(new URL('../VERSION.txt',import.meta.url),'utf8');
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
  const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
- assert.equal(pkg.version,'0.9.6'); assert.match(version,/0\.9\.6/); assert.match(server,/version:'0\.9\.6'/);
+ assert.equal(pkg.version,'0.9.8'); assert.match(version,/0\.9\.8/); assert.match(server,/version:'0\.9\.8'/);
  assert.match(css,/\.settings-layout/); assert.match(css,/\.settings-sidebar/);
 });
 
@@ -266,7 +266,7 @@ test('release 0.8.6 exposes clickable routes and owner permissions action',()=>{
  const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
  const rootApp=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
  const notes=fs.readFileSync(new URL('../docs/CLICKABLE_FEATURE_AUDIT_0.8.6.md',import.meta.url),'utf8');
- for(const view of ['overview','contacts','pipeline','tasks','messages','products','education','academy','reports','team','plans','integrations','settings']) assert.ok(app.includes(`${view}:`),`route ${view}`);
+ for(const view of ['overview','contacts','pipeline','tasks','messages','products','education','reports','team','plans','integrations','settings']) assert.ok(app.includes(`${view}:`),`route ${view}`);
  assert.match(app,/data-action="feature-info" data-feature="Owner permissions"/);
  assert.match(app,/if\(action==='feature-info'\)/);
  assert.equal(rootApp,app);
@@ -326,4 +326,29 @@ test('release 0.9.5 includes retry-safe entitlement recovery and updated prices'
  assert.match(server,/Paystack confirmed this payment/);
 });
 
-test('Academy is present in navigation, route map and includes supplied tutorial clips',()=>{const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');assert.match(html,/data-view=\"academy\"/);assert.match(js,/function academy\(\)/);assert.match(js,/academy,reports/);for(const f of ['contacts-edit-quick-demo.mp4','sales-pipeline-create-demo.mp4','sales-pipeline-stage-demo.mp4'])assert.ok(fs.existsSync(new URL('../public/videos/'+f,import.meta.url)),f)});
+
+test('WSM Pro Academy is routed, contains the agreed lesson sequence and includes compressed preview videos', async () => {
+ const source=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
+ const served=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+ assert.match(html,/data-view="academy"/);
+ assert.match(source,/function academy\(\)/);
+ assert.match(served,/function academy\(\)/);
+ for(const name of ['Getting started: login, workspace and dashboard','Contacts & leads','Sales pipeline','Tasks & follow-ups','Message templates','Products & services','Education workspace','Reports & analytics','Team & roles','Plans & upgrades','Integrations and AI tools','Settings, privacy and support']) assert.ok(source.includes(name),`Missing Academy lesson: ${name}`);
+ for(const name of ['workspace-navigation-preview.mp4','contact-edit-preview.mp4','sales-pipeline-preview.mp4']) { const f=fs.statSync(new URL(`../public/academy/videos/${name}`,import.meta.url)); assert.ok(f.size>0); }
+ assert.match(source,/does not yet enforce paid lesson restrictions/);
+});
+
+
+test('release 0.9.7 exposes Academy near the top of the sidebar and includes compact video previews',()=>{
+ const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+ const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
+ const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ const overview=html.indexOf('data-view="overview"'); const academy=html.indexOf('data-view="academy"'); const contacts=html.indexOf('data-view="contacts"');
+ assert.ok(overview>=0 && academy>overview && contacts>academy,'Academy should appear immediately after Overview');
+ assert.match(css,/Academy navigation visibility and long-menu scrolling/);
+ assert.match(app,/function academy\(\)/);
+ for(const name of ['workspace-navigation-preview.mp4','contact-edit-preview.mp4','sales-pipeline-preview.mp4']) { const f=fs.statSync(new URL(`../public/academy/videos/${name}`,import.meta.url)); assert.ok(f.size>0 && f.size<2_000_000); }
+});
+
+test('release 0.9.8 provides expanded reusable navigation and detailed AI provider diagnostics',()=>{const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');assert.match(css,/width:292px/);assert.match(css,/\.nav-item:focus-visible/);assert.match(js,/Details: \$\{error\.message\}/);});
