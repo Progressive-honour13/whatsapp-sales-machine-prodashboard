@@ -145,3 +145,12 @@ Before deploying, back up the current Render source and database. Apply `supabas
 Core plan prices in this release are ₦8,000 monthly, ₦25,000 annually and ₦350,000 lifetime. Workspace add-ons remain ₦2,500 monthly and ₦25,000 annually. Ensure the Paystack account is configured for the corresponding NGN amounts before publishing these prices.
 
 The AI settings page can independently test OpenRouter, Gemini, OpenAI, xAI, Claude, Mistral and Groq. A key being present is not proof that provider billing/model access works; use the test results. The AI gateway attempts all configured providers in order, even if a configured provider was accidentally omitted from `AI_PROVIDER_ORDER`.
+
+## ElevenLabs speech generation (separate from chat AI)
+ElevenLabs is a speech/audio provider, not a chat-completion model. Configure these server-only Render environment variables:
+
+- `ELEVENLABS_API_KEY` — secret API key with Text to Speech permission.
+- `ELEVENLABS_VOICE_ID` — voice ID available to the ElevenLabs account.
+- `ELEVENLABS_MODEL_ID` — optional; defaults to `eleven_multilingual_v2`.
+
+Never put the key in browser code, GitHub, screenshots, or a client-side settings form. After adding/changing variables, restart or redeploy the existing Render web service. Authenticated endpoints are `/api/integrations/elevenlabs/status`, `/api/integrations/elevenlabs/test`, and `/api/integrations/elevenlabs/speech` (POST JSON `{ "text": "..." }`). Speech generation returns MP3 audio. This integration is independent of `AI_PROVIDER_ORDER`; ElevenLabs does not replace OpenRouter/Gemini/OpenAI/etc. for text/chat generation.

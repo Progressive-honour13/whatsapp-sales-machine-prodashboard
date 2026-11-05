@@ -1,3 +1,9 @@
+## 0.9.13 — Desktop-first Academy and scope register
+- Removed the three compressed Academy preview videos and all embedded video players.
+- Replaced mobile-looking preview media with a desktop/laptop workspace illustration.
+- Added the complete 33-module master product scope register with honest implementation statuses.
+- Clarified that final narrated tutorials, server-side Academy entitlements and lesson completion tracking remain outstanding.
+
 ## 0.9.7 — Academy navigation and compact video previews
 - Promoted WSM Pro Academy near the top of the sidebar and made long navigation menus scrollable.
 - Included three compressed screen-recording previews with responsive playback.
@@ -57,3 +63,9 @@ The live application still requires end-to-end implementation and verification o
 - Widened and restyled the desktop navigation into a persistent full-label sidebar with reusable button states.
 - Kept mobile navigation as a slide-out panel.
 - Added provider-specific error detail to the AI connection test output.
+
+## 0.9.14 — ElevenLabs voice integration
+- Added a dedicated ElevenLabs Text-to-Speech connection, diagnostics and MP3 generation API.
+- Added ElevenLabs status and test controls under Settings → AI gateway.
+- Kept ElevenLabs separate from the chat-completion provider fallback sequence.
+- API credentials remain server-side in Render environment variables.

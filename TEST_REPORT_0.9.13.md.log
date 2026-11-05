@@ -1,0 +1,298 @@
+
+> whatsapp-sales-machine-pro@0.9.13 test
+> node --test
+
+TAP version 13
+# Subtest: frontend, backend and schema exist
+ok 1 - frontend, backend and schema exist
+  ---
+  duration_ms: 1.456744
+  type: 'test'
+  ...
+# Subtest: browser config has no service role key
+ok 2 - browser config has no service role key
+  ---
+  duration_ms: 0.437058
+  type: 'test'
+  ...
+# Subtest: backend has auth and validation
+ok 3 - backend has auth and validation
+  ---
+  duration_ms: 0.24596
+  type: 'test'
+  ...
+# Subtest: stability release disables API caching and reports matching version
+ok 4 - stability release disables API caching and reports matching version
+  ---
+  duration_ms: 1.651618
+  type: 'test'
+  ...
+# Subtest: frontend retries once after a 401 using refreshed session
+ok 5 - frontend retries once after a 401 using refreshed session
+  ---
+  duration_ms: 0.63088
+  type: 'test'
+  ...
+# Subtest: branded boot loading screen and dashboard loader are present
+ok 6 - branded boot loading screen and dashboard loader are present
+  ---
+  duration_ms: 1.166497
+  type: 'test'
+  ...
+# Subtest: hover sidebar and logo asset are included in served public files
+ok 7 - hover sidebar and logo asset are included in served public files
+  ---
+  duration_ms: 0.454194
+  type: 'test'
+  ...
+# Subtest: privacy acknowledgement, legal dialogs, settings policies and themes are present
+ok 8 - privacy acknowledgement, legal dialogs, settings policies and themes are present
+  ---
+  duration_ms: 1.190093
+  type: 'test'
+  ...
+# Subtest: release 0.6.0 includes visible header branding and SVG navigation icons
+ok 9 - release 0.6.0 includes visible header branding and SVG navigation icons
+  ---
+  duration_ms: 2.118631
+  type: 'test'
+  ...
+# Subtest: settings includes compact Supabase-inspired navigation and workspace controls
+ok 10 - settings includes compact Supabase-inspired navigation and workspace controls
+  ---
+  duration_ms: 2.007354
+  type: 'test'
+  ...
+# Subtest: release 0.6.0 market catalog includes all 17 requested markets
+ok 11 - release 0.6.0 market catalog includes all 17 requested markets
+  ---
+  duration_ms: 1.858419
+  type: 'test'
+  ...
+# Subtest: release 0.6.0 additive migration provides onboarding, departments, privacy, consent and payment event foundations
+ok 12 - release 0.6.0 additive migration provides onboarding, departments, privacy, consent and payment event foundations
+  ---
+  duration_ms: 0.811863
+  type: 'test'
+  ...
+# Subtest: integration renderer exists in both source and served frontend and is routed
+ok 13 - integration renderer exists in both source and served frontend and is routed
+  ---
+  duration_ms: 18.573853
+  type: 'test'
+  ...
+# Subtest: release 0.9.2 separates team roles from subscription pricing
+ok 14 - release 0.9.2 separates team roles from subscription pricing
+  ---
+  duration_ms: 1.797017
+  type: 'test'
+  ...
+# Subtest: Product readiness panel is removed from the customer-facing Settings screen
+ok 15 - Product readiness panel is removed from the customer-facing Settings screen
+  ---
+  duration_ms: 2.434677
+  type: 'test'
+  ...
+# Subtest: release 0.6.6 includes accessible password visibility control in source and served frontend
+ok 16 - release 0.6.6 includes accessible password visibility control in source and served frontend
+  ---
+  duration_ms: 1.524396
+  type: 'test'
+  ...
+# Subtest: release 0.6.6 education workspace cards route to existing modules and disclose scope
+ok 17 - release 0.6.6 education workspace cards route to existing modules and disclose scope
+  ---
+  duration_ms: 0.912635
+  type: 'test'
+  ...
+# Subtest: release 0.9.2 includes the two-free-owned-workspace SQL policy and selected-workspace membership trigger
+ok 18 - release 0.9.2 includes the two-free-owned-workspace SQL policy and selected-workspace membership trigger
+  ---
+  duration_ms: 0.143626
+  type: 'test'
+  ...
+# Subtest: release 0.9.2 wires secure Paystack billing and verified entitlement activation
+ok 19 - release 0.9.2 wires secure Paystack billing and verified entitlement activation
+  ---
+  duration_ms: 0.588046
+  type: 'test'
+  ...
+# Subtest: release 0.6.7 wires WhatsApp send with opt-in check and server-side token
+ok 20 - release 0.6.7 wires WhatsApp send with opt-in check and server-side token
+  ---
+  duration_ms: 0.27914
+  type: 'test'
+  ...
+# Subtest: release 0.6.7 wires AI drafting server-side and UI integration actions
+ok 21 - release 0.6.7 wires AI drafting server-side and UI integration actions
+  ---
+  duration_ms: 2.388788
+  type: 'test'
+  ...
+# Subtest: release 0.6.7 keeps integration secrets out of public frontend configuration
+ok 22 - release 0.6.7 keeps integration secrets out of public frontend configuration
+  ---
+  duration_ms: 0.326101
+  type: 'test'
+  ...
+# Subtest: release 0.6.8 template library includes live count, search, refresh, and legacy-purpose display fallback
+ok 23 - release 0.6.8 template library includes live count, search, refresh, and legacy-purpose display fallback
+  ---
+  duration_ms: 0.704912
+  type: 'test'
+  ...
+# Subtest: release 0.9.2 has consistent version and compact settings layout
+not ok 24 - release 0.9.2 has consistent version and compact settings layout
+  ---
+  duration_ms: 1.595804
+  type: 'test'
+  location: '/mnt/data/wsm_0912_userfix/WhatsApp-Sales-Machine-Pro/tests/smoke.test.js:150:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    '0.9.13' !== '0.9.12'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '0.9.12'
+  actual: '0.9.13'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///mnt/data/wsm_0912_userfix/WhatsApp-Sales-Machine-Pro/tests/smoke.test.js:155:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: release 0.9.2 shows live billing options and workspace add-on pricing
+ok 25 - release 0.9.2 shows live billing options and workspace add-on pricing
+  ---
+  duration_ms: 0.550929
+  type: 'test'
+  ...
+# Subtest: release 0.9.2 includes provider-independent AI gateway with OpenRouter and Gemini fallback
+ok 26 - release 0.9.2 includes provider-independent AI gateway with OpenRouter and Gemini fallback
+  ---
+  duration_ms: 0.469527
+  type: 'test'
+  ...
+# Subtest: release 0.7.8 retains customer-facing interface cleanup and honesty labels from customer interface
+ok 27 - release 0.7.8 retains customer-facing interface cleanup and honesty labels from customer interface
+  ---
+  duration_ms: 1.165705
+  type: 'test'
+  ...
+# Subtest: release 0.7.9 includes contact CSV import and duplicate safeguards
+ok 28 - release 0.7.9 includes contact CSV import and duplicate safeguards
+  ---
+  duration_ms: 0.813675
+  type: 'test'
+  ...
+# Subtest: release 0.7.9 includes redesigned overview and contact workspace
+ok 29 - release 0.7.9 includes redesigned overview and contact workspace
+  ---
+  duration_ms: 1.858309
+  type: 'test'
+  ...
+# Subtest: 0.8.3 requires explicit manual workspace creation and does not auto-create on login
+ok 30 - 0.8.3 requires explicit manual workspace creation and does not auto-create on login
+  ---
+  duration_ms: 0.808949
+  type: 'test'
+  ...
+# Subtest: release 0.8.3 includes 181 ISO currency codes and form currency selectors
+ok 31 - release 0.8.3 includes 181 ISO currency codes and form currency selectors
+  ---
+  duration_ms: 1.436754
+  type: 'test'
+  ...
+# Subtest: release 0.8.3 contains expanded retail categories and Leadash agreement documentation
+ok 32 - release 0.8.3 contains expanded retail categories and Leadash agreement documentation
+  ---
+  duration_ms: 0.403378
+  type: 'test'
+  ...
+# Subtest: release 0.8.4 dashboard uses existing data and keeps mobile and desktop visual layouts
+ok 33 - release 0.8.4 dashboard uses existing data and keeps mobile and desktop visual layouts
+  ---
+  duration_ms: 0.520815
+  type: 'test'
+  ...
+# Subtest: release 0.8.6 exposes clickable routes and owner permissions action
+ok 34 - release 0.8.6 exposes clickable routes and owner permissions action
+  ---
+  duration_ms: 0.868108
+  type: 'test'
+  ...
+# Subtest: release 0.8.7 enforces three workspaces and supports active workspace scoping
+ok 35 - release 0.8.7 enforces three workspaces and supports active workspace scoping
+  ---
+  duration_ms: 0.865824
+  type: 'test'
+  ...
+# Subtest: release 0.8.8 leaves profile-picture upload disabled and retains workspace controls
+ok 36 - release 0.8.8 leaves profile-picture upload disabled and retains workspace controls
+  ---
+  duration_ms: 0.869951
+  type: 'test'
+  ...
+# Subtest: release 0.9.4 supports seven AI providers with configurable fallback and no DeepSeek
+ok 37 - release 0.9.4 supports seven AI providers with configurable fallback and no DeepSeek
+  ---
+  duration_ms: 1.565669
+  type: 'test'
+  ...
+# Subtest: release 0.9.5 independently tests all seven AI providers and keeps fallback alive when one fails
+ok 38 - release 0.9.5 independently tests all seven AI providers and keeps fallback alive when one fails
+  ---
+  duration_ms: 0.527785
+  type: 'test'
+  ...
+# Subtest: release 0.9.5 includes retry-safe entitlement recovery and updated prices
+ok 39 - release 0.9.5 includes retry-safe entitlement recovery and updated prices
+  ---
+  duration_ms: 0.469257
+  type: 'test'
+  ...
+# Subtest: WSM Pro Academy is routed, contains the agreed lesson sequence and uses desktop-only lesson presentation
+ok 40 - WSM Pro Academy is routed, contains the agreed lesson sequence and uses desktop-only lesson presentation
+  ---
+  duration_ms: 1.929326
+  type: 'test'
+  ...
+# Subtest: release 0.9.7 Academy remains in the sidebar and no longer ships mobile-format video previews
+ok 41 - release 0.9.7 Academy remains in the sidebar and no longer ships mobile-format video previews
+  ---
+  duration_ms: 0.937852
+  type: 'test'
+  ...
+# Subtest: release 0.9.8 provides expanded reusable navigation and detailed AI provider diagnostics
+ok 42 - release 0.9.8 provides expanded reusable navigation and detailed AI provider diagnostics
+  ---
+  duration_ms: 0.641707
+  type: 'test'
+  ...
+# Subtest: 0.9.12 fixes workspace invitation migration diagnostics and provides idempotent migration
+ok 43 - 0.9.12 fixes workspace invitation migration diagnostics and provides idempotent migration
+  ---
+  duration_ms: 0.393894
+  type: 'test'
+  ...
+# Subtest: 0.9.12 desktop navigation remains fixed and scrolls internally only on hover/focus
+ok 44 - 0.9.12 desktop navigation remains fixed and scrolls internally only on hover/focus
+  ---
+  duration_ms: 0.495286
+  type: 'test'
+  ...
+1..44
+# tests 44
+# suites 0
+# pass 43
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 186.762028

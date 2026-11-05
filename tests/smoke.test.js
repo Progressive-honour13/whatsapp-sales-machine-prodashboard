@@ -3,7 +3,7 @@ test('frontend, backend and schema exist',()=>{for(const p of ['server.js','publ
 test('browser config has no service role key',()=>{const s=fs.readFileSync(new URL('../public/config.js',import.meta.url),'utf8');assert.match(s,/supabaseAnonKey/);assert.doesNotMatch(s,/service_role/i)});
 test('backend has auth and validation',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/auth/);assert.match(s,/safeParse/);assert.match(s,/Authorization/)});
 
-test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.9\.8'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
+test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.9\.16'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
 test('frontend retries once after a 401 using refreshed session',()=>{const s=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');assert.match(s,/sb\.auth\.refreshSession\(\)/);assert.match(s,/cache:'no-store'/);});
 
 
@@ -152,7 +152,7 @@ test('release 0.9.2 has consistent version and compact settings layout',()=>{
  const version=fs.readFileSync(new URL('../VERSION.txt',import.meta.url),'utf8');
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
  const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
- assert.equal(pkg.version,'0.9.8'); assert.match(version,/0\.9\.8/); assert.match(server,/version:'0\.9\.8'/);
+ assert.equal(pkg.version,'0.9.16'); assert.match(version,/0\.9\.16/); assert.match(server,/version:'0\.9\.16'/);
  assert.match(css,/\.settings-layout/); assert.match(css,/\.settings-sidebar/);
 });
 
@@ -266,7 +266,7 @@ test('release 0.8.6 exposes clickable routes and owner permissions action',()=>{
  const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
  const rootApp=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
  const notes=fs.readFileSync(new URL('../docs/CLICKABLE_FEATURE_AUDIT_0.8.6.md',import.meta.url),'utf8');
- for(const view of ['overview','contacts','pipeline','tasks','messages','products','education','reports','team','plans','integrations','settings']) assert.ok(app.includes(`${view}:`),`route ${view}`);
+ assert.match(app,/const map=\{overview,contacts,pipeline,tasks,messages,products,education,academy,reports,team,plans,integrations,settings\}/);
  assert.match(app,/data-action="feature-info" data-feature="Owner permissions"/);
  assert.match(app,/if\(action==='feature-info'\)/);
  assert.equal(rootApp,app);
@@ -327,7 +327,7 @@ test('release 0.9.5 includes retry-safe entitlement recovery and updated prices'
 });
 
 
-test('WSM Pro Academy is routed, contains the agreed lesson sequence and includes compressed preview videos', async () => {
+test('WSM Pro Academy is routed, contains the agreed lesson sequence and uses desktop-only lesson presentation', async () => {
  const source=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
  const served=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
  const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
@@ -335,12 +335,14 @@ test('WSM Pro Academy is routed, contains the agreed lesson sequence and include
  assert.match(source,/function academy\(\)/);
  assert.match(served,/function academy\(\)/);
  for(const name of ['Getting started: login, workspace and dashboard','Contacts & leads','Sales pipeline','Tasks & follow-ups','Message templates','Products & services','Education workspace','Reports & analytics','Team & roles','Plans & upgrades','Integrations and AI tools','Settings, privacy and support']) assert.ok(source.includes(name),`Missing Academy lesson: ${name}`);
- for(const name of ['workspace-navigation-preview.mp4','contact-edit-preview.mp4','sales-pipeline-preview.mp4']) { const f=fs.statSync(new URL(`../public/academy/videos/${name}`,import.meta.url)); assert.ok(f.size>0); }
- assert.match(source,/does not yet enforce paid lesson restrictions/);
+ assert.doesNotMatch(source,/<video|playsinline|academy\/videos/);
+ assert.match(source,/Desktop web-app training layout/);
+ assert.match(source,/The earlier preview videos have been removed/);
+ assert.match(source,/does not yet active|not yet active/);
 });
 
 
-test('release 0.9.7 exposes Academy near the top of the sidebar and includes compact video previews',()=>{
+test('release 0.9.7 Academy remains in the sidebar and no longer ships mobile-format video previews',()=>{
  const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
  const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
  const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
@@ -348,7 +350,46 @@ test('release 0.9.7 exposes Academy near the top of the sidebar and includes com
  assert.ok(overview>=0 && academy>overview && contacts>academy,'Academy should appear immediately after Overview');
  assert.match(css,/Academy navigation visibility and long-menu scrolling/);
  assert.match(app,/function academy\(\)/);
- for(const name of ['workspace-navigation-preview.mp4','contact-edit-preview.mp4','sales-pipeline-preview.mp4']) { const f=fs.statSync(new URL(`../public/academy/videos/${name}`,import.meta.url)); assert.ok(f.size>0 && f.size<2_000_000); }
+ assert.doesNotMatch(app,/<video|playsinline|academy\/videos/);
+ assert.match(css,/academy-laptop-screen/);
+ assert.match(app,/Desktop web-app training layout/);
 });
 
 test('release 0.9.8 provides expanded reusable navigation and detailed AI provider diagnostics',()=>{const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');assert.match(css,/width:292px/);assert.match(css,/\.nav-item:focus-visible/);assert.match(js,/Details: \$\{error\.message\}/);});
+
+
+test('0.9.12 fixes workspace invitation migration diagnostics and provides idempotent migration',()=>{
+ const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
+ const migration=fs.readFileSync(new URL('../supabase/migrations/20261102_workspace_invitations_repair.sql',import.meta.url),'utf8');
+ assert.match(server,/INVITE_MIGRATION_REQUIRED/); assert.match(server,/Workspace invitation insert failed/);
+ assert.match(migration,/create table if not exists public\.wsm_workspace_invites/);
+ assert.match(migration,/enable row level security/i); assert.match(migration,/grant all on table public\.wsm_workspace_invites to service_role/i);
+});
+
+test('0.9.12 desktop navigation remains fixed and scrolls internally only on hover/focus',()=>{
+ const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
+ assert.match(css,/\.sidebar\{position:fixed!important;left:0;top:0;bottom:0/);
+ assert.match(css,/\.sidebar:hover,\.sidebar:focus-within\{overflow-y:auto\}/);
+ assert.match(css,/\.app-shell\{padding-left:292px/);
+});
+
+test('0.9.14 adds ElevenLabs as a separate server-side speech provider',()=>{const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(server,/ELEVENLABS_API_KEY/);assert.match(server,/xi-api-key/);assert.match(server,/api\/integrations\/elevenlabs\/test/);assert.match(server,/api\/integrations\/elevenlabs\/speech/);assert.doesNotMatch(fs.readFileSync(new URL('../public/config.js',import.meta.url),'utf8'),/ELEVENLABS_API_KEY/);});
+
+
+test('release 0.9.15 keeps the desktop sidebar anchored while the main workspace scrolls independently',()=>{
+ const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
+ assert.match(css,/#appShell\.app-shell:not\(\.hidden\)\{height:100vh/);
+ assert.match(css,/#appShell\.app-shell:not\(\.hidden\)>\.sidebar\{position:sticky/);
+ assert.match(css,/#appShell\.app-shell:not\(\.hidden\)>\.main\{height:100vh/);
+ assert.match(css,/#appShell\.app-shell:not\(\.hidden\)>\.main>\.topbar\{position:sticky/);
+ assert.match(css,/@media\(max-width:720px\)[\s\S]*?sidebar\{position:fixed/);
+});
+
+test('release 0.9.16 provides grouped A/B/C navigation and working route destinations',()=>{
+ const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+ const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
+ for(const group of ['A','B','C']){assert.match(html,new RegExp(`data-nav-group="${group}"`));assert.match(html,new RegExp(`data-group-toggle="${group}"`));assert.match(html,new RegExp(`data-group-items="${group}"`));}
+ for(const route of ['search-center','support','security','ai-assistant','notifications','onboarding','ai-support','workspaces','automation','inventory','orders','ecommerce','documents','admin','ai-intelligence','backup-monitoring']) assert.match(html,new RegExp(`data-view="${route}"`));
+ assert.match(app,/if\(groupToggle\)/);assert.match(app,/panel\?\.classList\.toggle\('collapsed',expanded\)/);assert.match(app,/map\[currentView\]\?await map\[currentView\]\(\):featurePage\(currentView\)/);assert.match(app,/const featurePageInfo=/);assert.match(css,/\.nav-group-items\.collapsed/);
+});
