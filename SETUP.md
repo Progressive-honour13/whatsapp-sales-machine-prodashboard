@@ -154,3 +154,28 @@ ElevenLabs is a speech/audio provider, not a chat-completion model. Configure th
 - `ELEVENLABS_MODEL_ID` — optional; defaults to `eleven_multilingual_v2`.
 
 Never put the key in browser code, GitHub, screenshots, or a client-side settings form. After adding/changing variables, restart or redeploy the existing Render web service. Authenticated endpoints are `/api/integrations/elevenlabs/status`, `/api/integrations/elevenlabs/test`, and `/api/integrations/elevenlabs/speech` (POST JSON `{ "text": "..." }`). Speech generation returns MP3 audio. This integration is independent of `AI_PROVIDER_ORDER`; ElevenLabs does not replace OpenRouter/Gemini/OpenAI/etc. for text/chat generation.
+
+
+## TinyFish Search and Fetch integration (0.9.18)
+
+WSM Pro can call TinyFish Search and Fetch through authenticated backend routes. The TinyFish key is server-only and must never be placed in `public/config.js`, browser JavaScript, or GitHub.
+
+Add this environment variable to the Render backend Web Service:
+
+- `TINYFISH_API_KEY` = your TinyFish API key
+
+After saving the Render environment variable, allow the service to redeploy. The Integrations screen will show whether the backend detects the key.
+
+Backend routes:
+- `POST /api/integrations/tinyfish/search` with `{ "query": "..." }`
+- `POST /api/integrations/tinyfish/fetch` with `{ "urls": ["https://example.com"], "format": "markdown", "ttl": 0 }`
+- `GET /api/integrations/tinyfish/status`
+
+All three routes require a signed-in user. Search and Fetch requests are proxied server-side; the TinyFish API key is not returned to the browser. TinyFish currently documents a free allowance of up to 12,000 Search requests/day and 1,000 Fetch URLs/day; actual account limits and provider terms apply. See https://docs.tinyfish.ai/search-api and https://docs.tinyfish.ai/fetch-api.
+
+
+## 0.9.18 tiered plans update
+
+Apply `supabase/migrations/20261107_tiered_plan_catalog.sql` after the original Paystack billing migration before selling the new Basic/Growth/Business/Enterprise plan codes. The new catalogue uses Monthly PRO and Annual PRO sections. Annual pricing equals ten monthly payments for twelve months. Configure `PAYSTACK_SECRET_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `APP_ORIGIN` on the backend in Render. Do not put secrets in `public/config.js` or GitHub.
+
+The backend enforces active plan access for paid AI drafting, WhatsApp sending, TinyFish Search/Fetch and ElevenLabs speech. It also checks per-workspace record caps when creating records. Test purchases with Paystack test credentials before live launch.

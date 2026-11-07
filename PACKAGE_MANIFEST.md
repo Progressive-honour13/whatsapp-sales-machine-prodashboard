@@ -1,35 +1,28 @@
-# Package Manifest
+# Package Manifest — WSM Pro 0.9.18
 
 ## Package identity
 - Product: WhatsApp Sales Machine Pro
-- Application source version: 0.9.6
-- Distribution: complete source folder for the existing Node.js/Express and browser application
-- Hosting target: existing Render Web Service
-- Authentication/database: existing Supabase project
-- Payments: existing Paystack integration code
+- Version: 0.9.18
+- Type: Complete Node.js/Express + browser application source
+- Hosting target: Existing Render Web Service
+- Authentication/database: Existing Supabase project
+- Payments: Paystack, with server-side verification
 
-## Included content
-- Application backend (`server.js`)
-- Browser application (`public/`)
-- Existing frontend compatibility files at project root
-- Supabase schema and additive migrations (`supabase/`)
-- Automated tests (`tests/`)
-- Setup and deployment instructions (`SETUP.md`, `README.md`)
-- AI provider deployment guide (`AI_PROVIDER_DEPLOYMENT_GUIDE_0.9.6.md`)
-- Release notes and historical implementation documentation
-- Example environment-variable templates without secret values
+## Included
+- Backend `server.js`
+- Browser app `public/` and root compatibility copies (`app.js`, `index.html`, `styles.css`)
+- Supabase schemas and additive migrations, including the 0.9.18 tiered plan migration
+- Six Academy video assets and three quick-demo video assets
+- Tests, setup documentation, release notes and environment templates
 
 ## Excluded
-- `.env` files containing real credentials
-- API keys, passwords, access tokens and private certificates
-- User/customer production data
-- Render or Supabase account credentials
+- Real `.env` secrets and API keys
+- Production customer records
+- Render, Supabase or Paystack credentials
 
-## Verification status
-The archive is checked for ZIP integrity. JavaScript syntax checks are run against the included source. Automated test results are recorded separately where available. These checks do not certify external provider credentials, live Render deployment, database migration state, Paystack activation or third-party service availability.
-
-
-## Release 0.9.13 additions
-- Desktop-first Academy presentation; preview MP4s removed.
-- `docs/MASTER_PRODUCT_SCOPE_REGISTER.md` preserves all 33 agreed modules and current status.
-- `RELEASE_NOTES_0.9.13.md` documents changes and verification limits.
+## Verification
+- ZIP integrity checked
+- JavaScript syntax checks passed
+- Automated test suite passed (61 tests)
+- All six Academy MP4 assets validated as playable H.264 video streams
+- Live Render/Supabase/Paystack/TinyFish account tests remain deployment tasks

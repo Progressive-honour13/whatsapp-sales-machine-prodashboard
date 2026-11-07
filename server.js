@@ -26,7 +26,7 @@ const schemas={
  opportunities:z.object({title:z.string().trim().min(1).max(220),contact_id:z.string().uuid().optional().nullable(),product_id:z.string().uuid().optional().nullable(),stage:z.enum(['new_lead','interested','qualified','proposal','follow_up','won','lost']).default('new_lead'),estimated_value:z.coerce.number().min(0).default(0),probability:z.coerce.number().int().min(0).max(100).default(10),expected_close_date:z.string().date().optional().nullable(),source:z.string().max(100).optional().nullable(),notes:z.string().max(5000).optional().nullable()})
 };
 const tables=new Set(Object.keys(schemas));
-app.get('/api/health',(_req,res)=>res.json({ok:true,name:'WhatsApp Sales Machine Pro',version:'0.9.16',backend:configured?'supabase-configured':'supabase-needs-configuration'}));
+app.get('/api/health',(_req,res)=>res.json({ok:true,name:'WhatsApp Sales Machine Pro',version:'0.9.18',backend:configured?'supabase-configured':'supabase-needs-configuration'}));
 app.get('/api/config-status',(_req,res)=>res.json({
  supabaseConfigured:configured,
  paystackConfigured:Boolean(process.env.PAYSTACK_SECRET_KEY&&billingAdminConfigured),
@@ -38,6 +38,7 @@ app.get('/api/config-status',(_req,res)=>res.json({
  aiProviders:configuredAIProviders(),
  aiPrimary:process.env.AI_PRIMARY_PROVIDER||'openrouter',
  elevenLabsConfigured:Boolean(process.env.ELEVENLABS_API_KEY),
+ tinyFishConfigured:Boolean(process.env.TINYFISH_API_KEY?.trim()),
  note:'Configuration presence only; Paystack checkout additionally requires the billing migration and server-only service-role key.'
 }));
 async function auth(req,res,next){
@@ -63,7 +64,90 @@ async function auth(req,res,next){
   if(process.env.NODE_ENV!=='production')console.error('Auth validation failed:',err?.message||err);
   return safe(res,503,'AUTH_SERVICE_UNAVAILABLE','Could not verify your sign-in right now. Please retry shortly.');
  }
+
 }
+const billingProducts={
+ // Recommended NGN pricing: annual plans are priced at ten monthly payments (two months free).
+ basic_monthly:{amount:750000,currency:'NGN',kind:'core',tier:1,label:'Basic Monthly PRO',period:'one month'},
+ growth_monthly:{amount:1500000,currency:'NGN',kind:'core',tier:2,label:'Growth Monthly PRO',period:'one month'},
+ business_monthly:{amount:3000000,currency:'NGN',kind:'core',tier:3,label:'Business Monthly PRO',period:'one month'},
+ enterprise_monthly:{amount:6000000,currency:'NGN',kind:'core',tier:4,label:'Enterprise Monthly PRO',period:'one month'},
+ basic_annual:{amount:7500000,currency:'NGN',kind:'core',tier:1,label:'Basic Annual PRO',period:'one year'},
+ growth_annual:{amount:15000000,currency:'NGN',kind:'core',tier:2,label:'Growth Annual PRO',period:'one year'},
+ business_annual:{amount:30000000,currency:'NGN',kind:'core',tier:3,label:'Business Annual PRO',period:'one year'},
+ enterprise_annual:{amount:60000000,currency:'NGN',kind:'core',tier:4,label:'Enterprise Annual PRO',period:'one year'},
+ // Keep existing product codes valid for customers who already purchased an earlier release.
+ pro_monthly:{amount:800000,currency:'NGN',kind:'core',tier:4,label:'Legacy WSM Pro Monthly',period:'one month'},
+ pro_annual:{amount:2500000,currency:'NGN',kind:'core',tier:4,label:'Legacy WSM Pro Annual',period:'one year'},
+ pro_lifetime:{amount:35000000,currency:'NGN',kind:'core',tier:4,label:'Legacy WSM Pro Lifetime',period:'lifetime'},
+ workspace_monthly:{amount:250000,currency:'NGN',kind:'workspace',label:'Unlimited additional workspaces - monthly',period:'one month'},
+ workspace_annual:{amount:2500000,currency:'NGN',kind:'workspace',label:'Unlimited additional workspaces - annual',period:'one year'}
+};
+const planTierFromCode=code=>{const product=billingProducts[String(code||'')];return product?.kind==='core'?Number(product.tier||1):0;};
+async function activePlanFor(userId){
+ if(!adminDb)return {tier:0,planCode:null,status:'free'};
+ const {data,error}=await adminDb.from('wsm_billing_subscriptions').select('plan_code,status,expires_at').eq('user_id',userId).maybeSingle();
+ if(error||!data||data.status!=='active'||(data.expires_at&&new Date(data.expires_at).getTime()<=Date.now()))return {tier:0,planCode:null,status:'free'};
+ return {tier:planTierFromCode(data.plan_code),planCode:data.plan_code,status:'active',expiresAt:data.expires_at||null};
+}
+const requirePlan=tier=>async(req,res,next)=>{
+ try{const plan=await activePlanFor(req.user.id);if(plan.tier<tier)return safe(res,403,'PLAN_UPGRADE_REQUIRED',`This feature requires ${['Free','Basic','Growth','Business','Enterprise'][tier]} PRO or higher. Choose a plan and complete Paystack payment to unlock it.`);req.activePlan=plan;return next();}
+ catch{return safe(res,503,'PLAN_STATUS_UNAVAILABLE','Could not verify your subscription. Please retry or open Plans & Upgrade.');}
+};
+const recordLimits={
+ free:{contacts:100,tasks:100,products:25,message_templates:20,opportunities:25},
+ basic:{contacts:1000,tasks:1000,products:100,message_templates:100,opportunities:250},
+ growth:{contacts:5000,tasks:5000,products:500,message_templates:500,opportunities:1500},
+ business:{contacts:25000,tasks:25000,products:2500,message_templates:2500,opportunities:10000},
+ enterprise:{contacts:100000,tasks:100000,products:10000,message_templates:10000,opportunities:50000}
+};
+
+const tinyFishHeaders=()=>({'X-API-Key':process.env.TINYFISH_API_KEY,'Accept':'application/json'});
+app.get('/api/integrations/tinyfish/status',auth,(_req,res)=>res.json({
+ configured:Boolean(process.env.TINYFISH_API_KEY),
+ searchFreeDailyLimit:12000,
+ fetchFreeDailyLimit:1000,
+ note:'TinyFish free request allowances are subject to TinyFish account terms and may change.'
+}));
+app.post('/api/integrations/tinyfish/search',auth,requirePlan(3),async(req,res)=>{
+ if(!process.env.TINYFISH_API_KEY)return safe(res,503,'TINYFISH_NOT_CONFIGURED','Add TINYFISH_API_KEY to the backend environment in Render.');
+ const query=String(req.body?.query||'').trim();
+ if(query.length<2||query.length>500)return safe(res,422,'INVALID_SEARCH_QUERY','Enter a search query between 2 and 500 characters.');
+ const params=new URLSearchParams({query});
+ const optional=['location','language','purpose','domain_type','after_date','before_date'];
+ for(const key of optional){const value=String(req.body?.[key]||'').trim();if(value)params.set(key,value);}
+ if(req.body?.recency_minutes!==undefined&&req.body?.recency_minutes!==null&&req.body?.recency_minutes!==''){
+  const minutes=Number(req.body.recency_minutes);if(!Number.isInteger(minutes)||minutes<1||minutes>5256000)return safe(res,422,'INVALID_RECENCY','recency_minutes must be an integer between 1 and 5,256,000.');
+  params.set('recency_minutes',String(minutes));
+ }
+ try{
+  const response=await fetch(`https://api.search.tinyfish.ai?${params.toString()}`,{headers:tinyFishHeaders(),signal:AbortSignal.timeout(35000)});
+  let payload={};try{payload=await response.json()}catch{}
+  if(!response.ok)return safe(res,response.status===429?429:502,'TINYFISH_SEARCH_FAILED',response.status===429?'TinyFish rate limit reached. Try again later.':'TinyFish Search could not complete the request. Check the API key and account limits.');
+  return res.json(payload);
+ }catch(err){return safe(res,504,'TINYFISH_SEARCH_TIMEOUT','TinyFish Search did not respond in time. Please retry.');}
+});
+app.post('/api/integrations/tinyfish/fetch',auth,requirePlan(3),async(req,res)=>{
+ if(!process.env.TINYFISH_API_KEY)return safe(res,503,'TINYFISH_NOT_CONFIGURED','Add TINYFISH_API_KEY to the backend environment in Render.');
+ const urls=Array.isArray(req.body?.urls)?req.body.urls.map(x=>String(x||'').trim()):[];
+ if(urls.length<1||urls.length>10)return safe(res,422,'INVALID_FETCH_URLS','Provide between 1 and 10 URLs.');
+ for(const raw of urls){
+  let u;try{u=new URL(raw)}catch{return safe(res,422,'INVALID_FETCH_URL','Every URL must be a valid absolute web address.');}
+  const host=u.hostname.toLowerCase();
+  if(!['http:','https:'].includes(u.protocol)||!host||host==='localhost'||host.endsWith('.local')||host==='0.0.0.0'||host==='127.0.0.1'||host==='::1'||/^10\./.test(host)||/^192\.168\./.test(host)||/^172\.(1[6-9]|2\d|3[01])\./.test(host))
+   return safe(res,422,'UNSAFE_FETCH_URL','Only public HTTP or HTTPS website URLs are allowed.');
+ }
+ const format=['markdown','html','json'].includes(req.body?.format)?req.body.format:'markdown';
+ const body={urls,format};
+ if(req.body?.ttl!==undefined){const ttl=Number(req.body.ttl);if(!Number.isInteger(ttl)||ttl<0||ttl>31536000)return safe(res,422,'INVALID_FETCH_TTL','TTL must be an integer from 0 to 31,536,000 seconds.');body.ttl=ttl;}
+ const purpose=String(req.body?.purpose||'').trim();if(purpose)body.purpose=purpose.slice(0,2000);
+ try{
+  const response=await fetch('https://api.fetch.tinyfish.ai',{method:'POST',headers:{...tinyFishHeaders(),'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(90000)});
+  let payload={};try{payload=await response.json()}catch{}
+  if(!response.ok)return safe(res,response.status===429?429:502,'TINYFISH_FETCH_FAILED',response.status===429?'TinyFish Fetch rate limit reached. Try again later.':'TinyFish Fetch could not complete the request. Check the API key and account limits.');
+  return res.json(payload);
+ }catch(err){return safe(res,504,'TINYFISH_FETCH_TIMEOUT','TinyFish Fetch did not respond in time. Please retry.');}
+});
 app.use('/api/data',auth,async(req,res,next)=>{
  const workspaceId=String(req.headers['x-workspace-id']||'');
  if(!workspaceId)return safe(res,400,'WORKSPACE_REQUIRED','Choose a workspace before accessing business records.');
@@ -117,13 +201,6 @@ app.get('/api/me',auth,async(req,res)=>{
  if(error)return safe(res,400,'PROFILE_LOOKUP_FAILED','Could not load workspace membership.');
  res.json({user:{id:req.user.id,email:req.user.email,avatar_url:req.user.user_metadata?.avatar_url||null},memberships:data||[],workspace_limit:2});
 });
-const billingProducts={
- pro_monthly:{amount:800000,currency:'NGN',kind:'core',label:'WSM Pro Monthly',period:'one month'},
- pro_annual:{amount:2500000,currency:'NGN',kind:'core',label:'WSM Pro Annual',period:'one year'},
- pro_lifetime:{amount:35000000,currency:'NGN',kind:'core',label:'WSM Pro Lifetime',period:'lifetime'},
- workspace_monthly:{amount:250000,currency:'NGN',kind:'workspace',label:'Unlimited additional workspaces - monthly',period:'one month'},
- workspace_annual:{amount:2500000,currency:'NGN',kind:'workspace',label:'Unlimited additional workspaces - annual',period:'one year'}
-};
 const providerJson=async(url,options={})=>{
  const response=await fetch(url,options);let body={};try{body=await response.json()}catch{}
  if(!response.ok||body.status===false)throw new Error(body.message||`Provider request failed (${response.status}).`);
@@ -163,7 +240,7 @@ app.get('/api/billing/status',auth,async(req,res)=>{
   const now=Date.now();
   const coreActive=Boolean(core&&core.status==='active'&&(!core.expires_at||new Date(core.expires_at).getTime()>now));
   const addonActive=Boolean(addon&&addon.status==='active'&&(!addon.expires_at||new Date(addon.expires_at).getTime()>now));
-  res.json({core:coreActive?{...core,status:'active'}:core?{...core,status:'expired'}:null,workspaceAddon:addonActive?{...addon,status:'active'}:addon?{...addon,status:'expired'}:null,workspaceLimit:2,additionalWorkspacesEnabled:addonActive,payments:payments||[]});
+  const activeCore=coreActive?{...core,status:'active'}:core?{...core,status:'expired'}:null;const tier=coreActive?planTierFromCode(core.plan_code):0;res.json({core:activeCore,tier,planName:['Free','Basic','Growth','Business','Enterprise'][tier],workspaceAddon:addonActive?{...addon,status:'active'}:addon?{...addon,status:'expired'}:null,workspaceLimit:2,additionalWorkspacesEnabled:addonActive,payments:payments||[],features:{aiDraft:tier>=2,whatsappSend:tier>=2,tinyFishSearch:tier>=3,tinyFishFetch:tier>=3,elevenLabs:tier>=3,advancedInsights:tier>=3}});
  }catch(err){if(process.env.NODE_ENV!=='production')console.error('Billing status failed:',err.message);return safe(res,503,'BILLING_STATUS_FAILED','Could not load billing status.');}
 });
 app.post('/api/billing/initialize',auth,async(req,res)=>{
@@ -194,7 +271,7 @@ app.post('/api/webhooks/paystack',async(req,res)=>{
  try{const activated=await verifyPaystackAndActivate(reference,null);return res.status(200).json({received:true,activated:true,reference:activated.reference});}
  catch(err){if(process.env.NODE_ENV!=='production')console.error('Paystack webhook activation failed:',err.message);return safe(res,err.status||502,err.code||'WEBHOOK_ACTIVATION_FAILED',err.message||'Webhook processing failed.');}
 });
-app.post('/api/integrations/whatsapp/send',auth,async(req,res)=>{
+app.post('/api/integrations/whatsapp/send',auth,requirePlan(2),async(req,res)=>{
  if(!process.env.WHATSAPP_ACCESS_TOKEN||!process.env.WHATSAPP_PHONE_NUMBER_ID)return safe(res,503,'WHATSAPP_NOT_CONFIGURED','Add the WhatsApp access token and phone-number ID to Render first.');
  const contactId=String(req.body?.contactId||'');const text=String(req.body?.text||'').trim();
  if(!/^[0-9a-f-]{36}$/i.test(contactId)||!text||text.length>1000)return safe(res,422,'INVALID_MESSAGE','Choose a saved contact and enter a message of 1–1000 characters.');
@@ -267,7 +344,7 @@ async function testAIProviders(){
  const connected=Object.entries(results).filter(([,v])=>v.ok).map(([k])=>k);return {results,connected,configured:Object.keys(results).filter(k=>results[k].configured),operational:connected.length>0,primary:process.env.AI_PRIMARY_PROVIDER||'openrouter',providerOrder:aiProviderOrder()};
 }
 app.get('/api/integrations/ai/status',auth,(_req,res)=>{const providers=configuredAIProviders();res.json({primary:process.env.AI_PRIMARY_PROVIDER||'openrouter',providers,...Object.fromEntries(Object.entries(providers).map(([name,ok])=>[`${name}Configured`,ok])),keysConfigured:Object.values(providers).some(Boolean),operational:null,keysStoredOnServer:true,elevenLabsConfigured:Boolean(process.env.ELEVENLABS_API_KEY?.trim()),elevenLabsVoiceConfigured:Boolean(process.env.ELEVENLABS_VOICE_ID?.trim()),providerOrder:aiProviderOrder(),status:Object.values(providers).some(Boolean)?'keys_configured_test_required':'no_keys_configured'});});
-app.post('/api/integrations/ai/test',auth,async(_req,res)=>{try{const report=await testAIProviders();if(!report.configured.length)return safe(res,503,'AI_KEYS_NOT_CONFIGURED','No AI API keys are configured on the server. Add at least one provider key in Render.');return res.json({...report,ok:report.operational,message:report.operational?`${report.connected.length} AI provider(s) connected successfully.`:'API keys are present, but none of the configured providers completed the test.'});}catch(err){console.error('AI provider diagnostics failed:',err?.message||err);return safe(res,500,'AI_DIAGNOSTICS_FAILED','Could not complete AI provider diagnostics. Check server logs.');}});
+app.post('/api/integrations/ai/test',auth,requirePlan(2),async(_req,res)=>{try{const report=await testAIProviders();if(!report.configured.length)return safe(res,503,'AI_KEYS_NOT_CONFIGURED','No AI API keys are configured on the server. Add at least one provider key in Render.');return res.json({...report,ok:report.operational,message:report.operational?`${report.connected.length} AI provider(s) connected successfully.`:'API keys are present, but none of the configured providers completed the test.'});}catch(err){console.error('AI provider diagnostics failed:',err?.message||err);return safe(res,500,'AI_DIAGNOSTICS_FAILED','Could not complete AI provider diagnostics. Check server logs.');}});
 // ElevenLabs is a speech/audio provider, not a chat-completion provider.
 // Keep it separate from the LLM fallback chain and keep its API key server-side.
 function elevenLabsSafeError(status, body){
@@ -276,13 +353,13 @@ function elevenLabsSafeError(status, body){
  return {category,httpStatus:status||null,message:detail,nextStep:category==='invalid_or_expired_api_key'?'Create a new ElevenLabs API key, enable Text to Speech permission, and store it in Render as ELEVENLABS_API_KEY.':category==='key_permission_or_account_access'?'Edit the ElevenLabs key permissions and enable Text to Speech; check account/workspace access.':category==='rate_limit_or_quota'?'Check ElevenLabs credits, character quota and concurrency limits.':category==='invalid_voice_model_or_input'?'Check ELEVENLABS_VOICE_ID, model ID and input length.':'Check ElevenLabs service status and retry.'};
 }
 app.get('/api/integrations/elevenlabs/status',auth,(_req,res)=>res.json({provider:'elevenlabs',configured:Boolean(process.env.ELEVENLABS_API_KEY?.trim()),voiceConfigured:Boolean(process.env.ELEVENLABS_VOICE_ID?.trim()),model:process.env.ELEVENLABS_MODEL_ID||'eleven_multilingual_v2',keysStoredOnServer:true,note:'ElevenLabs provides speech/audio generation and is tested separately from chat AI providers.'}));
-app.post('/api/integrations/elevenlabs/test',auth,async(_req,res)=>{
+app.post('/api/integrations/elevenlabs/test',auth,requirePlan(3),async(_req,res)=>{
  const key=process.env.ELEVENLABS_API_KEY?.trim();if(!key)return safe(res,503,'ELEVENLABS_NOT_CONFIGURED','Add ELEVENLABS_API_KEY to Render environment variables.');
  const voice=process.env.ELEVENLABS_VOICE_ID?.trim();if(!voice)return safe(res,503,'ELEVENLABS_VOICE_NOT_CONFIGURED','Add ELEVENLABS_VOICE_ID to Render.');
  try{const response=await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voice)}`,{method:'POST',signal:AbortSignal.timeout(45000),headers:{'xi-api-key':key,'Content-Type':'application/json','Accept':'audio/mpeg'},body:JSON.stringify({text:'WSM Pro ElevenLabs connection test.',model_id:process.env.ELEVENLABS_MODEL_ID||'eleven_multilingual_v2',output_format:'mp3_44100_128'})});if(!response.ok){const body=await response.json().catch(()=>({}));return res.status(502).json({ok:false,provider:'elevenlabs',error:elevenLabsSafeError(response.status,body)});}const audio=Buffer.from(await response.arrayBuffer());return res.json({ok:true,provider:'elevenlabs',status:'connected',model:process.env.ELEVENLABS_MODEL_ID||'eleven_multilingual_v2',audioBytes:audio.length,note:'Test speech generated successfully. Audio was discarded after verification.'});}
  catch(err){const status=err?.name==='TimeoutError'?504:502;return res.status(status).json({ok:false,provider:'elevenlabs',error:{category:status===504?'timeout':'network_error',httpStatus:null,message:'Could not complete the ElevenLabs test request.',nextStep:'Check Render outbound connectivity and ElevenLabs availability, then retry.'}});}
 });
-app.post('/api/integrations/elevenlabs/speech',auth,async(req,res)=>{
+app.post('/api/integrations/elevenlabs/speech',auth,requirePlan(3),async(req,res)=>{
  const key=process.env.ELEVENLABS_API_KEY?.trim();if(!key)return safe(res,503,'ELEVENLABS_NOT_CONFIGURED','Add ELEVENLABS_API_KEY to Render environment variables.');
  const voice=String(req.body?.voiceId||process.env.ELEVENLABS_VOICE_ID||'').trim();const text=String(req.body?.text||'').trim();
  if(!voice)return safe(res,422,'ELEVENLABS_VOICE_REQUIRED','Choose a valid ElevenLabs voice ID or configure ELEVENLABS_VOICE_ID in Render.');
@@ -290,7 +367,7 @@ app.post('/api/integrations/elevenlabs/speech',auth,async(req,res)=>{
  try{const response=await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voice)}`,{method:'POST',signal:AbortSignal.timeout(60000),headers:{'xi-api-key':key,'Content-Type':'application/json','Accept':'audio/mpeg'},body:JSON.stringify({text,model_id:process.env.ELEVENLABS_MODEL_ID||'eleven_multilingual_v2',output_format:'mp3_44100_128'})});if(!response.ok){const body=await response.json().catch(()=>({}));const error=elevenLabsSafeError(response.status,body);return res.status(502).json({error:{code:'ELEVENLABS_GENERATION_FAILED',...error}});}const audio=Buffer.from(await response.arrayBuffer());res.set('Content-Type','audio/mpeg');res.set('Content-Disposition','attachment; filename="wsm-pro-voiceover.mp3"');res.set('Content-Length',String(audio.length));return res.send(audio);}
  catch(err){return safe(res,err?.name==='TimeoutError'?504:502,'ELEVENLABS_NETWORK_ERROR','ElevenLabs could not complete the speech request. Check provider availability and retry.');}
 });
-app.post('/api/integrations/ai/draft',auth,async(req,res)=>{
+app.post('/api/integrations/ai/draft',auth,requirePlan(2),async(req,res)=>{
  const prompt=String(req.body?.prompt||'').trim();const context=String(req.body?.context||'').trim();
  if(prompt.length<5||prompt.length>3000||context.length>3000)return safe(res,422,'INVALID_AI_INPUT','Enter a task of 5–3000 characters. Optional context must be 3000 characters or less.');
  try{const result=await generateWithGateway(prompt,context);res.json({draft:result.text,model:result.model,provider:result.provider,note:'Review AI output before use. Do not submit confidential or sensitive data unless authorised.'});}
@@ -307,6 +384,8 @@ app.get('/api/data/:table',async(req,res)=>{
 app.post('/api/data/:table',async(req,res)=>{
  const t=req.params.table;if(!tables.has(t))return safe(res,404,'UNKNOWN_RESOURCE','Resource not available.');
  const parsed=schemas[t].safeParse(req.body);if(!parsed.success)return res.status(422).json({error:{code:'VALIDATION_FAILED',message:'Review the submitted fields.',fields:parsed.error.flatten()}});
+ const plan=await activePlanFor(req.user.id);const tierName=['free','basic','growth','business','enterprise'][plan.tier]||'free';const cap=recordLimits[tierName]?.[t];
+ if(Number.isFinite(cap)){const {count,error:countError}=await req.db.from(t).select('id',{count:'exact',head:true}).eq('workspace_id',req.activeWorkspaceId);if(countError)return safe(res,503,'USAGE_LIMIT_CHECK_FAILED','Could not verify your plan usage. Please retry.');if(Number(count||0)>=cap)return res.status(402).json({error:{code:'PLAN_RECORD_LIMIT_REACHED',message:`Your ${tierName.toUpperCase()} plan allows ${cap.toLocaleString('en-NG')} ${t.replaceAll('_',' ')} records per workspace. Upgrade your plan to increase this limit.`,limit:cap,plan:tierName}});}
  const {data,error}=await req.db.from(t).insert({...parsed.data,workspace_id:req.activeWorkspaceId}).select('*').single();
  if(error)return safe(res,400,'CREATE_FAILED','Could not save record. Confirm schema, membership and RLS.');
  res.status(201).json({data});

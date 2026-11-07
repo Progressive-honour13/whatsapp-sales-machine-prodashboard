@@ -297,3 +297,52 @@ table tbody tr:hover{background:#f7fbfa}
 .feature-status-line,.feature-route-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .feature-route-actions{margin-top:22px}
 @media(max-width:760px){.feature-nav{gap:8px}.nav-group-items{max-height:1400px}.nav-group .nav-item{min-height:40px;font-size:12px}.nav-group-toggle{min-height:40px}}
+
+
+/* 0.9.17: grouped navigation, hover-only sidebar scrolling and Academy video library */
+@media (min-width:721px){
+  #appShell.app-shell:not(.hidden)>.sidebar{
+    position:fixed!important;left:0;top:0;bottom:0;height:100dvh;max-height:100dvh;
+    width:292px;overflow-x:hidden;overflow-y:hidden;overscroll-behavior:contain;
+    scrollbar-width:thin;display:flex;flex-direction:column;
+  }
+  #appShell.app-shell:not(.hidden)>.sidebar:hover,
+  #appShell.app-shell:not(.hidden)>.sidebar:focus-within{overflow-y:auto}
+  #appShell.app-shell:not(.hidden)>.sidebar .sidebar-bottom{flex-shrink:0}
+  #appShell.app-shell:not(.hidden)>.sidebar .feature-nav{padding-bottom:12px}
+}
+.academy-video-section{margin:22px 0 24px}
+.academy-video-section .section-heading{margin-bottom:14px}
+.academy-video-section .section-heading h2{margin:5px 0}
+.academy-video-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.academy-video-card{overflow:hidden;padding:0}
+.academy-video-card video{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#101b2b}
+.academy-video-copy{padding:15px}
+.academy-video-copy h3{margin:9px 0 5px;font-size:15px}
+.academy-video-copy p{margin:0;color:var(--muted);font-size:12px;line-height:1.55}
+.integration-output{max-height:300px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#101b2b;color:#e6edf6;border-radius:10px;padding:13px;font-size:11px;line-height:1.5}
+.tinyfish-integration-card .form-message{margin:10px 0;padding:10px;border-radius:9px;background:#f0f7f4;color:#356653}
+@media(max-width:1000px){.academy-video-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.academy-video-grid{grid-template-columns:1fr}}
+
+
+/* Release 0.9.18: tiered monthly/annual plan presentation and visible video fallbacks. */
+.plan-section-heading{display:flex;align-items:flex-end;justify-content:space-between;margin:28px 0 14px}
+.plan-section-heading h2{margin:5px 0 6px;font-size:23px}
+.plan-section-heading p{margin:0;color:var(--muted);line-height:1.55}
+.annual-plan-heading{margin-top:42px;padding-top:26px;border-top:1px solid var(--line)}
+.free-plan-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:18px;align-items:start;padding:22px;margin-top:18px}
+.free-plan-card>.notice{grid-column:1/-1;margin:0}
+.free-plan-card h2{margin:5px 0 8px}.free-plan-card p{color:var(--muted);line-height:1.55}
+.free-plan-benefits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.free-plan-benefits span{padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#f8fafc;font-size:12px;color:#42536b}
+.plan-card-v2{min-width:0}.plan-card-v2 h3{font-size:21px}.plan-feature-list{padding-left:0;list-style:none;display:grid;gap:9px}.plan-feature-list li{display:flex;align-items:flex-start;gap:8px;line-height:1.45;font-size:12px}.plan-feature-list li span{color:var(--green);font-weight:900;flex:0 0 auto}
+.plan-price-caption{font-size:11px;color:var(--muted);margin-top:5px;min-height:28px}
+.academy-video-open{display:inline-block;margin:0 15px 14px;color:var(--green);font-size:12px;font-weight:750;text-decoration:none}.academy-video-open:hover{text-decoration:underline}
+.academy-video-card video{min-height:180px}
+@media(max-width:900px){.free-plan-card{grid-template-columns:1fr}.free-plan-card>.notice{grid-column:auto}.free-plan-benefits{grid-template-columns:1fr 1fr}.academy-video-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.free-plan-benefits,.academy-video-grid{grid-template-columns:1fr}.plan-section-heading{align-items:flex-start}}
+
+.plan-tier-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:1180px){.plan-tier-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.plan-tier-grid{grid-template-columns:1fr}}

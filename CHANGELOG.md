@@ -69,3 +69,19 @@ The live application still requires end-to-end implementation and verification o
 - Added ElevenLabs status and test controls under Settings → AI gateway.
 - Kept ElevenLabs separate from the chat-completion provider fallback sequence.
 - API credentials remain server-side in Render environment variables.
+
+
+## 0.9.17
+- Reorganised the sidebar into workflow-based groups: Dashboard & Learning; Customer & Sales; Products & Operations; AI, Automation & Insights; Team, Connections & Admin.
+- Kept the desktop sidebar fixed. Its internal scrollbar appears only while the pointer or keyboard focus is inside the sidebar.
+- Restored six existing preview/quick-demo videos in WSM Pro Academy using browser-native video controls. These are short demo clips, not full narrated courses.
+- Added authenticated server-side TinyFish Search and Fetch proxy routes, an Integrations panel, status reporting, input validation and server-only `TINYFISH_API_KEY` configuration.
+- Corrected stale smoke-test paths and updated the release verification suite.
+
+## 0.9.18 — Tiered Monthly PRO / Annual PRO
+- Added Basic, Growth, Business and Enterprise monthly and annual subscriptions with recommended NGN pricing.
+- Annual tiers are priced at ten monthly payments for twelve months of access.
+- Added server-side Paystack product validation and an additive Supabase migration for the new plan codes; legacy plan codes remain supported.
+- Added backend feature gates for paid AI drafting, WhatsApp sending, TinyFish Search/Fetch and ElevenLabs speech, plus per-workspace free/basic/growth/business/enterprise record limits.
+- Improved the Academy video section with six inline video players and direct-open fallbacks.
+- Preserved grouped navigation and fixed desktop sidebar behaviour: the sidebar does not scroll until pointer hover or keyboard focus.

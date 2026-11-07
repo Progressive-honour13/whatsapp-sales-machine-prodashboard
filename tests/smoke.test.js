@@ -3,7 +3,7 @@ test('frontend, backend and schema exist',()=>{for(const p of ['server.js','publ
 test('browser config has no service role key',()=>{const s=fs.readFileSync(new URL('../public/config.js',import.meta.url),'utf8');assert.match(s,/supabaseAnonKey/);assert.doesNotMatch(s,/service_role/i)});
 test('backend has auth and validation',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/auth/);assert.match(s,/safeParse/);assert.match(s,/Authorization/)});
 
-test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.9\.16'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
+test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.9\.18'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
 test('frontend retries once after a 401 using refreshed session',()=>{const s=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');assert.match(s,/sb\.auth\.refreshSession\(\)/);assert.match(s,/cache:'no-store'/);});
 
 
@@ -152,19 +152,19 @@ test('release 0.9.2 has consistent version and compact settings layout',()=>{
  const version=fs.readFileSync(new URL('../VERSION.txt',import.meta.url),'utf8');
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
  const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
- assert.equal(pkg.version,'0.9.16'); assert.match(version,/0\.9\.16/); assert.match(server,/version:'0\.9\.16'/);
+ assert.equal(pkg.version,'0.9.18'); assert.match(version,/0\.9\.18/); assert.match(server,/version:'0\.9\.18'/);
  assert.match(css,/\.settings-layout/); assert.match(css,/\.settings-sidebar/);
 });
 
 
 test('release 0.9.2 shows live billing options and workspace add-on pricing',()=>{
  const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
- assert.match(js,/price:8000/); assert.match(js,/price:25000/); assert.match(js,/price:350000/);
+ assert.match(js,/price:7500/); assert.match(js,/price:15000/); assert.match(js,/price:30000/); assert.match(js,/price:60000/);
  assert.match(js,/2 free owned workspaces/); assert.match(js,/workspace_monthly/);
  assert.match(js,/workspace_annual/);
  assert.match(js,/Payment references, amount, currency, customer email and product are checked/);
  assert.match(js,/Renew manually/);
- assert.match(js,/AI provider usage billed separately/);
+ assert.match(js,/Third-party AI providers may charge separately/);
 });
 
 
@@ -335,9 +335,9 @@ test('WSM Pro Academy is routed, contains the agreed lesson sequence and uses de
  assert.match(source,/function academy\(\)/);
  assert.match(served,/function academy\(\)/);
  for(const name of ['Getting started: login, workspace and dashboard','Contacts & leads','Sales pipeline','Tasks & follow-ups','Message templates','Products & services','Education workspace','Reports & analytics','Team & roles','Plans & upgrades','Integrations and AI tools','Settings, privacy and support']) assert.ok(source.includes(name),`Missing Academy lesson: ${name}`);
- assert.doesNotMatch(source,/<video|playsinline|academy\/videos/);
+ assert.match(source,/<video controls/); assert.match(source,/academy\/videos/);
  assert.match(source,/Desktop web-app training layout/);
- assert.match(source,/The earlier preview videos have been removed/);
+ assert.match(source,/Short video demonstrations/);
  assert.match(source,/does not yet active|not yet active/);
 });
 
@@ -347,10 +347,10 @@ test('release 0.9.7 Academy remains in the sidebar and no longer ships mobile-fo
  const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
  const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
  const overview=html.indexOf('data-view="overview"'); const academy=html.indexOf('data-view="academy"'); const contacts=html.indexOf('data-view="contacts"');
- assert.ok(overview>=0 && academy>overview && contacts>academy,'Academy should appear immediately after Overview');
+ assert.ok(overview>=0 && academy>overview && contacts>academy,'Academy and customer navigation routes should be present in the grouped sidebar');
  assert.match(css,/Academy navigation visibility and long-menu scrolling/);
  assert.match(app,/function academy\(\)/);
- assert.doesNotMatch(app,/<video|playsinline|academy\/videos/);
+ assert.match(app,/<video controls/); assert.match(app,/academy\/videos/);
  assert.match(css,/academy-laptop-screen/);
  assert.match(app,/Desktop web-app training layout/);
 });
@@ -385,11 +385,82 @@ test('release 0.9.15 keeps the desktop sidebar anchored while the main workspace
  assert.match(css,/@media\(max-width:720px\)[\s\S]*?sidebar\{position:fixed/);
 });
 
-test('release 0.9.16 provides grouped A/B/C navigation and working route destinations',()=>{
+test('release 0.9.17 provides grouped functional navigation and working route destinations',()=>{
  const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
  const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
  const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
- for(const group of ['A','B','C']){assert.match(html,new RegExp(`data-nav-group="${group}"`));assert.match(html,new RegExp(`data-group-toggle="${group}"`));assert.match(html,new RegExp(`data-group-items="${group}"`));}
+ for(const group of ['A','B','C','D','E','F']){assert.match(html,new RegExp(`data-nav-group="${group}"`));assert.match(html,new RegExp(`data-group-toggle="${group}"`));assert.match(html,new RegExp(`data-group-items="${group}"`));}
  for(const route of ['search-center','support','security','ai-assistant','notifications','onboarding','ai-support','workspaces','automation','inventory','orders','ecommerce','documents','admin','ai-intelligence','backup-monitoring']) assert.match(html,new RegExp(`data-view="${route}"`));
  assert.match(app,/if\(groupToggle\)/);assert.match(app,/panel\?\.classList\.toggle\('collapsed',expanded\)/);assert.match(app,/map\[currentView\]\?await map\[currentView\]\(\):featurePage\(currentView\)/);assert.match(app,/const featurePageInfo=/);assert.match(css,/\.nav-group-items\.collapsed/);
+});
+
+
+test('0.9.17 integrates TinyFish Search and Fetch through authenticated server-side routes',()=>{
+ const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
+ const frontend=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ const env=fs.readFileSync(new URL('../env.example',import.meta.url),'utf8');
+ assert.match(server,/api\/integrations\/tinyfish\/search/);
+ assert.match(server,/api\/integrations\/tinyfish\/fetch/);
+ assert.match(server,/api\.search\.tinyfish\.ai/);
+ assert.match(server,/api\.fetch\.tinyfish\.ai/);
+ assert.match(server,/process\.env\.TINYFISH_API_KEY/);
+ assert.match(frontend,/data-action="tinyfish-search"/);
+ assert.match(frontend,/data-action="tinyfish-fetch"/);
+ assert.match(env,/TINYFISH_API_KEY=/);
+ assert.doesNotMatch(fs.readFileSync(new URL('../public/config.js',import.meta.url),'utf8'),/TINYFISH_API_KEY/);
+});
+
+test('0.9.17 Academy exposes six existing playable desktop video clips',()=>{
+ const frontend=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ const publicRoot=new URL('../public/',import.meta.url);
+ for(const video of ['academy/videos/workspace-navigation-preview.mp4','academy/videos/contact-edit-preview.mp4','academy/videos/sales-pipeline-preview.mp4','videos/contacts-edit-quick-demo.mp4','videos/sales-pipeline-create-demo.mp4','videos/sales-pipeline-stage-demo.mp4']){
+  assert.match(frontend,new RegExp(video.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));
+  assert.ok(fs.existsSync(new URL(video,publicRoot)),`Missing video asset ${video}`);
+ }
+});
+
+test('0.9.17 navigation groups modules by workflow and keeps the desktop sidebar hover-scrollable',()=>{
+ const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+ const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
+ for(const group of ['DASHBOARD & LEARNING','CUSTOMER & SALES','PRODUCTS & OPERATIONS','AI, AUTOMATION & INSIGHTS','TEAM & WORKSPACES','CONNECTIONS & ADMINISTRATION']) assert.ok(html.includes(group),group);
+ assert.match(css,/overflow-y:hidden/);
+ assert.match(css,/\.sidebar:hover/);
+ assert.match(css,/academy-video-grid/);
+});
+
+
+test('0.9.18 presents separate Monthly PRO and Annual PRO tiered plans with transparent benefits and recommended NGN pricing',()=>{
+ const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
+ for(const phrase of ['MONTHLY PRO','ANNUAL PRO','Basic','Growth','Business','Enterprise','Save 2 months','₦0','Up to 100 contacts','Academy video library'])assert.ok(app.includes(phrase),phrase);
+ for(const code of ['basic_monthly','growth_monthly','business_monthly','enterprise_monthly','basic_annual','growth_annual','business_annual','enterprise_annual'])assert.ok(server.includes(code),code);
+ assert.match(server,/amount:750000/);assert.match(server,/amount:1500000/);assert.match(server,/amount:3000000/);assert.match(server,/amount:6000000/);
+});
+
+test('0.9.18 enforces paid integrations and plan record limits on the backend',()=>{
+ const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
+ for(const route of ["'/api/integrations/tinyfish/search',auth,requirePlan(3)","'/api/integrations/tinyfish/fetch',auth,requirePlan(3)","'/api/integrations/ai/draft',auth,requirePlan(2)","'/api/integrations/whatsapp/send',auth,requirePlan(2)","'/api/integrations/elevenlabs/speech',auth,requirePlan(3)"])assert.ok(server.includes(route),route);
+ assert.match(server,/PLAN_UPGRADE_REQUIRED/);assert.match(server,/PLAN_RECORD_LIMIT_REACHED/);assert.match(server,/recordLimits/);
+});
+
+test('0.9.18 ships the additive tiered billing migration and preserves legacy product codes',()=>{
+ const sql=fs.readFileSync(new URL('../supabase/migrations/20261107_tiered_plan_catalog.sql',import.meta.url),'utf8');
+ for(const code of ['basic_monthly','growth_monthly','business_monthly','enterprise_monthly','basic_annual','growth_annual','business_annual','enterprise_annual','pro_monthly','pro_annual','pro_lifetime'])assert.ok(sql.includes(code),code);
+ assert.match(sql,/LIKE '%_monthly'/);assert.match(sql,/activate_wsm_paystack_payment/);
+});
+
+test('0.9.18 Academy videos have inline playback and direct-open fallbacks',()=>{
+ const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ assert.equal((app.match(/<video controls/g)||[]).length,6);
+ assert.equal((app.match(/class="academy-video-open"/g)||[]).length,6);
+ assert.match(app,/six playable walkthrough videos/);
+});
+
+test('0.9.18 keeps desktop sidebar stationary until pointer hover or keyboard focus',()=>{
+ const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
+ assert.match(css,/overflow-y:hidden/);assert.match(css,/\.sidebar:hover/);assert.match(css,/\.sidebar:focus-within/);
+});
+
+test('server implementation is not exposed from the public static directory',()=>{
+ assert.equal(fs.existsSync(new URL('../public/server.js',import.meta.url)),false);
 });

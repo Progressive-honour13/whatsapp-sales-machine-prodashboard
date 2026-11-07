@@ -1,31 +1,49 @@
-# WSM Pro — Dashboard Create Workspace Update (v0.8.3)
+# WhatsApp Sales Machine Pro — v0.9.18
 
-This is an **update bundle/patch**, not a complete standalone project. It contains the `server.js` and browser `public/app.js` source supplied for review, the matching `package.json`, and a corrected Supabase SQL migration that enables explicit workspace creation for a signed-in user who has no membership.
+A Node.js/Express and Supabase-backed business sales workspace. This ZIP is the complete source project for deployment to the existing Render service and Supabase project.
 
-## What this update does
+## Release 0.9.18 highlights
 
-- Uses the existing dashboard flow: after sign-in, the app calls `/api/me`; if the account has no membership, it shows the Create Workspace screen.
-- The form posts to `POST /api/workspaces`.
-- The backend calls `public.create_workspace_for_current_user(...)` through the authenticated Supabase client.
-- The SQL function creates a workspace and assigns the authenticated caller the `owner` role in the same transaction.
-- It refuses to create a workspace for an account that already belongs to one. It does not transfer or alter the existing `WhatsApp Sales Machine Pro` workspace.
+- Grouped sidebar navigation organised by workflow.
+- Desktop sidebar stays fixed and does not scroll until the pointer hovers over it or keyboard focus enters it.
+- WSM Pro Academy includes six MP4 demonstrations with inline playback and direct-open fallbacks.
+- Separate Monthly PRO and Annual PRO subscription sections: Basic, Growth, Business and Enterprise.
+- Annual pricing is ten monthly payments for twelve months of prepaid access.
+- Server-side Paystack amount/product verification and active subscription checks.
+- Backend feature gates for Growth-level AI drafting and WhatsApp sending, and Business-level TinyFish Search/Fetch and ElevenLabs speech.
+- Per-workspace record caps checked on record creation.
+- Legacy billing product codes remain accepted for existing customers.
 
-## Apply safely
+## Recommended NGN pricing
 
-1. Back up your current repository and Supabase project first.
-2. In your existing GitHub repository, compare `server.js`, `public/app.js`, and `package.json` with these files before replacing anything. Keep the existing `public/index.html`, CSS, and public configuration file; they are not included in this patch because they were not supplied here.
-3. In Supabase SQL Editor, inspect the migration, then run `database/20261029_create_workspace_function.sql` against the **existing** project. This creates/replaces a function only; it does not create a workspace at migration time.
-4. Confirm Render has the required `SUPABASE_URL` and `SUPABASE_ANON_KEY` environment variables. Never place a service-role key in browser code or expose it to users.
-5. Deploy the matching code to Render.
-6. Test with a separate test account that has no membership. Sign in, create a workspace, then confirm `/api/me` returns that workspace with role `owner`.
-7. Test again with `bracademy2004@gmail.com`. The existing owner should continue seeing the existing workspace. Do not use the create flow to duplicate that workspace.
+| Tier | Monthly PRO | Annual PRO |
+|---|---:|---:|
+| Basic | ₦7,500 | ₦75,000 |
+| Growth | ₦15,000 | ₦150,000 |
+| Business | ₦30,000 | ₦300,000 |
+| Enterprise | ₦60,000 | ₦600,000 |
 
-## Important limits
+Annual plans provide 12 months of access for the price of 10 monthly payments. Renewals are manual.
 
-- The supplied dashboard code and SQL schema are from WSM Pro v0.8.3. This patch does not include `public/index.html`, CSS, or the public Supabase config file, so it is not a full project ZIP.
-- The current schema design is one workspace per user. If another account should access the existing workspace instead of creating its own, implement a secure owner-controlled invitation/membership flow; do not use this create-workspace function for that case.
-- Test in a development environment before production. Review RLS policies and function ownership before launch.
+## Free plan allowances
 
-## Current billing release
+- 100 contacts, 100 tasks, 25 products, 20 message templates and 25 opportunities per workspace.
+- Dashboard, workspace setup, core CRM, basic sales pipeline and reports, contact CSV export and Academy videos.
+- Two owned workspaces remain free.
+- Paid integrations and premium API actions are denied by the backend unless an active qualifying subscription is confirmed.
 
-WSM Pro 0.9.2 includes server-side Paystack billing for Pro Monthly (₦7,500 / one prepaid month), Pro Annual (₦75,000 / 12 prepaid months), Pro Lifetime (₦250,000 one-time), and unlimited additional owned workspaces (₦2,500 / one prepaid month or ₦25,000 / 12 prepaid months). Two owned workspaces are free. Apply `supabase/migrations/20261031_paystack_billing_entitlements.sql` and configure the server-only environment variables described in `SETUP.md` before testing checkout. Monthly and annual terms renew manually; automatic recurring card charging and detailed feature-by-feature Pro gating are not enabled in this release.
+## Local setup
+
+1. Use Node.js 20 or later.
+2. Run `npm install`.
+3. Copy `.env.example` to `.env` and fill in development values. Never commit `.env`.
+4. Run `npm run check` and `npm test`.
+5. Run `npm start`.
+
+## Deployment
+
+See `START_HERE.md` and `SETUP.md`. Apply existing migrations in order, then apply `supabase/migrations/20261107_tiered_plan_catalog.sql` before selling the new tiered products. Keep Paystack secret keys, Supabase service-role key and TinyFish API key in Render Environment Variables only.
+
+## Verification boundary
+
+The included syntax checks and automated tests passed during packaging. They validate source-level contracts, route guards, pricing catalogue, migrations, navigation and media assets. They do not prove live Render deployment, Supabase migration execution, Paystack payment activation, or third-party API credentials. Those require deployment smoke tests using the actual connected accounts.
