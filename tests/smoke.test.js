@@ -3,7 +3,7 @@ test('frontend, backend and schema exist',()=>{for(const p of ['server.js','publ
 test('browser config has no service role key',()=>{const s=fs.readFileSync(new URL('../public/config.js',import.meta.url),'utf8');assert.match(s,/supabaseAnonKey/);assert.doesNotMatch(s,/service_role/i)});
 test('backend has auth and validation',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/auth/);assert.match(s,/safeParse/);assert.match(s,/Authorization/)});
 
-test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.9\.18'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
+test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.9\.24'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
 test('frontend retries once after a 401 using refreshed session',()=>{const s=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');assert.match(s,/sb\.auth\.refreshSession\(\)/);assert.match(s,/cache:'no-store'/);});
 
 
@@ -132,7 +132,7 @@ test('release 0.6.7 wires AI drafting server-side and UI integration actions',()
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
  const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
  assert.match(server,/\/api\/integrations\/ai\/draft/);
- assert.match(server,/OPENAI_API_KEY/);
+ assert.match(server,/DEEPSEEK_API_KEY/);
  assert.match(app,/data-action="billing-purchase"/);
  assert.match(app,/data-action="whatsapp-send"/);
  assert.match(app,/data-action="ai-draft"/);
@@ -152,7 +152,7 @@ test('release 0.9.2 has consistent version and compact settings layout',()=>{
  const version=fs.readFileSync(new URL('../VERSION.txt',import.meta.url),'utf8');
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
  const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
- assert.equal(pkg.version,'0.9.18'); assert.match(version,/0\.9\.18/); assert.match(server,/version:'0\.9\.18'/);
+ assert.equal(pkg.version,'0.9.24'); assert.match(version,/0\.9\.24/); assert.match(server,/version:'0\.9\.24'/);
  assert.match(css,/\.settings-layout/); assert.match(css,/\.settings-sidebar/);
 });
 
@@ -171,9 +171,9 @@ test('release 0.9.2 shows live billing options and workspace add-on pricing',()=
 test('release 0.9.2 includes provider-independent AI gateway with OpenRouter and Gemini fallback',()=>{
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
  const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
- for(const token of ['OPENROUTER_API_KEY','GEMINI_API_KEY','AI_PRIMARY_PROVIDER','generateWithGateway','/api/integrations/ai/test','/api/integrations/ai/status'])assert.ok(server.includes(token),token);
- assert.match(server,/openrouter\.ai\/api/); assert.match(server,/generativelanguage\.googleapis\.com/);
- assert.match(js,/Test AI connection/); assert.match(server,/keysStoredOnServer:true/);
+ for(const token of ['DEEPSEEK_API_KEY','DEEPSEEK_MODEL','generateWithGateway','/api/integrations/ai/test','/api/integrations/ai/status'])assert.ok(server.includes(token),token);
+ assert.match(server,/api\.deepseek\.com\/chat\/completions/); assert.match(server,/const AI_PROVIDERS=\{deepseek:requestDeepSeek\}/);
+ assert.match(js,/Test DeepSeek connection/); assert.match(server,/keysStoredOnServer:true/);
 });
 
 
@@ -298,24 +298,16 @@ test('release 0.8.8 leaves profile-picture upload disabled and retains workspace
 });
 
 
-test('release 0.9.4 supports seven AI providers with configurable fallback and no DeepSeek',()=>{
+test('release 0.9.24 replaces multiple text providers with one DeepSeek engine',()=>{
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
- for(const token of ['OPENROUTER_API_KEY','GEMINI_API_KEY','OPENAI_API_KEY','XAI_API_KEY','ANTHROPIC_API_KEY','MISTRAL_API_KEY','GROQ_API_KEY','AI_PROVIDER_ORDER','requestXAI','requestClaude','requestMistral','requestGroq'])assert.ok(server.includes(token),token);
- for(const token of ['xAI Grok','Anthropic Claude','XAI_API_KEY','ANTHROPIC_API_KEY','Mistral','Groq','MISTRAL_API_KEY','GROQ_API_KEY'])assert.ok(js.includes(token),token);
- assert.match(server,/api\.x\.ai\/v1\/chat\/completions/);assert.match(server,/api\.anthropic\.com\/v1\/messages/);assert.match(server,/api\.mistral\.ai\/v1\/chat\/completions/);assert.match(server,/api\.groq\.com\/openai\/v1\/chat\/completions/);assert.doesNotMatch(server,/DEEPSEEK_API_KEY/);
+ assert.match(server,/DEEPSEEK_API_KEY/);assert.match(server,/const AI_PROVIDERS=\{deepseek:requestDeepSeek\}/);assert.match(server,/https:\/\/api\.deepseek\.com\/chat\/completions/);
+ assert.doesNotMatch(server,/OPENROUTER_API_KEY|GEMINI_API_KEY|OPENAI_API_KEY|XAI_API_KEY|ANTHROPIC_API_KEY/);assert.match(js,/DeepSeek AI configuration/);
 });
 
 
-test('release 0.9.5 independently tests all seven AI providers and keeps fallback alive when one fails',()=>{
+test('release 0.9.24 tests DeepSeek directly and reports provider status',()=>{
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
- const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
- for(const name of ['openrouter','gemini','openai','xai','claude','mistral','groq'])assert.match(server,new RegExp(name));
- assert.match(server,/async function testAIProviders/);
- assert.match(server,/Promise\.all\(names\.map/);
- assert.match(server,/AI_PROVIDERS\[name\]\(prompt,context\)/);
- assert.match(server,/AI_PROVIDER_ORDER/);
- assert.match(server,/ALL_PROVIDERS_FAILED/);
- assert.match(app,/AI SERVICE:/);
+ assert.match(server,/async function testAIProviders/);assert.match(server,/requestDeepSeek\('Reply with exactly/);assert.match(server,/primary:'deepseek'/);
 });
 
 test('release 0.9.5 includes retry-safe entitlement recovery and updated prices',()=>{
@@ -464,3 +456,17 @@ test('0.9.18 keeps desktop sidebar stationary until pointer hover or keyboard fo
 test('server implementation is not exposed from the public static directory',()=>{
  assert.equal(fs.existsSync(new URL('../public/server.js',import.meta.url)),false);
 });
+
+test('0.9.20 offers Lifetime PRO at NGN 1m for two months then NGN 1.5m', async () => {
+ const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
+ const frontend=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ const migration=fs.readFileSync(new URL('../supabase/migrations/20261107190000_lifetime_pro_launch_pricing.sql',import.meta.url),'utf8');
+ const pricing=await import('../billing-pricing.js');
+ assert.equal(pricing.lifetimeAmountAt(Date.parse('2026-12-31T23:59:59+01:00')),100000000);
+ assert.equal(pricing.lifetimeAmountAt(pricing.LIFETIME_INTRO_END_AT),150000000);
+ assert.match(server,/lifetime_pro/); assert.match(server,/billingProductAt\(billingProducts/);
+ assert.match(frontend,/id="lifetimeCountdown"/); assert.match(frontend,/data-product-code="lifetime_pro"/);
+ assert.match(migration,/lifetime_pro/); assert.match(migration,/next_expiry:=NULL/);
+});
+
+test('0.9.21 enterprise branding uses WSM PRO, full product name and theme-aware contrast',()=>{ const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8'); const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8'); const logo=fs.readFileSync(new URL('../public/assets/wsm-logo.svg',import.meta.url),'utf8'); assert.match(html,/WSM <span>PRO<\/span>/); assert.match(html,/WhatsApp Sales Machine/); assert.match(logo,/WSM PRO enterprise mark/); assert.match(css,/:root\[data-theme=\"dark\"\] \.topbar-brand strong/); assert.match(css,/color:var\(--ink\)!important/); });

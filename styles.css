@@ -346,3 +346,63 @@ table tbody tr:hover{background:#f7fbfa}
 .plan-tier-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:1180px){.plan-tier-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.plan-tier-grid{grid-template-columns:1fr}}
+
+/* v0.9.20 — Lifetime PRO launch offer */
+.lifetime-pro-section{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,1fr);gap:30px;padding:clamp(22px,4vw,36px);margin:22px 0;background:linear-gradient(135deg,#102a43 0%,#174f69 58%,#176d62 100%);color:#fff;border:1px solid #245d6b;border-radius:20px;box-shadow:0 14px 38px #102a4320}
+.lifetime-pro-section .eyebrow,.lifetime-pro-section .subtle{color:#c7d9e5}
+.lifetime-pro-section h2{font-size:clamp(26px,3vw,36px);margin:9px 0}
+.lifetime-pro-section p{color:#e0edf3;line-height:1.65}
+.lifetime-pro-price{display:flex;align-items:baseline;flex-wrap:wrap;gap:10px;margin:18px 0 8px}
+.lifetime-current-price{font-size:clamp(32px,4vw,46px);font-weight:850;letter-spacing:-1.5px}
+.lifetime-old-price{font-size:18px;color:#c5d1d8;text-decoration:line-through}
+.lifetime-pro-price small{font-size:12px;color:#d1e1e8}
+.lifetime-save-tag{font-size:10px;font-weight:800;letter-spacing:.8px;background:#f5c76b;color:#34230b;padding:6px 9px;border-radius:999px}
+.lifetime-countdown{font-weight:750;color:#ffe4a6!important;font-variant-numeric:tabular-nums}
+.lifetime-buy-button{min-width:220px;margin-top:8px;background:#f5c76b!important;color:#182a3c!important;border:0!important;font-weight:800}
+.lifetime-pro-benefits{padding:18px 20px;border:1px solid #ffffff30;border-radius:14px;background:#ffffff0c}
+.lifetime-pro-benefits h3{margin:0 0 12px;color:#fff}
+.lifetime-pro-benefits .plan-feature-list li{color:#f1f6f8}
+.lifetime-pro-benefits .plan-feature-list li span{color:#8be0bb}
+@media(max-width:800px){.lifetime-pro-section{grid-template-columns:1fr;gap:18px}.lifetime-pro-benefits{padding:16px}}
+
+
+/* Release 0.9.22 — verified subscription badge and animated dashboard identity. */
+.account-plan-badge{display:inline-flex;align-items:center;justify-content:center;max-width:190px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface,#f3f6fa);color:var(--ink);font-size:9px;font-weight:900;letter-spacing:.65px;white-space:nowrap;box-shadow:0 4px 14px #1427440b}
+.account-plan-badge.is-paid{background:color-mix(in srgb,var(--green) 13%,var(--surface,#fff));border-color:color-mix(in srgb,var(--green) 38%,var(--line));color:var(--green)}
+:root[data-theme="dark"] .account-plan-badge{background:#22334b;color:#e9f1fb;border-color:#3a506b}
+:root[data-theme="dark"] .account-plan-badge.is-paid{background:#123d36;color:#8ce0c1;border-color:#287d68}
+.dash-welcome{position:relative;isolation:isolate;overflow:visible}
+.dash-floating-orbit{position:relative;display:block;flex:0 0 230px;width:230px;height:132px;margin:0 4px 0 auto;z-index:1}
+.orbit-core{position:absolute;left:50%;top:50%;width:100px;height:100px;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:30px;background:linear-gradient(145deg,#12344a,#126e5b);color:#fff;box-shadow:0 16px 38px #0c59452b;border:1px solid #ffffff25;animation:orbit-core-float 4.8s ease-in-out infinite}
+.orbit-core span{font-size:19px;font-weight:950;letter-spacing:1px}.orbit-core strong{font-size:13px;letter-spacing:3px;color:#9ce7c8}.orbit-core small{font-size:7px;letter-spacing:1.1px;margin-top:5px;color:#d3f3e7}
+.orbit-chip{position:absolute;display:flex;align-items:center;gap:6px;padding:8px 11px;border:1px solid var(--line);border-radius:999px;background:var(--surface,#fff);color:var(--ink);font-size:8px;font-weight:900;letter-spacing:.6px;box-shadow:0 8px 24px #14274416;white-space:nowrap;animation:orbit-chip-float 5.2s ease-in-out infinite}
+.orbit-chip i{font-style:normal;color:var(--green);font-size:13px}.orbit-chip-leads{left:0;top:10px;animation-delay:-1.1s}.orbit-chip-sales{right:0;top:18px;animation-delay:-2.4s}.orbit-chip-tasks{left:50%;bottom:0;transform:translateX(-50%);animation-delay:-3.3s}
+:root[data-theme="dark"] .orbit-chip{background:#1d2d43;border-color:#354b64;color:#edf4fc;box-shadow:0 8px 24px #0005}
+@keyframes orbit-core-float{0%,100%{transform:translate(-50%,-50%) translateY(0) rotate(-1deg)}50%{transform:translate(-50%,-50%) translateY(-8px) rotate(1deg)}}
+@keyframes orbit-chip-float{0%,100%{translate:0 0}50%{translate:0 -7px}}
+@media(max-width:1100px){.account-plan-badge{font-size:8px;padding:7px 9px}.dash-floating-orbit{flex-basis:205px;width:205px}}
+@media(max-width:960px){.dash-floating-orbit{align-self:center;margin:0 auto;width:230px;flex-basis:230px}}
+@media(max-width:720px){.account-plan-badge{max-width:105px;overflow:hidden;text-overflow:ellipsis;font-size:7px;padding:6px 7px}.dash-floating-orbit{height:118px;transform:scale(.92);transform-origin:center}}
+@media(prefers-reduced-motion:reduce){.orbit-core,.orbit-chip{animation:none!important}}
+
+:root[data-theme="dark"] .topbar-brand strong{color:var(--ink)!important}
+:root[data-theme="dark"] .topbar-brand strong span{color:#62d5b0!important}
+
+/* 0.9.23: make billing periods unmistakably distinct */
+.plan-period-shell{padding:clamp(16px,2.2vw,24px);border:1px solid var(--border);border-radius:22px;margin:22px 0 30px;background:var(--surface)}
+.monthly-period-shell{border-top:4px solid #3186c8;background:linear-gradient(145deg,rgba(49,134,200,.075),var(--surface) 46%)}
+.annual-period-shell{border:1.5px solid rgba(22,150,108,.42);border-top:4px solid #15966d;background:linear-gradient(145deg,rgba(21,150,109,.105),var(--surface) 52%)}
+.plan-period-shell .plan-section-heading{margin:0 0 18px;padding:0;border:0;align-items:center}
+.plan-period-stamp{flex:0 0 auto;display:inline-flex;align-items:center;padding:8px 12px;border-radius:9px;background:rgba(49,134,200,.13);color:#2675b4;font-size:10px;font-weight:900;letter-spacing:.08em}
+.annual-stamp{background:rgba(21,150,109,.14);color:#11845e}
+.plan-period-shell .plan-cards-v2{margin:0}
+.plan-period-shell .plan-price-v2 small{display:block;margin:5px 0 0;font-size:10px;font-weight:850;letter-spacing:.06em}
+.annual-period-shell .plan-card-v2{border-color:rgba(21,150,109,.24)}
+@media(max-width:620px){.plan-period-shell{padding:13px;border-radius:16px}.plan-period-shell .plan-section-heading{align-items:flex-start;flex-direction:column}.plan-period-stamp{margin-top:5px}}
+
+/* WSM PRO feature-wide ambient motion: subtle moving accent on every module surface. */
+.feature-motion-surface .card{background-image:radial-gradient(ellipse at 96% 4%,rgba(20,166,126,.075),transparent 34%),linear-gradient(var(--card),var(--card));background-size:140% 140%;animation:wsmFeatureGlow 12s ease-in-out infinite alternate;transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+.feature-motion-surface .card:hover{transform:translateY(-2px);box-shadow:0 13px 30px rgba(16,44,68,.09)}
+.feature-motion-surface .stats .card:nth-child(2n){animation-delay:-3s}.feature-motion-surface .stats .card:nth-child(3n){animation-delay:-6s}
+@keyframes wsmFeatureGlow{0%{background-position:100% 0%,0 0}100%{background-position:0 100%,0 0}}
+@media(prefers-reduced-motion:reduce){.feature-motion-surface .card{animation:none!important;transition:none!important}.feature-motion-surface .card:hover{transform:none}}

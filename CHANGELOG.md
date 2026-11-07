@@ -85,3 +85,27 @@ The live application still requires end-to-end implementation and verification o
 - Added backend feature gates for paid AI drafting, WhatsApp sending, TinyFish Search/Fetch and ElevenLabs speech, plus per-workspace free/basic/growth/business/enterprise record limits.
 - Improved the Academy video section with six inline video players and direct-open fallbacks.
 - Preserved grouped navigation and fixed desktop sidebar behaviour: the sidebar does not scroll until pointer hover or keyboard focus.
+
+## 0.9.20 — International regional preferences
+- Added browser-locale detection, country currency defaults, locale-aware money/date formatting, and user-overridable language/region/currency preferences.
+- Added core navigation translations for English, French, Spanish, German, Portuguese and Arabic, with RTL layout direction for Arabic.
+- Preserved stored transaction currencies; no automatic FX conversion is performed.
+
+## 0.9.22 — Verified plan badge and animated dashboard identity
+- Added a persistent top-bar label for the signed-in user's currently active payment-verified plan.
+- Added a floating animated WSM PRO dashboard centerpiece with Leads, Sales and Follow-ups chips.
+- Included dark-theme contrast and reduced-motion support; no database migration required.
+
+## 0.9.23 — Clear Monthly and Annual Billing Choices
+- Visually separates Monthly PRO and Annual PRO into distinct billing panels with different accent treatments and explicit billing-period labels.
+- Monthly cards state one-month access, monthly billing and manual renewal; annual cards state one payment for 12 months and the two-month saving.
+- Keeps existing product codes, prices, payment verification, entitlements and customer records unchanged.
+- No Supabase migration required.
+
+
+## 0.9.24 — DeepSeek single AI engine and feature-wide motion
+- Replaced the multi-provider text/chat gateway with one DeepSeek API integration.
+- AI drafting endpoint and connection diagnostics now use DeepSeek.
+- TinyFish remains a separate web research/fetch integration; ElevenLabs remains a separate speech integration.
+- AI settings now show one DeepSeek setup path and a secure Render environment-variable instruction.
+- Added subtle ambient motion and hover lift to feature cards throughout the application, with reduced-motion support.

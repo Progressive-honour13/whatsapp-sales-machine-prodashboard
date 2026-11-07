@@ -1,28 +1,5 @@
-# Package Manifest — WSM Pro 0.9.18
+# WSM Pro 0.9.20 package manifest
 
-## Package identity
-- Product: WhatsApp Sales Machine Pro
-- Version: 0.9.18
-- Type: Complete Node.js/Express + browser application source
-- Hosting target: Existing Render Web Service
-- Authentication/database: Existing Supabase project
-- Payments: Paystack, with server-side verification
+Includes the complete application source, public frontend, server, Supabase migrations (including the Lifetime PRO forward migration), Academy/demo videos, tests, release notes and deployment documentation.
 
-## Included
-- Backend `server.js`
-- Browser app `public/` and root compatibility copies (`app.js`, `index.html`, `styles.css`)
-- Supabase schemas and additive migrations, including the 0.9.18 tiered plan migration
-- Six Academy video assets and three quick-demo video assets
-- Tests, setup documentation, release notes and environment templates
-
-## Excluded
-- Real `.env` secrets and API keys
-- Production customer records
-- Render, Supabase or Paystack credentials
-
-## Verification
-- ZIP integrity checked
-- JavaScript syntax checks passed
-- Automated test suite passed (61 tests)
-- All six Academy MP4 assets validated as playable H.264 video streams
-- Live Render/Supabase/Paystack/TinyFish account tests remain deployment tasks
+Regional preferences in this release: browser-locale detection, suggested country currency, locale-aware money/date formatting, manual language/region/currency settings, and core navigation labels for English, French, Spanish, German, Portuguese and Arabic. Stored transaction currencies are preserved; no FX conversion is applied. Full translation of every module, user-generated text and external checkout pages is not included in this release.

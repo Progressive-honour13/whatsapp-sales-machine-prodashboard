@@ -1,0 +1,8 @@
+WSM PRO 0.9.21 — Enterprise branding and theme contrast
+
+- Replaced the previous chat-bubble mark with an original enterprise WSM monogram emblem.
+- Standardized the product identity as WSM PRO.
+- Added the full expansion beneath the brand: WhatsApp Sales Machine.
+- Updated favicon and app logo asset consistently.
+- Made brand typography use theme variables and added explicit dark-theme contrast overrides.
+- Kept the existing application routes, billing logic, Supabase migrations, videos, and regional settings unchanged.
