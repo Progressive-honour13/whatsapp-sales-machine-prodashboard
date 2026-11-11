@@ -13,6 +13,6 @@
 - ZIP archive integrity verified after packaging.
 
 ## Important limitations
-- The desktop laptop illustration is a static desktop layout representation, not a live screen recording or completed tutorial.
+- The desktop laptop illustration is a static desktop layout representation, not a completed tutorial.
 - This release does not claim that all 33 product modules are implemented.
 - No live Render deployment, Supabase migration, external provider connection or production browser test was performed as part of packaging.

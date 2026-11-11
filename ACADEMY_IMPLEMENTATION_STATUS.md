@@ -1,18 +1,13 @@
-# WSM Pro Academy — implementation status
+# WSM Pro Academy — implementation status (0.9.27)
 
-| Capability | Status in 0.9.6 |
+| Capability | Status |
 |---|---|
-| Academy sidebar navigation | Implemented in frontend |
-| Academy lesson library | Implemented in frontend |
-| 12 lesson topics | Listed; several lessons are planned |
-| Short contact-edit clip | Included and compressed |
-| Short sales-pipeline creation clip | Included and compressed |
-| Short pipeline-stage clip | Included and compressed |
-| Watch tutorial shortcuts on core screens | Implemented for contacts, pipeline, tasks, templates and products |
-| Full 5–6 minute instructor-led videos | Not yet produced |
-| Server-side plan/entitlement enforcement | Not implemented |
-| Per-user lesson completion/progress | Not implemented |
-| Secure private video delivery | Not implemented; current clips are static assets |
-| Completion-based prompt hiding with replay in Academy | Not implemented |
+| Academy navigation | Implemented |
+| Twelve-lesson curriculum | Implemented as lesson outlines |
+| Instructor visual identity | Implemented as original static artwork |
+| Original narrated lesson videos | Not yet implemented |
+| Lesson playback and progress tracking | Not yet implemented |
+| Server-side plan-based lesson access | Not yet implemented |
+| Per-user lesson completion | Not yet implemented |
 
-Do not describe unimplemented items as operational. The current lesson cards explicitly label planned lessons and the Academy page explains the entitlement/progress limitation.
+The Academy interface contains lesson outlines and an instructor introduction. Original instructor-led lesson media will be added when produced. No legacy demonstration media is included in this package.
