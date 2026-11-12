@@ -3,7 +3,7 @@ test('frontend, backend and schema exist',()=>{for(const p of ['server.js','publ
 test('browser config has no service role key',()=>{const s=fs.readFileSync(new URL('../public/config.js',import.meta.url),'utf8');assert.match(s,/supabaseAnonKey/);assert.doesNotMatch(s,/service_role/i)});
 test('backend has auth and validation',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/auth/);assert.match(s,/safeParse/);assert.match(s,/Authorization/)});
 
-test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.9\.24'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
+test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.9\.29'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
 test('frontend retries once after a 401 using refreshed session',()=>{const s=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');assert.match(s,/sb\.auth\.refreshSession\(\)/);assert.match(s,/cache:'no-store'/);});
 
 
@@ -54,14 +54,14 @@ test('integration renderer exists in both source and served frontend and is rout
   const publicApp = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   for (const source of [rootApp, publicApp]) {
     assert.match(source, /async function integrations\s*\(/);
-    assert.match(source, /const map=\{overview,contacts,pipeline,tasks,messages,products,education,academy,reports,team,plans,integrations,settings\}/);
+    assert.match(source, /const map=\{overview,contacts,pipeline,tasks,messages,products,education,academy,reports,team,plans,integrations,settings(?:,[^}]*)?\}/);
   }
 });
 
 test('release 0.9.2 separates team roles from subscription pricing',()=>{
  const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
  assert.match(js,/Roles are not separate paid products/);
- assert.match(js,/data-feature="Owner permissions"/);
+ assert.match(js,/View permission implementation status/);
  assert.match(js,/workflow is not connected yet/);
  assert.match(js,/retry-render/);
 });
@@ -152,7 +152,7 @@ test('release 0.9.2 has consistent version and compact settings layout',()=>{
  const version=fs.readFileSync(new URL('../VERSION.txt',import.meta.url),'utf8');
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
  const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
- assert.equal(pkg.version,'0.9.24'); assert.match(version,/0\.9\.24/); assert.match(server,/version:'0\.9\.24'/);
+ assert.equal(pkg.version,'0.9.29'); assert.match(version,/0\.9\.29/); assert.match(server,/version:'0\.9\.29'/);
  assert.match(css,/\.settings-layout/); assert.match(css,/\.settings-sidebar/);
 });
 
@@ -266,9 +266,9 @@ test('release 0.8.6 exposes clickable routes and owner permissions action',()=>{
  const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
  const rootApp=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
  const notes=fs.readFileSync(new URL('../docs/CLICKABLE_FEATURE_AUDIT_0.8.6.md',import.meta.url),'utf8');
- assert.match(app,/const map=\{overview,contacts,pipeline,tasks,messages,products,education,academy,reports,team,plans,integrations,settings\}/);
- assert.match(app,/data-action="feature-info" data-feature="Owner permissions"/);
- assert.match(app,/if\(action==='feature-info'\)/);
+ assert.match(app,/const map=\{overview,contacts,pipeline,tasks,messages,products,education,academy,reports,team,plans,integrations,settings(?:,[^}]*)?\}/);
+ assert.match(app,/View permission implementation status/);
+ assert.match(app,/data-view="implementation-register"/);
  assert.equal(rootApp,app);
  assert.match(notes,/Clickable Feature Audit/);
 });
@@ -319,32 +319,27 @@ test('release 0.9.5 includes retry-safe entitlement recovery and updated prices'
 });
 
 
-test('WSM Pro Academy is routed, contains the agreed lesson sequence and uses desktop-only lesson presentation', async () => {
+test('0.9.27 Academy is a clean instructor-led curriculum without legacy media embeds',()=>{
  const source=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
  const served=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
  const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
  assert.match(html,/data-view="academy"/);
- assert.match(source,/function academy\(\)/);
- assert.match(served,/function academy\(\)/);
- for(const name of ['Getting started: login, workspace and dashboard','Contacts & leads','Sales pipeline','Tasks & follow-ups','Message templates','Products & services','Education workspace','Reports & analytics','Team & roles','Plans & upgrades','Integrations and AI tools','Settings, privacy and support']) assert.ok(source.includes(name),`Missing Academy lesson: ${name}`);
- assert.match(source,/<video controls/); assert.match(source,/academy\/videos/);
- assert.match(source,/Desktop web-app training layout/);
- assert.match(source,/Short video demonstrations/);
- assert.match(source,/does not yet active|not yet active/);
+ for(const file of [source,served]){
+  const academy=file.slice(file.indexOf('function academy(){'),file.indexOf('\n\nfunction reports()'));
+  for(const name of ['Getting started with WSM Pro','Contacts & lead management','Sales pipeline & opportunities','Tasks & follow-ups','Message templates','Products & services','Team & collaboration','Reports & business insights','Workspace roles & permissions','Plans & subscription access','Integrations and AI tools','Settings, privacy and support']) assert.ok(academy.includes(name),`Missing Academy lesson: ${name}`);
+  assert.doesNotMatch(academy,/<video\b|<source\b|academy\/videos/i);
+  assert.match(academy,/daniel-morgan-instructor\.png/);
+ }
 });
 
-
-test('release 0.9.7 Academy remains in the sidebar and no longer ships mobile-format video previews',()=>{
+test('0.9.27 Academy sidebar remains available and its instructor presentation is responsive',()=>{
  const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
  const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
  const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
  const overview=html.indexOf('data-view="overview"'); const academy=html.indexOf('data-view="academy"'); const contacts=html.indexOf('data-view="contacts"');
- assert.ok(overview>=0 && academy>overview && contacts>academy,'Academy and customer navigation routes should be present in the grouped sidebar');
- assert.match(css,/Academy navigation visibility and long-menu scrolling/);
- assert.match(app,/function academy\(\)/);
- assert.match(app,/<video controls/); assert.match(app,/academy\/videos/);
- assert.match(css,/academy-laptop-screen/);
- assert.match(app,/Desktop web-app training layout/);
+ assert.ok(overview>=0 && academy>overview && contacts>academy);
+ assert.match(app,/function academy\(\)/); assert.match(css,/\.academy-instructor/); assert.match(css,/@media\(max-width:650px\)/);
+ assert.doesNotMatch(app,/academy\/videos|<video controls/);
 });
 
 test('release 0.9.8 provides expanded reusable navigation and detailed AI provider diagnostics',()=>{const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');assert.match(css,/width:292px/);assert.match(css,/\.nav-item:focus-visible/);assert.match(js,/Details: \$\{error\.message\}/);});
@@ -402,13 +397,12 @@ test('0.9.17 integrates TinyFish Search and Fetch through authenticated server-s
  assert.doesNotMatch(fs.readFileSync(new URL('../public/config.js',import.meta.url),'utf8'),/TINYFISH_API_KEY/);
 });
 
-test('0.9.17 Academy exposes six existing playable desktop video clips',()=>{
+test('0.9.27 Academy contains no legacy media players or demonstration assets',()=>{
  const frontend=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
- const publicRoot=new URL('../public/',import.meta.url);
- for(const video of ['academy/videos/workspace-navigation-preview.mp4','academy/videos/contact-edit-preview.mp4','academy/videos/sales-pipeline-preview.mp4','videos/contacts-edit-quick-demo.mp4','videos/sales-pipeline-create-demo.mp4','videos/sales-pipeline-stage-demo.mp4']){
-  assert.match(frontend,new RegExp(video.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));
-  assert.ok(fs.existsSync(new URL(video,publicRoot)),`Missing video asset ${video}`);
- }
+ const academy=frontend.slice(frontend.indexOf('function academy(){'),frontend.indexOf('\n\nfunction reports()'));
+ assert.doesNotMatch(academy,/<video\b|<source\b|academy\/videos|public\/videos|Open video separately/i);
+ assert.match(academy,/daniel-morgan-instructor\.png/);
+ for(const folder of ['academy/videos','videos']) assert.ok(!fs.existsSync(new URL(`../public/${folder}`,import.meta.url)),`Legacy media folder remains: ${folder}`);
 });
 
 test('0.9.17 navigation groups modules by workflow and keeps the desktop sidebar hover-scrollable',()=>{
@@ -417,7 +411,7 @@ test('0.9.17 navigation groups modules by workflow and keeps the desktop sidebar
  for(const group of ['DASHBOARD & LEARNING','CUSTOMER & SALES','PRODUCTS & OPERATIONS','AI, AUTOMATION & INSIGHTS','TEAM & WORKSPACES','CONNECTIONS & ADMINISTRATION']) assert.ok(html.includes(group),group);
  assert.match(css,/overflow-y:hidden/);
  assert.match(css,/\.sidebar:hover/);
- assert.match(css,/academy-video-grid/);
+ assert.match(css,/academy-instructor/);
 });
 
 
@@ -441,12 +435,7 @@ test('0.9.18 ships the additive tiered billing migration and preserves legacy pr
  assert.match(sql,/LIKE '%_monthly'/);assert.match(sql,/activate_wsm_paystack_payment/);
 });
 
-test('0.9.18 Academy videos have inline playback and direct-open fallbacks',()=>{
- const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
- assert.equal((app.match(/<video controls/g)||[]).length,6);
- assert.equal((app.match(/class="academy-video-open"/g)||[]).length,6);
- assert.match(app,/six playable walkthrough videos/);
-});
+test('0.9.27 Academy no longer exposes legacy video players',()=>{const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');assert.doesNotMatch(app,/<video controls|academy\/videos|Open video separately/);assert.match(app,/daniel-morgan-instructor\.png/);});
 
 test('0.9.18 keeps desktop sidebar stationary until pointer hover or keyboard focus',()=>{
  const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
@@ -470,3 +459,95 @@ test('0.9.20 offers Lifetime PRO at NGN 1m for two months then NGN 1.5m', async 
 });
 
 test('0.9.21 enterprise branding uses WSM PRO, full product name and theme-aware contrast',()=>{ const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8'); const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8'); const logo=fs.readFileSync(new URL('../public/assets/wsm-logo.svg',import.meta.url),'utf8'); assert.match(html,/WSM <span>PRO<\/span>/); assert.match(html,/WhatsApp Sales Machine/); assert.match(logo,/WSM PRO enterprise mark/); assert.match(css,/:root\[data-theme=\"dark\"\] \.topbar-brand strong/); assert.match(css,/color:var\(--ink\)!important/); });
+
+
+test('0.9.26 routes search, lead discovery, opportunity discovery and implementation register to dedicated screens',()=>{
+ const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+ assert.match(app,/function searchCenter\(/);
+ assert.match(app,/function findLeads\(/);
+ assert.match(app,/function findOpportunities\(/);
+ assert.match(app,/function implementationRegister\(/);
+ assert.match(app,/data-view="find-leads"/);
+ assert.match(app,/data-view="find-opportunities"/);
+ assert.match(app,/opportunitySearchTable\(rows\)/);
+ assert.match(html,/data-view="implementation-register"/);
+});
+
+test('0.9.26 status register uses four controlled implementation levels',()=>{
+ const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ for(const status of ['Not Implemented','Partially Implemented','Implemented','Fully Implemented']) assert.ok(app.includes(status));
+ assert.match(app,/end-to-end workflow, permissions, persistence, error handling and tests all pass/);
+});
+
+test('0.9.26 brand logo stays still while selected feature controls move and reduced motion is respected',()=>{
+ const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
+ assert.match(css,/\.orbit-core\{animation:none!important/);
+ assert.match(css,/wsm-drift-a/);
+ assert.match(css,/prefers-reduced-motion:reduce/);
+});
+
+
+test('0.9.26 only renders the current paid plan card when the server returns an active core entitlement',()=>{
+ const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
+ assert.match(app,/\$\{core\?\.status===\'active\'\?`<section class="plan-account-grid current-plan-first"/);
+ assert.match(server,/coreActive=Boolean\(core&&core\.status==='active'/);
+ assert.match(server,/expires_at\)\.getTime\(\)>now/);
+});
+
+test('0.9.26 unfinished feature screens do not redirect users to unrelated substitute modules',()=>{
+ const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ assert.match(app,/This feature is not being presented as operational/);
+ assert.doesNotMatch(app,/feature-route-actions/);
+ assert.doesNotMatch(app,/Open WSM Pro Academy/);
+});
+
+test('0.9.26 team collaboration exposes all requested workspace collaboration types and scoped endpoints',()=>{
+ const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
+ const migration=fs.readFileSync(new URL('../supabase/migrations/20261108170000_team_collaboration_core.sql',import.meta.url),'utf8');
+ for(const kind of ['task_comment','announcement','mention','customer_note','internal_message','file_link','calendar_event','team_channel','channel_message','activity_note'])assert.match(app,new RegExp(kind));
+ for(const route of ['/api/team/members','/api/team/collaboration','/api/team/tasks/:id/assignment'])assert.ok(server.includes(route));
+ assert.match(migration,/enable row level security/i);assert.match(migration,/workspace_members/);assert.match(migration,/assigned_to/);
+});
+
+test('0.9.26 aligns WSM brand, favicon, installable app icons and manifest',()=>{
+ const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+ const manifest=JSON.parse(fs.readFileSync(new URL('../public/manifest.webmanifest',import.meta.url),'utf8'));
+ assert.match(html,/rel="manifest"/);assert.match(html,/apple-touch-icon/);
+ assert.ok(fs.existsSync(new URL('../public/assets/icons/wsm-icon-192.png',import.meta.url)));
+ assert.ok(fs.existsSync(new URL('../public/assets/icons/wsm-icon-512.png',import.meta.url)));
+ assert.equal(manifest.name,'WhatsApp Sales Machine Pro');assert.equal(manifest.icons.length,2);
+});
+
+test('0.9.28 keeps the requested six-group navigation, product naming and dynamic signed-in email',()=>{
+ const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+ const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ const required=['overview','onboarding','academy','contacts','pipeline','tasks','messages','support','notifications','search-center','products','orders','inventory','ecommerce','documents','education','ai-assistant','ai-support','automation','reports','ai-intelligence','team','workspaces','integrations','security','backup-monitoring','admin','settings','plans'];
+ for(const view of required)assert.match(html,new RegExp(`data-view="${view}"`),`missing navigation destination ${view}`);
+ for(const label of ['DASHBOARD & LEARNING','CUSTOMER & SALES','PRODUCTS & OPERATIONS','AI, AUTOMATION & INSIGHTS','TEAM & WORKSPACES','CONNECTIONS & ADMINISTRATION','WHATSAPP SALES MACHINE PRO'])assert.ok(html.includes(label),`missing brand or group label ${label}`);
+ assert.match(app,/session\.user\.email/);
+ assert.match(app,/Meet Daniel Morgan/);
+});
+
+
+test('0.9.29 workspace settings distinguish overview from workspace management and wire switching',()=>{
+  const s=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+  const general=s.match(/if\(settingsSection==='overview'\)panel=([\s\S]*?)else if\(settingsSection==='regional'\)/);
+  assert.ok(general,'General settings overview panel exists');
+  assert.match(general[1],/Active workspace/);
+  assert.match(general[1],/Manage workspaces/);
+  const workspace=s.match(/else if\(settingsSection==='workspace'\)panel=([\s\S]*?)else if\(settingsSection==='ai'\)/);
+  assert.ok(workspace,'Workspace management panel exists');
+  assert.match(workspace[1],/Your workspaces/);
+  assert.match(workspace[1],/Currently open/);
+  assert.match(workspace[1],/Open workspace/);
+  assert.match(workspace[1],/id="workspaceSwitcher"/);
+  assert.match(s,/if\(e\.target\?\.id==='workspaceSwitcher'\)/);
+  assert.match(s,/localStorage\.setItem\('wsm_active_workspace',currentWorkspaceId\)/);
+  assert.match(s,/loadData\(\{showLoading:true,title:'Switching workspace'\}\)/);
+  const backend=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
+  assert.match(backend,/x-workspace-id/);
+  assert.match(backend,/WORKSPACE_ACCESS_DENIED/);
+});
