@@ -3,7 +3,7 @@ test('frontend, backend and schema exist',()=>{for(const p of ['server.js','publ
 test('browser config has no service role key',()=>{const s=fs.readFileSync(new URL('./public/config.js',import.meta.url),'utf8');assert.match(s,/supabaseAnonKey/);assert.doesNotMatch(s,/service_role/i)});
 test('backend has auth and validation',()=>{const s=fs.readFileSync(new URL('./server.js',import.meta.url),'utf8');assert.match(s,/auth/);assert.match(s,/safeParse/);assert.match(s,/Authorization/)});
 
-test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('./server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.9\.29'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
+test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('./server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.9\.36'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
 test('frontend retries once after a 401 using refreshed session',()=>{const s=fs.readFileSync(new URL('./public/app.js',import.meta.url),'utf8');assert.match(s,/sb\.auth\.refreshSession\(\)/);assert.match(s,/cache:'no-store'/);});
 
 
@@ -16,4 +16,13 @@ test('branded boot loading screen and dashboard loader are present', async () =>
   assert.match(css, /@keyframes spin/);
   assert.match(js, /function withLoader\(/);
   assert.match(js, /Loading workspace data/);
+});
+
+test('account settings show live authenticated user and active workspace identifiers with copy actions',()=>{
+ const s=fs.readFileSync(new URL('./public/app.js',import.meta.url),'utf8');
+ assert.match(s,/profile\?\.user\?\.id/);
+ assert.match(s,/currentWorkspaceId/);
+ assert.match(s,/reveal-account-id/); assert.match(s,/requestPasswordConfirmation/); assert.match(s,/performConfirmedSignOut/);
+ assert.match(s,/navigator\.clipboard\.writeText\(value\)/);
+ assert.match(s,/Account & workspace information/);
 });
