@@ -3,7 +3,7 @@ test('frontend, backend and schema exist',()=>{for(const p of ['server.js','publ
 test('browser config has no service role key',()=>{const s=fs.readFileSync(new URL('../public/config.js',import.meta.url),'utf8');assert.match(s,/supabaseAnonKey/);assert.doesNotMatch(s,/service_role/i)});
 test('backend has auth and validation',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/auth/);assert.match(s,/safeParse/);assert.match(s,/Authorization/)});
 
-test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.9\.29'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
+test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.9\.37'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
 test('frontend retries once after a 401 using refreshed session',()=>{const s=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');assert.match(s,/sb\.auth\.refreshSession\(\)/);assert.match(s,/cache:'no-store'/);});
 
 
@@ -152,7 +152,7 @@ test('release 0.9.2 has consistent version and compact settings layout',()=>{
  const version=fs.readFileSync(new URL('../VERSION.txt',import.meta.url),'utf8');
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
  const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
- assert.equal(pkg.version,'0.9.29'); assert.match(version,/0\.9\.29/); assert.match(server,/version:'0\.9\.29'/);
+ assert.equal(pkg.version,'0.9.37'); assert.match(version,/0\.9\.37/); assert.match(server,/version:'0\.9\.37'/);
  assert.match(css,/\.settings-layout/); assert.match(css,/\.settings-sidebar/);
 });
 
@@ -480,10 +480,13 @@ test('0.9.26 status register uses four controlled implementation levels',()=>{
  assert.match(app,/end-to-end workflow, permissions, persistence, error handling and tests all pass/);
 });
 
-test('0.9.26 brand logo stays still while selected feature controls move and reduced motion is respected',()=>{
+test('0.9.30 brand logo and all actionable buttons receive consistent motion with reduced-motion support',()=>{
  const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
- assert.match(css,/\.orbit-core\{animation:none!important/);
- assert.match(css,/wsm-drift-a/);
+ const logo=fs.readFileSync(new URL('../public/assets/wsm-logo.svg',import.meta.url),'utf8');
+ assert.match(logo,/WSM PRO enterprise mark/);
+ assert.match(css,/button:not\(:disabled\):hover/);
+ assert.match(css,/wsm-button-gentle-float/);
+ assert.match(css,/wsm-brand-hover-float/);
  assert.match(css,/prefers-reduced-motion:reduce/);
 });
 
@@ -550,4 +553,37 @@ test('0.9.29 workspace settings distinguish overview from workspace management a
   const backend=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
   assert.match(backend,/x-workspace-id/);
   assert.match(backend,/WORKSPACE_ACCESS_DENIED/);
+});
+
+
+test('0.9.34 displays the premium WSM PRO brand artwork in the expanded desktop and mobile sidebar',()=>{
+ const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+ const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
+ assert.match(html,/class="brand-banner" src="\/assets\/wsm-pro-brand-banner\.png"/);
+ assert.ok(fs.existsSync(new URL('../public/assets/wsm-pro-brand-banner.png',import.meta.url)));
+ assert.match(css,/sidebar:hover \.sidebar-brand/);
+ assert.match(css,/sidebar-brand>\.brand-banner\{display:block/);
+});
+
+test('0.9.36 protects account identifiers and sign-out with password re-confirmation',()=>{
+ const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ const rootApp=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
+ assert.match(app,/Account & workspace information/);
+ assert.match(app,/profile\?\.user\?\.id/);
+ assert.match(app,/currentWorkspaceId/);
+ assert.match(app,/reveal-account-id/);
+ assert.match(app,/function requestPasswordConfirmation/);
+ assert.match(app,/sb\.auth\.signInWithPassword\(\{email,password\}\)/);
+ assert.match(app,/if\(action==='reveal-account-id'\)/);
+ assert.match(app,/if\(action==='copy-account-id'\)/);
+ assert.match(app,/performConfirmedSignOut/);
+ assert.match(app,/copy-account-id/);
+ assert.match(app,/navigator\.clipboard\.writeText\(value\)/);
+ assert.equal(rootApp,app);
+});
+
+
+test('0.9.37 documents database migration decision matrix and release safeguards',()=>{
+ const policy=fs.readFileSync(new URL('../docs/DATABASE_MIGRATION_POLICY.md',import.meta.url),'utf8');
+ for (const phrase of ['copy buttons for User ID and Workspace ID','Display existing account information','password confirmation using existing authentication','new database table','new database column','new relationship or foreign key','Row Level Security (RLS) policies','database triggers or functions','subscription or payment records','customer profiles','existing records are stored','workspace isolation','backup/recovery']) assert.ok(policy.toLowerCase().includes(phrase.toLowerCase()),`Missing migration policy item: ${phrase}`);
 });

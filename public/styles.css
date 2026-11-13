@@ -415,3 +415,50 @@ table tbody tr:hover{background:#f7fbfa}
 .academy-instructor-copy h2{margin:8px 0;font-size:22px}
 .academy-instructor-copy p{max-width:680px;color:var(--muted);font-size:13px;line-height:1.7}
 @media(max-width:650px){.academy-instructor{grid-template-columns:1fr}.academy-instructor img{max-height:260px}.academy-instructor-copy{padding:18px}}
+
+
+/* WSM PRO 0.9.30 — unified brand identity and motion system */
+.brand-mark{background:linear-gradient(145deg,#102c46,#07192c)!important;border:1px solid rgba(221,190,119,.72);box-shadow:0 7px 20px rgba(9,35,55,.24)!important;padding:3px!important;overflow:hidden;border-radius:13px!important;transform-origin:center;transition:transform .28s ease,box-shadow .28s ease}
+.brand-mark img{display:block;width:100%;height:100%;object-fit:contain}
+.topbar-brand img{filter:drop-shadow(0 4px 9px rgba(8,35,55,.2));transform-origin:center;transition:transform .28s ease,filter .28s ease}
+button:not(:disabled){transform-origin:center;transition:transform .24s ease,box-shadow .24s ease,filter .24s ease}
+button:not(:disabled):hover{transform:translateY(-3px);filter:brightness(1.035);box-shadow:0 9px 20px rgba(14,54,75,.12)}
+button:not(:disabled):active{transform:translateY(-1px) scale(.985)}
+.btn.primary:not(:disabled):hover{box-shadow:0 11px 24px rgba(18,134,103,.24)}
+.nav-item:not(:disabled):hover,.nav-group-toggle:not(:disabled):hover,.text-link:not(:disabled):hover,.inline-legal:not(:disabled):hover,.help-btn:not(:disabled):hover{box-shadow:none;transform:translateX(2px);filter:none}
+@keyframes wsm-brand-hover-float{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-5px) rotate(1deg)}}
+@keyframes wsm-button-gentle-float{0%,100%{translate:0 0}50%{translate:0 -2px}}
+@media(hover:hover) and (pointer:fine){.brand-mark:hover,.topbar-brand img:hover{transform:translateY(-4px) rotate(2deg);filter:drop-shadow(0 9px 14px rgba(12,83,69,.22))}}
+@media(hover:none),(pointer:coarse){.brand-mark,.topbar-brand img{animation:wsm-brand-hover-float 5.8s ease-in-out infinite}.app-shell button:not(:disabled){animation:wsm-button-gentle-float 6.4s ease-in-out infinite}.app-shell button:nth-of-type(3n){animation-delay:-2.1s}.app-shell button:nth-of-type(4n){animation-delay:-3.7s}}
+@media(prefers-reduced-motion:reduce){.brand-mark,.topbar-brand img,button:not(:disabled){animation:none!important;transition:none!important}.brand-mark:hover,.topbar-brand img:hover,button:not(:disabled):hover,button:not(:disabled):active{transform:none!important;translate:none!important}}
+
+/* WSM PRO 0.9.32 — sidebar account profile image */
+.sidebar-bottom .avatar{overflow:hidden;flex:0 0 36px;width:36px;height:36px;border-radius:50%;padding:0;display:grid;place-items:center}
+.sidebar-bottom .sidebar-avatar-image{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;animation:wsmProfileFloat 3.8s ease-in-out infinite;box-shadow:0 2px 10px rgba(12,160,112,.18)}
+@keyframes wsmProfileFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){.sidebar-bottom .sidebar-avatar-image{animation:none}}
+
+/* WSM PRO 0.9.34 — premium horizontal brand treatment */
+.sidebar-brand{position:relative;min-height:58px}
+.sidebar-brand .brand-banner{display:none;width:100%;max-width:238px;height:auto;max-height:112px;object-fit:contain;border-radius:13px;filter:drop-shadow(0 8px 18px rgba(5,24,45,.16));}
+@media(min-width:721px){
+  .sidebar:hover .sidebar-brand,.sidebar:focus-within .sidebar-brand{min-width:0;width:100%;padding:0 0 18px;justify-content:center;}
+  .sidebar:hover .sidebar-brand>.brand-mark,.sidebar:focus-within .sidebar-brand>.brand-mark,
+  .sidebar:hover .sidebar-brand>div:last-child,.sidebar:focus-within .sidebar-brand>div:last-child{display:none!important}
+  .sidebar:hover .sidebar-brand>.brand-banner,.sidebar:focus-within .sidebar-brand>.brand-banner{display:block;width:100%;max-width:232px;}
+  .sidebar:not(:hover):not(:focus-within) .sidebar-brand{min-width:0;justify-content:center;padding-left:0;padding-right:0}
+}
+@media(max-width:720px){
+  .sidebar-brand{justify-content:center!important;min-height:0;padding:4px 8px 18px!important}
+  .sidebar-brand>.brand-mark,.sidebar-brand>div:last-child{display:none!important}
+  .sidebar-brand>.brand-banner{display:block;width:min(100%,260px);max-height:148px;margin:0 auto}
+}
+@media(prefers-reduced-motion:reduce){.sidebar-brand .brand-banner{filter:none}}
+
+.copy-id-row{display:flex;align-items:center;gap:8px;min-width:0}.copy-id-row .input{flex:1;min-width:0;font-size:.82rem;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}.copy-id-row .btn{flex:0 0 auto;white-space:nowrap}
+@media(max-width:560px){.copy-id-row{align-items:stretch}.copy-id-row .btn{padding-inline:10px}}
+
+/* Password re-confirmation for protected account actions */
+.wsm-reauth-overlay{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:20px;background:rgba(4,10,22,.72);backdrop-filter:blur(5px)}
+.wsm-reauth-dialog{width:min(100%,440px);padding:26px;border:1px solid var(--line,#26344a);border-radius:18px;background:var(--surface,#101a2b);box-shadow:0 24px 80px rgba(0,0,0,.38)}
+.wsm-reauth-dialog h2{margin:8px 0}.wsm-reauth-dialog p{color:var(--muted,#9aa8bc);line-height:1.55}.wsm-reauth-dialog label{display:block;margin:18px 0 7px;font-weight:600}.wsm-reauth-dialog input{width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--line,#34445d);border-radius:10px;background:var(--bg,#0b1422);color:var(--text,#fff);font:inherit}.wsm-reauth-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}.wsm-reauth-dialog .form-message{min-height:18px;margin:8px 0 0}
