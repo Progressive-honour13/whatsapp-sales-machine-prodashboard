@@ -1,0 +1,37 @@
+WSM PRO v0.9.29 — REMAINING FILES
+These 33 files were absent from the user's pasted upload list and are supplied here.
+Extract this archive into the existing project root, preserving folder paths. Do not replace the full project with this partial archive.
+
+whatsapp-sales-machine-prodashboard-main/TEST_REPORT_0.8.5.md
+whatsapp-sales-machine-prodashboard-main/TEST_REPORT_0.8.4.md
+whatsapp-sales-machine-prodashboard-main/TEST_MODE_SETUP_0.9.25.md
+whatsapp-sales-machine-prodashboard-main/RELEASE_NOTES_0.9.29.md
+whatsapp-sales-machine-prodashboard-main/TEST_REPORT_0.9.17.md
+whatsapp-sales-machine-prodashboard-main/TEST_REPORT_0.8.3.md
+whatsapp-sales-machine-prodashboard-main/TEST_REPORT_0.9.9.md
+whatsapp-sales-machine-prodashboard-main/TEST_REPORT_0.9.14.md
+whatsapp-sales-machine-prodashboard-main/VERSION.txt
+whatsapp-sales-machine-prodashboard-main/TEST_AND_VERIFICATION_STATUS_0.9.26.md
+whatsapp-sales-machine-prodashboard-main/TEST_REPORT_0.9.8.md
+whatsapp-sales-machine-prodashboard-main/VERIFICATION_REPORT_0.9.18.md
+whatsapp-sales-machine-prodashboard-main/WORKSPACE_INVITATION_FIX_0.9.12.md
+whatsapp-sales-machine-prodashboard-main/wsm-logo.svg
+whatsapp-sales-machine-prodashboard-main/TEST_REPORT_0.9.10.md
+whatsapp-sales-machine-prodashboard-main/TEST_AND_VERIFICATION_STATUS.md
+whatsapp-sales-machine-prodashboard-main/supabase/schema.sql
+whatsapp-sales-machine-prodashboard-main/tests/test-mode.test.js
+whatsapp-sales-machine-prodashboard-main/public/index.html
+whatsapp-sales-machine-prodashboard-main/public/app.js
+whatsapp-sales-machine-prodashboard-main/public/styles.css
+whatsapp-sales-machine-prodashboard-main/public/favicon.svg
+whatsapp-sales-machine-prodashboard-main/public/manifest.webmanifest
+whatsapp-sales-machine-prodashboard-main/public/config.js
+whatsapp-sales-machine-prodashboard-main/public/academy/instructor-presenter.png
+whatsapp-sales-machine-prodashboard-main/public/academy/daniel-morgan-instructor.png
+whatsapp-sales-machine-prodashboard-main/public/data/industry-catalog.json
+whatsapp-sales-machine-prodashboard-main/public/data/currencies.json
+whatsapp-sales-machine-prodashboard-main/public/assets/wsm-logo.svg
+whatsapp-sales-machine-prodashboard-main/public/assets/icons/wsm-icon-192.png
+whatsapp-sales-machine-prodashboard-main/public/assets/icons/wsm-app-icon.svg
+whatsapp-sales-machine-prodashboard-main/public/assets/icons/wsm-icon-512.png
+whatsapp-sales-machine-prodashboard-main/public/assets/icons/wsm-apple-touch-icon.png
