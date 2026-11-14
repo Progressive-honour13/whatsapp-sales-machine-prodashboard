@@ -518,3 +518,100 @@ button:not(:disabled):active{transform:translateY(-1px) scale(.985)}
 .topbar-brand{display:flex!important;align-items:center!important;gap:10px!important;white-space:nowrap!important;}
 .topbar-brand img{width:38px!important;height:38px!important;flex:0 0 38px!important;object-fit:contain!important;}
 @media(max-width:720px){.sidebar{width:255px!important;min-width:255px!important;flex-basis:255px!important;}.sidebar-brand{min-height:58px;}}
+
+/* v0.9.46 — premium WSM PRO brand finish: preserve logo dimensions; enrich colour, depth and light only. */
+.brand-mark{position:relative;background:linear-gradient(145deg,#071b32 0%,#123b55 48%,#075c49 100%)!important;border:1px solid rgba(245,196,91,.92)!important;box-shadow:0 0 0 2px rgba(21,139,105,.14),0 5px 16px rgba(7,28,49,.28),inset 0 1px 0 rgba(255,255,255,.22)!important;overflow:hidden!important;isolation:isolate}
+.brand-mark::after{content:"";position:absolute;inset:2px;border-radius:inherit;border:1px solid rgba(255,224,151,.42);pointer-events:none}
+.brand-mark img{position:relative;z-index:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.24));}
+.brand strong{letter-spacing:.025em;text-shadow:0 1px 0 rgba(255,255,255,.55)}
+.brand strong span,.topbar-brand strong span{background:linear-gradient(100deg,#b77a18 0%,#f2ca68 45%,#98600c 100%);-webkit-background-clip:text;background-clip:text;color:transparent!important}
+.topbar-brand img{filter:drop-shadow(0 3px 5px rgba(11,37,58,.24)) drop-shadow(0 0 5px rgba(24,153,111,.16))!important}
+.wsm-float-wordmark .float-letter{text-shadow:0 1px 5px rgba(21,125,93,.16);}
+@media(hover:hover) and (pointer:fine){.brand-mark:hover{box-shadow:0 0 0 3px rgba(27,166,119,.20),0 7px 22px rgba(7,28,49,.32),0 0 16px rgba(245,190,72,.20),inset 0 1px 0 rgba(255,255,255,.25)!important;filter:brightness(1.06)}.topbar-brand img:hover{filter:drop-shadow(0 4px 8px rgba(11,37,58,.30)) drop-shadow(0 0 8px rgba(24,153,111,.24))!important}}
+@media(prefers-reduced-motion:reduce){.brand-mark,.topbar-brand img{transition:none!important}}
+
+
+/* v0.9.47 — hover-expand navigation with compact resting state and feature icon badges. */
+@media (min-width: 761px) and (hover: hover) and (pointer: fine) {
+  #sidebar.sidebar {
+    width: 78px !important;
+    min-width: 78px !important;
+    max-width: 292px !important;
+    flex: 0 0 78px !important;
+    padding: 22px 9px 14px !important;
+    overflow-x: hidden !important;
+    transition: width .24s cubic-bezier(.2,.75,.25,1), flex-basis .24s cubic-bezier(.2,.75,.25,1), padding .24s ease, box-shadow .2s ease !important;
+    box-shadow: 5px 0 20px rgba(13,35,59,.06) !important;
+    z-index: 12;
+  }
+  #sidebar.sidebar:hover,
+  #sidebar.sidebar:focus-within {
+    width: 292px !important;
+    min-width: 292px !important;
+    flex: 0 0 292px !important;
+    padding: 22px 15px 14px !important;
+    box-shadow: 12px 0 32px rgba(13,35,59,.12) !important;
+  }
+  #sidebar .sidebar-brand {justify-content:flex-start!important;gap:10px!important;padding:0 9px 20px!important;white-space:nowrap;}
+  #sidebar:not(:hover):not(:focus-within) .sidebar-brand {justify-content:center!important;padding-left:0!important;padding-right:0!important;}
+  #sidebar .sidebar-brand>div:last-child,
+  #sidebar .workspace-switch,
+  #sidebar .workspace-label,
+  #sidebar .nav-group-toggle .nav-label,
+  #sidebar .nav-group-toggle .group-chevron,
+  #sidebar .nav-item .nav-label,
+  #sidebar .sidebar-bottom .user-info,
+  #sidebar .sidebar-bottom #signOutBtn {
+    opacity:1;visibility:visible;max-width:220px;transition:opacity .13s ease,max-width .2s ease,visibility .13s ease;
+  }
+  #sidebar:not(:hover):not(:focus-within) .sidebar-brand>div:last-child,
+  #sidebar:not(:hover):not(:focus-within) .workspace-switch,
+  #sidebar:not(:hover):not(:focus-within) .workspace-label,
+  #sidebar:not(:hover):not(:focus-within) .nav-group-toggle .nav-label,
+  #sidebar:not(:hover):not(:focus-within) .nav-group-toggle .group-chevron,
+  #sidebar:not(:hover):not(:focus-within) .nav-item .nav-label,
+  #sidebar:not(:hover):not(:focus-within) .sidebar-bottom .user-info,
+  #sidebar:not(:hover):not(:focus-within) .sidebar-bottom #signOutBtn {
+    opacity:0;visibility:hidden;max-width:0;pointer-events:none;overflow:hidden;
+  }
+  #sidebar:not(:hover):not(:focus-within) .workspace-switch {display:none!important;}
+  #sidebar .nav-group {padding:4px 3px;border-color:transparent;background:transparent;transition:background .2s ease,border-color .2s ease,padding .2s ease;}
+  #sidebar:hover .nav-group,#sidebar:focus-within .nav-group {padding:6px;background:rgba(245,248,252,.72);border-color:rgba(116,137,161,.18);}
+  #sidebar .nav-group-toggle {justify-content:flex-start;gap:9px;min-height:37px;padding:7px 5px;white-space:nowrap;overflow:hidden;}
+  #sidebar:not(:hover):not(:focus-within) .nav-group-toggle {justify-content:center;padding-left:0;padding-right:0;}
+  #sidebar .group-letter {width:30px;height:30px;flex-basis:30px;border-radius:10px;background:linear-gradient(145deg,#0f8065,#17476a);color:#fff;box-shadow:0 4px 10px rgba(12,91,80,.2);font-size:13px;}
+  #sidebar .nav-group-items {gap:3px;}
+  #sidebar .nav-group .nav-item {justify-content:flex-start;gap:11px;min-height:40px;padding:8px 9px;white-space:nowrap;overflow:hidden;}
+  #sidebar:not(:hover):not(:focus-within) .nav-group .nav-item {justify-content:center;padding:8px 0;}
+  #sidebar .nav-group .nav-icon {width:31px;height:31px;flex:0 0 31px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;font-size:17px;font-weight:900;line-height:1;color:#fff;background:linear-gradient(145deg,#168c70,#14516a);box-shadow:0 4px 10px rgba(20,83,94,.18),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;}
+  #sidebar .nav-group .nav-item:nth-child(6n+1) .nav-icon {background:linear-gradient(145deg,#168d70,#11604f);}
+  #sidebar .nav-group .nav-item:nth-child(6n+2) .nav-icon {background:linear-gradient(145deg,#3677c8,#244b86);}
+  #sidebar .nav-group .nav-item:nth-child(6n+3) .nav-icon {background:linear-gradient(145deg,#bd8b32,#805414);}
+  #sidebar .nav-group .nav-item:nth-child(6n+4) .nav-icon {background:linear-gradient(145deg,#8156bd,#51327f);}
+  #sidebar .nav-group .nav-item:nth-child(6n+5) .nav-icon {background:linear-gradient(145deg,#1597a3,#126477);}
+  #sidebar .nav-group .nav-item:nth-child(6n+6) .nav-icon {background:linear-gradient(145deg,#d16c48,#93412c);}
+  #sidebar .nav-group .nav-item:hover .nav-icon {transform:translateY(-2px) scale(1.04);box-shadow:0 7px 14px rgba(20,83,94,.24);filter:saturate(1.15);}
+  #sidebar .nav-group .nav-item.active .nav-icon {outline:2px solid rgba(22,134,106,.22);outline-offset:2px;}
+  #sidebar .sidebar-bottom {justify-content:center;gap:8px;padding:13px 0 3px!important;}
+  #sidebar:hover .sidebar-bottom,#sidebar:focus-within .sidebar-bottom {justify-content:flex-start;padding:13px 4px 3px!important;}
+}
+
+/* Motion language: responsive, restrained motion across controls and workspace cards. */
+.btn,.icon-btn,.nav-item,.nav-group-toggle,.settings-nav-item,.text-link,.help-btn,.switch {
+  transition:transform .18s ease,box-shadow .18s ease,background-color .18s ease,border-color .18s ease,color .18s ease,filter .18s ease;
+}
+@media (hover:hover) and (pointer:fine) {
+  button:not(:disabled):not(.nav-group-toggle):hover {filter:saturate(1.08);}
+  .btn:not(:disabled):hover,.icon-btn:not(:disabled):hover {transform:translateY(-2px);box-shadow:0 8px 18px rgba(17,47,70,.14);}
+  .card,.template-card,.pricing-card,.academy-card,.settings-card,.feature-item,.integration-row {
+    transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;
+  }
+  .card:hover,.template-card:hover,.pricing-card:hover,.academy-card:hover,.settings-card:hover {
+    transform:translateY(-3px);box-shadow:0 14px 30px rgba(18,42,68,.10);border-color:rgba(22,134,106,.22);
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #sidebar.sidebar,#sidebar .nav-group .nav-icon,.btn,.icon-btn,.nav-item,.nav-group-toggle,.card,.template-card,.pricing-card,.academy-card,.settings-card {transition:none!important;animation:none!important;}
+  .card:hover,.template-card:hover,.pricing-card:hover,.academy-card:hover,.settings-card:hover,.btn:not(:disabled):hover,.icon-btn:not(:disabled):hover {transform:none!important;}
+}
+@media(max-width:760px){#sidebar.sidebar{width:275px!important;min-width:275px!important;flex-basis:275px!important;transition:transform .22s ease!important;}#sidebar.sidebar .nav-label{opacity:1;visibility:visible;max-width:none;}#sidebar.sidebar .workspace-switch{display:block!important;}}
