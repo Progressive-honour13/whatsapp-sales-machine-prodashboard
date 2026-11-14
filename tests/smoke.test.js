@@ -3,7 +3,7 @@ test('frontend, backend and schema exist',()=>{for(const p of ['server.js','publ
 test('browser config has no service role key',()=>{const s=fs.readFileSync(new URL('../public/config.js',import.meta.url),'utf8');assert.match(s,/supabaseAnonKey/);assert.doesNotMatch(s,/service_role/i)});
 test('backend has auth and validation',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/auth/);assert.match(s,/safeParse/);assert.match(s,/Authorization/)});
 
-test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.9\.42'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
+test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.9\.40'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
 test('frontend retries once after a 401 using refreshed session',()=>{const s=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');assert.match(s,/sb\.auth\.refreshSession\(\)/);assert.match(s,/cache:'no-store'/);});
 
 
@@ -152,7 +152,7 @@ test('release 0.9.2 has consistent version and compact settings layout',()=>{
  const version=fs.readFileSync(new URL('../VERSION.txt',import.meta.url),'utf8');
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
  const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
- assert.equal(pkg.version,'0.9.42'); assert.match(version,/0\.9\.42/); assert.match(server,/version:'0\.9\.42'/);
+ assert.equal(pkg.version,'0.9.40'); assert.match(version,/0\.9\.40/); assert.match(server,/version:'0\.9\.40'/);
  assert.match(css,/\.settings-layout/); assert.match(css,/\.settings-sidebar/);
 });
 
@@ -423,11 +423,10 @@ test('0.9.18 presents separate Monthly PRO and Annual PRO tiered plans with tran
  assert.match(server,/amount:750000/);assert.match(server,/amount:1500000/);assert.match(server,/amount:3000000/);assert.match(server,/amount:6000000/);
 });
 
-test('0.9.41 opens AI, TinyFish and WhatsApp testing without WSM plan gates',()=>{
+test('0.9.18 enforces paid integrations and plan record limits on the backend',()=>{
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
- for(const route of ["'/api/integrations/tinyfish/search',auth,async(req,res)=>","'/api/integrations/tinyfish/fetch',auth,async(req,res)=>","'/api/integrations/ai/draft',auth,async(req,res)=>","'/api/integrations/whatsapp/send',auth,async(req,res)=>"])assert.ok(server.includes(route),route);
- assert.ok(server.includes("'/api/integrations/elevenlabs/speech',auth,requirePlan(3)"));
- assert.match(server,/PLAN_RECORD_LIMIT_REACHED/);assert.match(server,/recordLimits/);
+ for(const route of ["'/api/integrations/tinyfish/search',auth,requirePlan(3)","'/api/integrations/tinyfish/fetch',auth,requirePlan(3)","'/api/integrations/ai/draft',auth,requirePlan(2)","'/api/integrations/whatsapp/send',auth,requirePlan(2)","'/api/integrations/elevenlabs/speech',auth,requirePlan(3)"])assert.ok(server.includes(route),route);
+ assert.match(server,/PLAN_UPGRADE_REQUIRED/);assert.match(server,/PLAN_RECORD_LIMIT_REACHED/);assert.match(server,/recordLimits/);
 });
 
 test('0.9.18 ships the additive tiered billing migration and preserves legacy product codes',()=>{

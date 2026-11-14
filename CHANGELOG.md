@@ -1,3 +1,7 @@
+## 0.9.43
+- Compact horizontal WSM PRO brand lockup; removed oversized sidebar banner.
+- Sidebar remains expanded at a fixed desktop width; hover no longer hides labels.
+
 ## 0.9.41
 - Stable sidebar and integration trial access.
 
@@ -47,3 +51,12 @@
 - Kept the desktop navigation sidebar permanently full-width with consistent spacing; hover no longer collapses or expands it.
 - Added a continuously drifting WSM PRO desktop wordmark with sequential W, S, M, P, R, O letter illumination. Hover does not change its size or trigger an inward movement.
 - Respects reduced-motion accessibility preferences.
+
+## 0.9.44
+- Opened DeepSeek connection testing to Free users.
+- Clarified Free-plan trial availability for AI drafting, TinyFish and WhatsApp Business.
+- Corrected outdated plan-page lock messaging.
+
+
+## 0.9.45
+- Fixed the Appearance settings category so it opens its own theme controls instead of displaying Data & backups.
