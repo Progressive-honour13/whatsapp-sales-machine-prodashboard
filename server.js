@@ -29,7 +29,7 @@ const schemas={
  opportunities:z.object({title:z.string().trim().min(1).max(220),contact_id:z.string().uuid().optional().nullable(),product_id:z.string().uuid().optional().nullable(),stage:z.enum(['new_lead','interested','qualified','proposal','follow_up','won','lost']).default('new_lead'),estimated_value:z.coerce.number().min(0).default(0),probability:z.coerce.number().int().min(0).max(100).default(10),expected_close_date:z.string().date().optional().nullable(),source:z.string().max(100).optional().nullable(),notes:z.string().max(5000).optional().nullable()})
 };
 const tables=new Set(Object.keys(schemas));
-app.get('/api/health',(_req,res)=>res.json({ok:true,name:'WhatsApp Sales Machine Pro',version:'0.9.36',backend:configured?'supabase-configured':'supabase-needs-configuration'}));
+app.get('/api/health',(_req,res)=>res.json({ok:true,name:'WhatsApp Sales Machine Pro',version:'0.9.40',backend:configured?'supabase-configured':'supabase-needs-configuration'}));
 app.get('/api/config-status',(_req,res)=>res.json({
  supabaseConfigured:configured,
  paystackConfigured:Boolean(process.env.PAYSTACK_SECRET_KEY&&billingAdminConfigured),
@@ -100,7 +100,7 @@ const requirePlan=tier=>async(req,res,next)=>{
  catch{return safe(res,503,'PLAN_STATUS_UNAVAILABLE','Could not verify your subscription. Please retry or open Plans & Upgrade.');}
 };
 const recordLimits={
- free:{contacts:100,tasks:100,products:25,message_templates:20,opportunities:25},
+ free:{contacts:50,tasks:50,products:50,message_templates:10,opportunities:15},
  basic:{contacts:1000,tasks:1000,products:100,message_templates:100,opportunities:250},
  growth:{contacts:5000,tasks:5000,products:500,message_templates:500,opportunities:1500},
  business:{contacts:25000,tasks:25000,products:2500,message_templates:2500,opportunities:10000},

@@ -1,3 +1,23 @@
+# v0.9.40
+- Align Free plan limits across server enforcement and Plans & Upgrade: 50 contacts, 50 tasks, 50 products, 10 templates, 15 opportunities.
+- Add separate Find Leads and Find Opportunities navigation.
+- Improve invitation sharing and Join Workspace flow.
+- Establish cumulative subscription-tier visibility in the central Academy.
+
+## 0.9.39
+- Added a dedicated Join Workspace navigation item and invitation-code paste/re-paste flow.
+- Retained shareable WhatsApp, email and acceptance-link invitations from v0.9.38.
+
+## 0.9.38
+- Added WhatsApp and email sharing for workspace invitations.
+- Added copy invitation code and acceptance-link actions.
+- Join Workspace pre-fills invitation codes from shared links.
+
+## 0.9.37 — Database migration policy and release safeguards
+- Added a migration decision matrix covering account IDs, password re-confirmation, tables, columns, relationships, RLS, triggers/functions, subscription/payment records, customer profile fields and stored-data changes.
+- Added release classification and migration safety/verification requirements.
+- Documentation-only release; no database migration required.
+
 ## 0.9.36 — Password re-confirmation for protected actions
 - Require password re-confirmation to reveal each account/workspace ID and before signing out.
 - Keep IDs hidden by default and re-hide them when leaving the account settings screen or switching workspaces.

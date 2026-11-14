@@ -440,3 +440,12 @@ button:not(:disabled):active{transform:translateY(-1px) scale(.985)}
 
 .copy-id-row{display:flex;align-items:center;gap:8px;min-width:0}.copy-id-row .input{flex:1;min-width:0;font-size:.82rem;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}.copy-id-row .btn{flex:0 0 auto;white-space:nowrap}
 @media(max-width:560px){.copy-id-row{align-items:stretch}.copy-id-row .btn{padding-inline:10px}}
+
+.invite-share-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.invite-link-wrap{overflow-wrap:anywhere}.invite-link-wrap a{overflow-wrap:anywhere}
+
+/* v0.9.39 — prominent Join Workspace navigation and invitation paste flow */
+.nav-item[data-view="join-workspace"]{background:linear-gradient(100deg,rgba(20,110,170,.13),rgba(20,110,170,.045));border:1px solid rgba(20,110,170,.28);color:#145b8a;font-weight:800;margin-top:8px}.nav-item[data-view="join-workspace"] .nav-icon{color:#1677b8}.nav-item[data-view="join-workspace"].active{background:#e2f2ff;color:#104d78;border-color:#72b9e8}.join-workspace-card{max-width:760px;padding:clamp(18px,3vw,30px)}.join-workspace-hero{display:flex;gap:16px;align-items:flex-start;margin-bottom:22px}.join-workspace-icon{width:54px;height:54px;flex:0 0 54px;border-radius:16px;background:#e5f3ff;color:#176fa8;display:grid;place-items:center;font-size:26px}.join-workspace-hero h2{margin:5px 0 8px;font-size:21px}.join-workspace-hero p,.join-workspace-help p{color:var(--muted);line-height:1.65}.join-workspace-actions{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 10px}.join-confirm-btn{margin-top:12px;min-width:190px}.join-workspace-help{max-width:760px;margin-top:16px}.join-workspace-help h3{margin-top:0}
+
+.join-workspace-primary-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}.join-workspace-primary-actions .join-confirm-btn{margin-top:0}
+
+.academy-tier-summary{display:flex;justify-content:space-between;align-items:center;gap:18px;margin:18px 0}.academy-tier-count{display:flex;flex-direction:column;text-align:center;min-width:110px}.academy-tier-count strong{font-size:28px}.academy-tier-count span,.academy-access-state{font-size:12px;color:var(--muted)}.academy-lesson-locked{border-style:dashed}.academy-access-state{display:inline-block;margin-top:12px}
