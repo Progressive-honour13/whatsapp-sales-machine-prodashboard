@@ -504,3 +504,17 @@ button:not(:disabled):active{transform:translateY(-1px) scale(.985)}
 @media(max-width:1100px){.wsm-float-wordmark{width:92px;flex-basis:92px;margin-right:4px;gap:1px}.wsm-float-wordmark .float-letter{font-size:11px}.wsm-float-wordmark img{width:21px;height:21px;flex-basis:21px}}
 @media(max-width:720px){.wsm-float-wordmark{display:none}}
 @media(prefers-reduced-motion:reduce){.wsm-float-wordmark,.wsm-float-wordmark img,.wsm-float-wordmark .float-letter{animation:none!important;opacity:1!important}.wsm-float-wordmark .float-letter{transform:none!important}}
+
+
+/* v0.9.43: keep the sidebar expanded and use the compact horizontal brand lockup. */
+.sidebar{width:255px!important;min-width:255px!important;flex:0 0 255px!important;overflow-x:hidden!important;}
+.sidebar:not(:hover):not(:focus-within) .nav-item{gap:12px!important;}
+.sidebar:not(:hover):not(:focus-within) .nav-icon{width:22px!important;height:22px!important;flex:0 0 22px!important;}
+.sidebar:not(:hover):not(:focus-within) .nav-label{width:auto!important;max-width:none!important;overflow:visible!important;}
+.sidebar-brand{display:flex!important;align-items:center!important;gap:11px!important;min-height:64px;padding:0 8px 22px!important;}
+.sidebar-brand .brand-mark{width:39px!important;height:39px!important;flex:0 0 39px!important;border-radius:50%!important;padding:4px!important;}
+.sidebar-brand>div:last-of-type{min-width:0!important;}
+.sidebar-brand .brand-banner{display:none!important;}
+.topbar-brand{display:flex!important;align-items:center!important;gap:10px!important;white-space:nowrap!important;}
+.topbar-brand img{width:38px!important;height:38px!important;flex:0 0 38px!important;object-fit:contain!important;}
+@media(max-width:720px){.sidebar{width:255px!important;min-width:255px!important;flex-basis:255px!important;}.sidebar-brand{min-height:58px;}}
