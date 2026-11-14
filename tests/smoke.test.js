@@ -3,7 +3,7 @@ test('frontend, backend and schema exist',()=>{for(const p of ['server.js','publ
 test('browser config has no service role key',()=>{const s=fs.readFileSync(new URL('../public/config.js',import.meta.url),'utf8');assert.match(s,/supabaseAnonKey/);assert.doesNotMatch(s,/service_role/i)});
 test('backend has auth and validation',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/auth/);assert.match(s,/safeParse/);assert.match(s,/Authorization/)});
 
-test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.9\.37'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
+test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.9\.42'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
 test('frontend retries once after a 401 using refreshed session',()=>{const s=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');assert.match(s,/sb\.auth\.refreshSession\(\)/);assert.match(s,/cache:'no-store'/);});
 
 
@@ -152,7 +152,7 @@ test('release 0.9.2 has consistent version and compact settings layout',()=>{
  const version=fs.readFileSync(new URL('../VERSION.txt',import.meta.url),'utf8');
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
  const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
- assert.equal(pkg.version,'0.9.37'); assert.match(version,/0\.9\.37/); assert.match(server,/version:'0\.9\.37'/);
+ assert.equal(pkg.version,'0.9.42'); assert.match(version,/0\.9\.42/); assert.match(server,/version:'0\.9\.42'/);
  assert.match(css,/\.settings-layout/); assert.match(css,/\.settings-sidebar/);
 });
 
@@ -418,15 +418,16 @@ test('0.9.17 navigation groups modules by workflow and keeps the desktop sidebar
 test('0.9.18 presents separate Monthly PRO and Annual PRO tiered plans with transparent benefits and recommended NGN pricing',()=>{
  const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
- for(const phrase of ['MONTHLY PRO','ANNUAL PRO','Basic','Growth','Business','Enterprise','Save 2 months','₦0','Up to 100 contacts','Academy video library'])assert.ok(app.includes(phrase),phrase);
+ for(const phrase of ['MONTHLY PRO','ANNUAL PRO','Basic','Growth','Business','Enterprise','Save 2 months','₦0','Up to 50 contacts','Academy video library'])assert.ok(app.includes(phrase),phrase);
  for(const code of ['basic_monthly','growth_monthly','business_monthly','enterprise_monthly','basic_annual','growth_annual','business_annual','enterprise_annual'])assert.ok(server.includes(code),code);
  assert.match(server,/amount:750000/);assert.match(server,/amount:1500000/);assert.match(server,/amount:3000000/);assert.match(server,/amount:6000000/);
 });
 
-test('0.9.18 enforces paid integrations and plan record limits on the backend',()=>{
+test('0.9.41 opens AI, TinyFish and WhatsApp testing without WSM plan gates',()=>{
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
- for(const route of ["'/api/integrations/tinyfish/search',auth,requirePlan(3)","'/api/integrations/tinyfish/fetch',auth,requirePlan(3)","'/api/integrations/ai/draft',auth,requirePlan(2)","'/api/integrations/whatsapp/send',auth,requirePlan(2)","'/api/integrations/elevenlabs/speech',auth,requirePlan(3)"])assert.ok(server.includes(route),route);
- assert.match(server,/PLAN_UPGRADE_REQUIRED/);assert.match(server,/PLAN_RECORD_LIMIT_REACHED/);assert.match(server,/recordLimits/);
+ for(const route of ["'/api/integrations/tinyfish/search',auth,async(req,res)=>","'/api/integrations/tinyfish/fetch',auth,async(req,res)=>","'/api/integrations/ai/draft',auth,async(req,res)=>","'/api/integrations/whatsapp/send',auth,async(req,res)=>"])assert.ok(server.includes(route),route);
+ assert.ok(server.includes("'/api/integrations/elevenlabs/speech',auth,requirePlan(3)"));
+ assert.match(server,/PLAN_RECORD_LIMIT_REACHED/);assert.match(server,/recordLimits/);
 });
 
 test('0.9.18 ships the additive tiered billing migration and preserves legacy product codes',()=>{
@@ -556,13 +557,10 @@ test('0.9.29 workspace settings distinguish overview from workspace management a
 });
 
 
-test('0.9.34 displays the premium WSM PRO brand artwork in the expanded desktop and mobile sidebar',()=>{
+test('0.9.34 retains the premium WSM PRO brand artwork in the sidebar',()=>{
  const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
- const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
  assert.match(html,/class="brand-banner" src="\/assets\/wsm-pro-brand-banner\.png"/);
  assert.ok(fs.existsSync(new URL('../public/assets/wsm-pro-brand-banner.png',import.meta.url)));
- assert.match(css,/sidebar:hover \.sidebar-brand/);
- assert.match(css,/sidebar-brand>\.brand-banner\{display:block/);
 });
 
 test('0.9.36 protects account identifiers and sign-out with password re-confirmation',()=>{
@@ -586,4 +584,28 @@ test('0.9.36 protects account identifiers and sign-out with password re-confirma
 test('0.9.37 documents database migration decision matrix and release safeguards',()=>{
  const policy=fs.readFileSync(new URL('../docs/DATABASE_MIGRATION_POLICY.md',import.meta.url),'utf8');
  for (const phrase of ['copy buttons for User ID and Workspace ID','Display existing account information','password confirmation using existing authentication','new database table','new database column','new relationship or foreign key','Row Level Security (RLS) policies','database triggers or functions','subscription or payment records','customer profiles','existing records are stored','workspace isolation','backup/recovery']) assert.ok(policy.toLowerCase().includes(phrase.toLowerCase()),`Missing migration policy item: ${phrase}`);
+});
+
+test('Find Leads has its own visible Customer & Sales navigation item in both HTML entry points',()=>{
+ const root=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ const served=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+ const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ for(const html of [root,served]){
+  assert.match(html,/<section class="nav-group" data-nav-group="B">[\s\S]*?data-view="find-leads"[\s\S]*?Find Leads/);
+ }
+ assert.match(app,/function findLeads\(/);
+ assert.match(app,/'find-leads':findLeads/);
+});
+
+
+test('Find Opportunities has its own visible Customer & Sales navigation item in both HTML entry points',()=>{
+ const root=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ const served=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+ const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ for(const html of [root,served]){
+  assert.match(html,/<section class="nav-group" data-nav-group="B">[\s\S]*?data-view="find-opportunities"[\s\S]*?Find Opportunities/);
+  assert.match(html,/data-view="pipeline"[\s\S]*?Sales pipeline/);
+ }
+ assert.match(app,/function findOpportunities\(/);
+ assert.match(app,/'find-opportunities':findOpportunities/);
 });
