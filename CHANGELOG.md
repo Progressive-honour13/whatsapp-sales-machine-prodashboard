@@ -1,3 +1,6 @@
+## 0.9.48
+- Replaced WSM PRO logo artwork with new premium brand badge.
+
 ## 0.9.43
 - Compact horizontal WSM PRO brand lockup; removed oversized sidebar banner.
 - Sidebar remains expanded at a fixed desktop width; hover no longer hides labels.
@@ -60,3 +63,12 @@
 
 ## 0.9.45
 - Fixed the Appearance settings category so it opens its own theme controls instead of displaying Data & backups.
+
+
+## 0.9.46
+- Refined WSM PRO logo presentation with vibrant navy, emerald and champagne-gold accents while preserving compact proportions and hover stability.
+
+## 0.9.47
+- Desktop sidebar now collapses to an icon rail and expands on hover/focus.
+- Feature navigation icons refreshed with bold, high-contrast colour badges.
+- Added restrained button and card hover motion with reduced-motion support.
