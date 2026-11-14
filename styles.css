@@ -449,3 +449,58 @@ button:not(:disabled):active{transform:translateY(-1px) scale(.985)}
 .join-workspace-primary-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}.join-workspace-primary-actions .join-confirm-btn{margin-top:0}
 
 .academy-tier-summary{display:flex;justify-content:space-between;align-items:center;gap:18px;margin:18px 0}.academy-tier-count{display:flex;flex-direction:column;text-align:center;min-width:110px}.academy-tier-count strong{font-size:28px}.academy-tier-count span,.academy-access-state{font-size:12px;color:var(--muted)}.academy-lesson-locked{border-style:dashed}.academy-access-state{display:inline-block;margin-top:12px}
+
+
+/* 0.9.41: stable desktop sidebar. Hover only changes item highlighting/scroll access;
+   it must never collapse, expand, squeeze, or change the sidebar's reserved width. */
+@media (min-width:721px){
+  #appShell.app-shell:not(.hidden){padding-left:292px!important}
+  #appShell.app-shell:not(.hidden)>.sidebar,
+  #appShell.app-shell:not(.hidden)>.sidebar:hover,
+  #appShell.app-shell:not(.hidden)>.sidebar:focus-within{
+    box-sizing:border-box!important;width:292px!important;min-width:292px!important;max-width:292px!important;
+    flex:0 0 292px!important;left:0!important;transform:none!important;
+    transition:none!important;overflow-y:scroll!important;scrollbar-gutter:stable!important;
+  }
+  #appShell.app-shell:not(.hidden)>.sidebar .brand,
+  #appShell.app-shell:not(.hidden)>.sidebar .workspace-switch,
+  #appShell.app-shell:not(.hidden)>.sidebar .workspace-label,
+  #appShell.app-shell:not(.hidden)>.sidebar .nav-label,
+  #appShell.app-shell:not(.hidden)>.sidebar .user-info{
+    opacity:1!important;visibility:visible!important;pointer-events:auto!important;
+  }
+  #appShell.app-shell:not(.hidden)>.sidebar .nav-item{
+    white-space:normal!important;min-width:0!important;
+  }
+}
+.integration-trial-note{padding:11px 12px;border:1px solid #cfe9dc;border-radius:9px;background:#f1faf5;color:#365e4d;line-height:1.6}
+.integration-trial-note strong{color:#126b50}
+
+
+/* v0.9.42: stable full-width desktop sidebar and continuously floating WSM PRO identity */
+@media (min-width:721px){
+  #sidebar.sidebar{width:292px!important;flex:0 0 292px!important;min-width:292px!important;max-width:292px!important;padding:25px 16px 16px!important;overflow-y:auto;overflow-x:hidden;transition:none!important;}
+  #sidebar.sidebar:hover,#sidebar.sidebar:focus-within{width:292px!important;flex-basis:292px!important;min-width:292px!important;max-width:292px!important;}
+  #sidebar .brand{width:100%;min-width:0!important;padding:0 10px 24px!important;justify-content:flex-start!important;gap:12px!important;}
+  #sidebar .brand>div:last-child,#sidebar .workspace-switch,#sidebar .workspace-label,#sidebar .nav-item .nav-label,#sidebar .sidebar-bottom .user-info,#sidebar .sidebar-bottom #signOutBtn{opacity:1!important;visibility:visible!important;pointer-events:auto!important;width:auto!important;}
+  #sidebar .workspace-switch{display:block!important;min-width:0!important;margin:0 2px 21px!important;}
+  #sidebar .workspace-label{white-space:normal!important;padding:0 12px 8px!important;}
+  #sidebar .nav-item,#sidebar:not(:hover):not(:focus-within) .nav-item{width:100%!important;min-width:0!important;min-height:43px;display:flex;align-items:center;justify-content:flex-start!important;gap:12px!important;padding:10px 13px!important;margin:3px 0;border:1px solid transparent;border-radius:11px;background:transparent;color:#5f6e83;font-size:13px!important;white-space:nowrap;transition:background .16s ease,color .16s ease,border-color .16s ease!important;}
+  #sidebar .nav-item .nav-label,#sidebar:not(:hover):not(:focus-within) .nav-label{width:auto!important;overflow:visible!important;font-size:12px!important;opacity:1!important;visibility:visible!important;}
+  #sidebar .nav-icon,#sidebar:not(:hover):not(:focus-within) .nav-icon{width:23px!important;height:23px!important;flex:0 0 23px!important;}
+  #sidebar .sidebar-bottom,#sidebar:not(:hover):not(:focus-within) .sidebar-bottom{min-width:0!important;justify-content:flex-start!important;gap:9px;padding:15px 4px 4px!important;}
+  #sidebar .sidebar-bottom .user-info{min-width:0!important;}
+}
+.topbar{position:sticky;}
+.wsm-float-wordmark{position:relative;display:flex;align-items:center;justify-content:center;gap:2px;width:116px;height:38px;flex:0 0 116px;margin:0 12px 0 auto;isolation:isolate;animation:wsm-brand-drift 7.5s ease-in-out infinite;transform-origin:center;pointer-events:auto;}
+.wsm-float-wordmark img{width:25px;height:25px;object-fit:contain;flex:0 0 25px;animation:wsm-logo-bob 3.8s ease-in-out infinite;}
+.wsm-float-wordmark .float-letter{display:inline-block;font-size:13px;font-weight:900;letter-spacing:-.5px;color:#173b53;opacity:.18;animation:wsm-letter-light 3.6s ease-in-out infinite;}
+.wsm-float-wordmark .letter-p,.wsm-float-wordmark .letter-r,.wsm-float-wordmark .letter-o{color:#bd8525;}
+.wsm-float-wordmark .letter-w{animation-delay:0s}.wsm-float-wordmark .letter-s{animation-delay:.45s}.wsm-float-wordmark .letter-m{animation-delay:.9s}.wsm-float-wordmark .letter-p{animation-delay:1.35s}.wsm-float-wordmark .letter-r{animation-delay:1.8s}.wsm-float-wordmark .letter-o{animation-delay:2.25s}
+.wsm-float-wordmark:hover{transform:none;filter:none;}
+@keyframes wsm-brand-drift{0%,100%{translate:0 0}25%{translate:5px -3px}50%{translate:0 2px}75%{translate:-5px -2px}}
+@keyframes wsm-logo-bob{0%,100%{translate:0 0}50%{translate:0 -4px}}
+@keyframes wsm-letter-light{0%,12%,100%{opacity:.25;transform:translateY(0) scale(1)}5%{opacity:1;transform:translateY(-2px) scale(1.04)}}
+@media(max-width:1100px){.wsm-float-wordmark{width:92px;flex-basis:92px;margin-right:4px;gap:1px}.wsm-float-wordmark .float-letter{font-size:11px}.wsm-float-wordmark img{width:21px;height:21px;flex-basis:21px}}
+@media(max-width:720px){.wsm-float-wordmark{display:none}}
+@media(prefers-reduced-motion:reduce){.wsm-float-wordmark,.wsm-float-wordmark img,.wsm-float-wordmark .float-letter{animation:none!important;opacity:1!important}.wsm-float-wordmark .float-letter{transform:none!important}}

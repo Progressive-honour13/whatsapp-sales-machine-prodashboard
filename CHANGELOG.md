@@ -1,3 +1,6 @@
+## 0.9.41
+- Stable sidebar and integration trial access.
+
 # v0.9.40
 - Align Free plan limits across server enforcement and Plans & Upgrade: 50 contacts, 50 tasks, 50 products, 10 templates, 15 opportunities.
 - Add separate Find Leads and Find Opportunities navigation.
@@ -38,3 +41,9 @@
 
 ## 0.9.25 — Temporary free verification mode
 - Added opt-in server-side test access for feature verification without disabling normal payment enforcement by default.
+
+
+## 0.9.42
+- Kept the desktop navigation sidebar permanently full-width with consistent spacing; hover no longer collapses or expands it.
+- Added a continuously drifting WSM PRO desktop wordmark with sequential W, S, M, P, R, O letter illumination. Hover does not change its size or trigger an inward movement.
+- Respects reduced-motion accessibility preferences.
