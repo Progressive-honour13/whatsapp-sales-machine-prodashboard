@@ -1,3 +1,4 @@
+
 import 'dotenv/config';
 import crypto from 'node:crypto';
 import express from 'express';
@@ -99,6 +100,7 @@ const requirePlan=tier=>async(req,res,next)=>{
  try{if(WSM_TEST_MODE){req.activePlan={tier:4,planCode:'verification_test_access',status:'test_mode'};return next();}const plan=await activePlanFor(req.user.id);if(plan.tier<tier)return safe(res,403,'PLAN_UPGRADE_REQUIRED',`This feature requires ${['Free','Basic','Growth','Business','Enterprise'][tier]} PRO or higher. Choose a plan and complete Paystack payment to unlock it.`);req.activePlan=plan;return next();}
  catch{return safe(res,503,'PLAN_STATUS_UNAVAILABLE','Could not verify your subscription. Please retry or open Plans & Upgrade.');}
 };
+
 const recordLimits={
  free:{contacts:50,tasks:50,products:50,message_templates:10,opportunities:15},
  basic:{contacts:1000,tasks:1000,products:100,message_templates:100,opportunities:250},
@@ -175,7 +177,7 @@ app.post('/api/workspaces',auth,async(req,res)=>{
   return res.status(201).json({workspace_id:workspaceId,name,business_type,currency});
  }catch(err){if(process.env.NODE_ENV!=='production')console.error('Workspace creation failed:',err?.message||err);return safe(res,500,'WORKSPACE_CREATE_FAILED','Workspace creation failed. Please retry.');}
 });
-// Workspace invitations: short-lived one-time/multi-use invite codes, stored hashed.
+
 app.post('/api/workspaces/invitations',auth,async(req,res)=>{
  if(!adminDb)return safe(res,503,'ADMIN_DATABASE_REQUIRED','Workspace invitations are not configured.');
  const workspaceId=String(req.body?.workspace_id||'');
@@ -252,6 +254,7 @@ app.get('/api/billing/status',auth,async(req,res)=>{
   const activeCore=coreActive?{...core,status:'active'}:core?{...core,status:'expired'}:null;const tier=WSM_TEST_MODE?4:(coreActive?planTierFromCode(core.plan_code):0);res.json({testMode:WSM_TEST_MODE,core:activeCore,tier,planName:WSM_TEST_MODE?'Verification Test Access':['Free','Basic','Growth','Business','Enterprise'][tier],workspaceAddon:addonActive?{...addon,status:'active'}:addon?{...addon,status:'expired'}:null,workspaceLimit:WSM_TEST_MODE?999:2,additionalWorkspacesEnabled:WSM_TEST_MODE||addonActive,payments:payments||[],lifetimeOffer:{productCode:'lifetime_pro',currency:'NGN',amountKobo:lifetimeAmountAt(Date.now()),introAmountKobo:100000000,standardAmountKobo:150000000,introEndsAt:new Date(LIFETIME_INTRO_END_AT).toISOString(),introActive:Date.now()<LIFETIME_INTRO_END_AT},features:{aiDraft:WSM_TEST_MODE||tier>=2,whatsappSend:WSM_TEST_MODE||tier>=2,tinyFishSearch:WSM_TEST_MODE||tier>=3,tinyFishFetch:WSM_TEST_MODE||tier>=3,elevenLabs:WSM_TEST_MODE||tier>=3,advancedInsights:WSM_TEST_MODE||tier>=3}});
  }catch(err){if(process.env.NODE_ENV!=='production')console.error('Billing status failed:',err.message);return safe(res,503,'BILLING_STATUS_FAILED','Could not load billing status.');}
 });
+
 app.post('/api/billing/initialize',auth,async(req,res)=>{
  if(!billingReady())return safe(res,503,'BILLING_NOT_CONFIGURED','Add PAYSTACK_SECRET_KEY and SUPABASE_SERVICE_ROLE_KEY to Render Environment before checkout.');
  const productCode=String(req.body?.product_code||''), selected=billingProductAt(billingProducts,productCode);
@@ -280,6 +283,45 @@ app.post('/api/webhooks/paystack',async(req,res)=>{
  try{const activated=await verifyPaystackAndActivate(reference,null);return res.status(200).json({received:true,activated:true,reference:activated.reference});}
  catch(err){if(process.env.NODE_ENV!=='production')console.error('Paystack webhook activation failed:',err.message);return safe(res,err.status||502,err.code||'WEBHOOK_ACTIVATION_FAILED',err.message||'Webhook processing failed.');}
 });
+// WhatsApp Cloud API webhook: Meta calls GET once to verify the callback,
+// then POSTs signed event notifications to this endpoint.
+const safeTextEqual=(left,right)=>{
+ const a=Buffer.from(String(left||''));
+ const b=Buffer.from(String(right||''));
+ return a.length===b.length&&crypto.timingSafeEqual(a,b);
+};
+app.get('/api/webhooks/whatsapp',(req,res)=>{
+ const mode=String(req.query['hub.mode']||'');
+ const token=String(req.query['hub.verify_token']||'');
+ const challenge=String(req.query['hub.challenge']||'');
+ const expected=String(process.env.WHATSAPP_VERIFY_TOKEN||'');
+ if(mode==='subscribe'&&expected&&safeTextEqual(token,expected))return res.status(200).type('text/plain').send(challenge);
+ return res.sendStatus(403);
+});
+app.post('/api/webhooks/whatsapp',(req,res)=>{
+ const appSecret=String(process.env.META_APP_SECRET||'');
+ if(!appSecret)return safe(res,503,'WHATSAPP_WEBHOOK_NOT_CONFIGURED','Configure META_APP_SECRET on the server.');
+ const signature=String(req.get('x-hub-signature-256')||'');
+ const expected=`sha256=${crypto.createHmac('sha256',appSecret).update(req.rawBody||Buffer.alloc(0)).digest('hex')}`;
+ if(!safeTextEqual(signature,expected))return safe(res,401,'INVALID_WEBHOOK_SIGNATURE','WhatsApp webhook signature could not be verified.');
+ const payload=req.body||{};
+ if(payload.object!=='whatsapp_business_account')return res.status(200).json({received:true,ignored:true});
+ const entries=Array.isArray(payload.entry)?payload.entry:[];
+ let messageEvents=0,statusEvents=0;
+ for(const entry of entries){
+  const changes=Array.isArray(entry?.changes)?entry.changes:[];
+  for(const change of changes){
+   if(change?.field!=='messages')continue;
+   const value=change?.value||{};
+   messageEvents+=Array.isArray(value.messages)?value.messages.length:0;
+   statusEvents+=Array.isArray(value.statuses)?value.statuses.length:0;
+  }
+ }
+ // Acknowledge promptly to Meta. This initial endpoint verifies and receives
+ // events; it does not yet save message content to the WSM Pro inbox/database.
+ return res.status(200).json({received:true,entries:entries.length,messageEvents,statusEvents});
+});
+
 app.post('/api/integrations/whatsapp/send',auth,async(req,res)=>{
  if(!process.env.WHATSAPP_ACCESS_TOKEN||!process.env.WHATSAPP_PHONE_NUMBER_ID)return safe(res,503,'WHATSAPP_NOT_CONFIGURED','Add the WhatsApp access token and phone-number ID to Render first.');
  const contactId=String(req.body?.contactId||'');const text=String(req.body?.text||'').trim();
@@ -319,8 +361,8 @@ async function testAIProviders(){
 }
 app.get('/api/integrations/ai/status',auth,(_req,res)=>{const providers=configuredAIProviders();res.json({primary:'deepseek',provider:'deepseek',providers,...Object.fromEntries(Object.entries(providers).map(([name,ok])=>[`${name}Configured`,ok])),keysConfigured:Object.values(providers).some(Boolean),operational:null,keysStoredOnServer:true,elevenLabsConfigured:Boolean(process.env.ELEVENLABS_API_KEY?.trim()),elevenLabsVoiceConfigured:Boolean(process.env.ELEVENLABS_VOICE_ID?.trim()),providerOrder:aiProviderOrder(),status:Object.values(providers).some(Boolean)?'keys_configured_test_required':'no_keys_configured'});});
 app.post('/api/integrations/ai/test',auth,async(_req,res)=>{try{const report=await testAIProviders();if(!report.configured.length)return safe(res,503,'AI_KEYS_NOT_CONFIGURED','DeepSeek is not configured. Add DEEPSEEK_API_KEY in Render.');return res.json({...report,ok:report.operational,message:report.operational?`${report.connected.length} AI provider(s) connected successfully.`:'API keys are present, but none of the configured providers completed the test.'});}catch(err){console.error('AI provider diagnostics failed:',err?.message||err);return safe(res,500,'AI_DIAGNOSTICS_FAILED','Could not complete AI provider diagnostics. Check server logs.');}});
-// ElevenLabs is a speech/audio provider, not a chat-completion provider.
-// Keep it separate from the LLM fallback chain and keep its API key server-side.
+ // ElevenLabs is a speech/audio provider, not a chat-completion provider.
+ // Keep it separate from the LLM fallback chain and keep its API key server-side.
 function elevenLabsSafeError(status, body){
  const detail=String(body?.detail?.message||body?.detail||body?.message||'ElevenLabs request failed.').replace(/(xi-api-key|api[_ -]?key)[=: ]+[^ ,;]+/gi,'$1=[REDACTED]').slice(0,220);
  const category=status===401?'invalid_or_expired_api_key':status===403?'key_permission_or_account_access':status===429?'rate_limit_or_quota':status>=500?'provider_service_error':status===422?'invalid_voice_model_or_input':'request_failed';
@@ -347,6 +389,7 @@ app.post('/api/integrations/ai/draft',auth,async(req,res)=>{
  try{const result=await generateWithGateway(prompt,context);res.json({draft:result.text,model:result.model,provider:result.provider,note:'Review AI output before use. Do not submit confidential or sensitive data unless authorised.'});}
  catch(err){if(process.env.NODE_ENV!=='production')console.error('Universal AI Gateway failed:',err?.provider||'',err?.status||err?.code||err?.message);res.status(503).json({error:{code:'AI_GATEWAY_UNAVAILABLE',message:err?.code==='NO_PROVIDER_KEYS'?'No AI API keys are configured on the server. Add at least one working provider key in Render.':'DeepSeek could not complete the request. Check its API key, model access, billing and connection in AI Settings.',failures:err?.failures||[]}});}
 });
+
 // Workspace collaboration endpoints. Every request is authenticated and checked against the selected workspace.
 app.use('/api/team',auth,async(req,res,next)=>{
  const workspaceId=String(req.headers['x-workspace-id']||'');
