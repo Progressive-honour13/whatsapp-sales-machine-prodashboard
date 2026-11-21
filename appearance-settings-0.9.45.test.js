@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
-const publicApp = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+const app = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
+const publicApp = readFileSync(new URL('./public/app.js', import.meta.url), 'utf8');
 test('Appearance settings has its own panel and theme controls', () => {
   assert.match(app, /settingsSection==='appearance'\)panel=/);
   assert.match(app, /data-action="theme-light"/);
