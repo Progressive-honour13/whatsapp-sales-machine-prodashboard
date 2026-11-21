@@ -21,9 +21,9 @@ Latest completed CI run for audit commit `1d76f15a81850f53feb20987a09dcbaa041086
 2. RPC execution privileges are revoked from PUBLIC, anon and authenticated; service_role receives execute.
 3. Membership insert uses `ON CONFLICT` and checks affected rows, protecting against concurrent invitation attempts that race to add the same membership.
 4. Server invitation role validation no longer accepts the unsupported `member` role, which conflicts with the role constraint in the schema.
-5. Regression tests added for invite locking, expiry/use checks, idempotent membership conflict, RPC privilege restrictions, auth token verification, workspace membership checks and role-based API permissions.
+5. Regression tests added for invite locking, expiry/use checks, idempotent membership conflict, RPC privilege restrictions, auth token verification, workspace membership checks and role-based API permissions. Admin-role invitations are now restricted to workspace owners; workspace admins can invite other supported non-admin roles. Invitation codes are explicitly single-use (7-day expiry).
 6. The generic `/api/data` routes now apply a role permission matrix on the audit branch (owner/admin/manager full access; sales/support/finance/educator/department_head scoped access; auditor and data_protection read-only). CI verifies the matrix and route guards.
-7. A **draft, not applied** RLS migration is included at `supabase/migrations/20261121_workspace_role_rls_permissions.sql`. It requires staging review, actual authenticated tests and approval before production application. Latest review also extended role-aware policies to `wsm_team_collaboration`: read-only roles can read; non-admin team roles can create and manage only their own collaboration records; owner/admin/manager can manage records workspace-wide.
+7. A **draft, not applied** RLS migration is included at `supabase/migrations/20261121_workspace_role_rls_permissions.sql`. It requires staging review, actual authenticated tests and approval before production application. Latest review also extended role-aware policies to `wsm_team_collaboration`: read-only roles can read; non-admin team roles can create and manage only their own collaboration records; owner/admin/manager can manage records workspace-wide. A separate invitation-route hardening now prevents workspace admins from inviting additional admins.
 
 ## Code-reviewed foundations (not live passes)
 
@@ -76,4 +76,4 @@ Production deployment and migrations are intentionally not performed.
 
 ## Acceptance
 
-Do not label Authentication, Workspace Isolation, or Roles as **VERIFIED IN PRODUCTION** until the live tests above pass. Automated CI passing is evidence of source/test health, not proof of production database security.
+Do not label Authentication, Workspace Isolation, or Roles as **VERIFIED IN PRODUCTION** until the live tests above pass. Automated CI passing is evidence of source/test health, not proof of production database security. Latest fully completed CI on commit `dbf69cf1e56ee760595662bd16376e969359b5d9` passed 200 tests across Node 20/22/24. Subsequent owner-only-admin-invite changes are awaiting CI on commit `6fca6aa23b77d3f00af4d47b679b965d40e0eebb`.
