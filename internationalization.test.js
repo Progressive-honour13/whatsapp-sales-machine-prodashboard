@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
-const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+const app=fs.readFileSync(new URL('./public/app.js',import.meta.url),'utf8');
+const html=fs.readFileSync(new URL('./public/index.html',import.meta.url),'utf8');
 test('regional preferences detect browser locale and country currency defaults',()=>{
  assert.match(app,/REGION_CURRENCY/);assert.match(app,/navigator\.languages/);assert.match(app,/activeLocale/);assert.match(app,/new Intl\.NumberFormat\(activeLocale/);assert.match(app,/new Intl\.DateTimeFormat\(activeLocale/);
 });
