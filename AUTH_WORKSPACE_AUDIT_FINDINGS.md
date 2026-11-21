@@ -6,11 +6,11 @@ Scope: source review and CI; live Supabase/Render user flows have not been execu
 
 ## Verified automated evidence
 
-Latest completed CI run for commit `15200038f37da492106844ff1ac0845cc273f161`:
+Latest completed CI run for commit `6fd7a7c319529a262fd30c06345fe9e5b550b684`:
 - Node 20, 22, and 24: successful.
 - Syntax check: successful.
 - `npm audit --omit=dev --audit-level=high`: successful.
-- Automated tests: 197 passed, 0 failed.
+- Automated tests: **198 passed, 0 failed**.
 - HTTP smoke: `/api/health` returned 200; `/app.js` returned 200; `/server.js` and `/public/server.js` returned 404.
 - Smoke run was against CI's isolated app with Supabase unconfigured, not production.
 
@@ -20,7 +20,8 @@ Latest completed CI run for commit `15200038f37da492106844ff1ac0845cc273f161`:
 2. RPC execution privileges are revoked from PUBLIC, anon and authenticated; service_role receives execute.
 3. Membership insert uses `ON CONFLICT` and checks affected rows, protecting against concurrent invitation attempts that race to add the same membership.
 4. Server invitation role validation no longer accepts the unsupported `member` role, which conflicts with the role constraint in the schema.
-5. Regression tests added for invite locking, expiry/use checks, idempotent membership conflict, RPC privilege restrictions, auth token verification and workspace membership checks.
+5. Regression tests added for invite locking, expiry/use checks, idempotent membership conflict, RPC privilege restrictions, auth token verification, workspace membership checks and role-based API permissions.
+6. The generic `/api/data` routes now apply a role permission matrix on the audit branch (owner/admin/manager full access; sales/support/finance/educator/department_head scoped access; auditor and data_protection read-only). CI verifies the matrix and the route guards.
 
 ## Code-reviewed foundations (not live passes)
 
@@ -32,15 +33,24 @@ Latest completed CI run for commit `15200038f37da492106844ff1ac0845cc273f161`:
 
 ## Important outstanding risk: role-level permissions
 
-Core RLS policies generally authorize CRUD by workspace membership, not by the member's specific role. The schema includes an explicit note that fine-grained role policies are not yet implemented. The server's generic `/api/data` CRUD routes also do not enforce a per-role permission matrix.
+Core RLS policies generally authorize CRUD by workspace membership, not by the member's specific role. The schema includes an explicit note that fine-grained role policies are not yet implemented. The audit branch now has server-side per-role route guards, and automated tests pass for that matrix. However, direct authenticated Supabase access is still protected by the older membership-only RLS policies, so the role matrix is not yet enforced at the database layer.
 
-Therefore, cross-workspace membership isolation is code-reviewed, but role-based permissions are **NOT VERIFIED / NOT ACCEPTED**. This requires a defined role-permission matrix, server enforcement, corresponding RLS policy enforcement for direct Supabase access, and regression tests.
+Therefore, role permissions are **PARTIALLY IMPLEMENTED / NOT VERIFIED IN PRODUCTION**. The audit-branch server matrix and regression tests are passing; corresponding RLS role enforcement, direct authenticated database access tests and end-to-end role testing remain.
+
+## Live Supabase read-only security checks performed
+
+A controlled SQL transaction simulated the `authenticated` database role and set the JWT subject to existing user IDs, then rolled back. Results:
+- User `422c01de-35b7-427b-8e62-903a1b9affc1` could see their own membership row in workspace `789834b7-12a9-49ce-b22e-4d545f8e7a76` (1 row).
+- The same user could not pass `is_workspace_member()` for workspace `ed52c1b1-c131-4a6e-bfd6-7f463c03aa59` (false), and foreign membership query returned 0 rows.
+- User `9001dd9f-3205-4012-96e8-6b4e84a498b3` saw only their 2 membership rows when querying their own membership records.
+
+These are **live database RLS/function checks using a simulated JWT subject**, not actual Supabase Auth tokens or browser sessions. No records were inserted/updated/deleted and each transaction rolled back.
 
 ## Live tests blocked / pending
 
-- Real Supabase sign-up, login, invalid password, session persistence, refresh, logout, recovery and redirect behavior.
-- Two real test users and two workspaces; direct IDOR attempts for read/update/delete.
-- Live RLS verification through authenticated clients.
+- Real Supabase sign-up, login, invalid password, session persistence, refresh, logout, recovery and redirect behavior with actual Auth tokens.
+- Two real test users and workspaces; direct IDOR attempts for read/update/delete against business records.
+- Direct authenticated client testing of role-based RLS (role policies are not yet installed).
 - Invite creation, acceptance, expiry, reuse, removal/revocation, and concurrent redemption against the configured database.
 - Deployment and migration application to production are intentionally not performed.
 
