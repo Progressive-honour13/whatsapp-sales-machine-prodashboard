@@ -46,3 +46,15 @@ test('generic workspace data API enforces read/write/delete permissions by role'
  for(const action of ['read','write','delete'])assert.ok(server.includes(`requireDataPermission(req,res,'${action}',t)`));
  assert.ok(server.includes("ROLE_PERMISSION_DENIED"));
 });
+
+test('draft role RLS migration scopes core CRUD policies by workspace role',()=>{
+ const migration=fs.readFileSync(new URL('../supabase/migrations/20261121_workspace_role_rls_draft.sql',import.meta.url),'utf8');
+ assert.match(migration,/DRAFT SECURITY MIGRATION/);
+ assert.match(migration,/security definer/);
+ assert.match(migration,/auth\.uid\(\)/);
+ assert.match(migration,/wsm_role_can/);
+ assert.match(migration,/for select to authenticated using/);
+ assert.match(migration,/for insert to authenticated with check/);
+ assert.match(migration,/for update to authenticated using/);
+ assert.match(migration,/for delete to authenticated using/);
+});
