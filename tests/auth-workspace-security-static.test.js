@@ -58,3 +58,15 @@ test('draft role RLS migration scopes core CRUD policies by workspace role',()=>
  assert.match(migration,/for update to authenticated using/);
  assert.match(migration,/for delete to authenticated using/);
 });
+
+test('role-aware RLS migration restricts direct Supabase table access by workspace role',()=>{
+ const roleMigration=fs.readFileSync(new URL('../supabase/migrations/20261121_workspace_role_rls_permissions.sql',import.meta.url),'utf8');
+ assert.match(roleMigration,/CREATE OR REPLACE FUNCTION public\.wsm_has_workspace_permission/);
+ assert.match(roleMigration,/SECURITY DEFINER/);
+ assert.match(roleMigration,/REVOKE ALL ON FUNCTION public\.wsm_has_workspace_permission/);
+ assert.match(roleMigration,/GRANT EXECUTE ON FUNCTION public\.wsm_has_workspace_permission[^;]+TO authenticated,service_role/);
+ for(const tbl of ['contacts','tasks','products','message_templates','opportunities','conversations','messages','orders','subscriptions'])assert.match(roleMigration,new RegExp(tbl));
+ assert.match(roleMigration,/WHEN 'auditor' THEN p_action='select'/);
+ assert.match(roleMigration,/WHEN 'data_protection' THEN p_action='select' AND p_table='contacts'/);
+ assert.match(roleMigration,/audit_role_select/);
+});
