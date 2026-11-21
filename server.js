@@ -234,16 +234,21 @@ app.post('/api/wallet/deposit/initialize',auth,async(req,res)=>{
   res.json({authorizationUrl:result.data.authorization_url,reference,amount,currency:'NGN'});
  }catch(err){if(process.env.NODE_ENV!=='production')console.error('Wallet deposit initialize:',err.message);return safe(res,502,'WALLET_DEPOSIT_INITIALIZE_FAILED','Could not start the deposit. Confirm the wallet migration and Paystack configuration.');}
 });
+async function verifyAndCreditWalletDeposit(reference,expectedUserId=null){
+ if(!walletConfigured())throw Object.assign(new Error('Wallet deposit verification is not configured.'),{status:503,code:'WALLET_DEPOSIT_NOT_CONFIGURED'});
+ if(!/^wsmwallet_[a-f0-9]{32}$/.test(String(reference||'')))throw Object.assign(new Error('Invalid wallet deposit reference.'),{status:422,code:'INVALID_WALLET_REFERENCE'});
+ const result=await providerJson(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,{headers:{Authorization:`Bearer ${process.env.PAYSTACK_SECRET_KEY}`}});
+ const tx=result.data||{},meta=tx.metadata||{},userId=String(meta.user_id||'');
+ if(tx.status!=='success'||String(tx.reference)!==reference||meta.wallet_deposit!==true||tx.currency!=='NGN'||(expectedUserId&&userId!==expectedUserId))throw Object.assign(new Error('Paystack has not verified this successful deposit for the wallet owner.'),{status:409,code:'DEPOSIT_NOT_VERIFIED'});
+ const {data,error}=await adminDb.rpc('wsm_wallet_credit_verified_deposit',{p_user_id:userId,p_reference:reference,p_amount_minor:Number(tx.amount)});
+ if(error)throw error;return {credited:true,reference,amount_minor:Number(tx.amount),account:data?.account};
+}
 app.post('/api/wallet/deposit/verify',auth,async(req,res)=>{
  const reference=String(req.body?.reference||'').trim();
  if(!walletConfigured())return safe(res,503,'WALLET_DEPOSIT_NOT_CONFIGURED','Wallet deposits are not configured.');
  if(!/^wsmwallet_[a-f0-9]{32}$/.test(reference))return safe(res,422,'INVALID_WALLET_REFERENCE','Invalid wallet deposit reference.');
- try{const result=await providerJson(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,{headers:{Authorization:`Bearer ${process.env.PAYSTACK_SECRET_KEY}`}});
-  const tx=result.data||{},meta=tx.metadata||{};
-  if(tx.status!=='success'||String(tx.reference)!==reference||String(meta.user_id)!==req.user.id||meta.wallet_deposit!==true||tx.currency!=='NGN')return safe(res,409,'DEPOSIT_NOT_VERIFIED','Paystack did not verify a successful deposit belonging to this wallet.');
-  const {data,error}=await adminDb.rpc('wsm_wallet_credit_verified_deposit',{p_user_id:req.user.id,p_reference:reference,p_amount_minor:Number(tx.amount)});
-  if(error)throw error;res.json({credited:true,reference,amount_minor:Number(tx.amount),account:data?.account});
- }catch(err){if(process.env.NODE_ENV!=='production')console.error('Wallet deposit verify:',err.message);return safe(res,502,'WALLET_DEPOSIT_VERIFY_FAILED','Could not verify or credit the deposit. Contact support with the transaction reference.');}
+ try{const result=await verifyAndCreditWalletDeposit(reference,req.user.id);res.json(result)}
+ catch(err){if(process.env.NODE_ENV!=='production')console.error('Wallet deposit verify:',err.message);return safe(res,err.status||502,err.code||'WALLET_DEPOSIT_VERIFY_FAILED','Could not verify or credit the deposit. Contact support with the transaction reference.');}
 });
 app.post('/api/wallet/send',auth,async(req,res)=>{
  if(!adminDb)return safe(res,503,'WALLET_NOT_CONFIGURED','Wallet database is not configured.');
@@ -347,7 +352,7 @@ app.post('/api/webhooks/paystack',async(req,res)=>{
  const a=Buffer.from(signature),b=Buffer.from(expected);
  if(a.length!==b.length||!crypto.timingSafeEqual(a,b))return safe(res,401,'INVALID_WEBHOOK_SIGNATURE','Webhook signature could not be verified.');
  const event=req.body||{};if(event.event!=='charge.success')return res.status(200).json({received:true,ignored:true});
- const reference=String(event.data?.reference||'');
+ const reference=String(event.data?.reference||'');if(event.data?.metadata?.wallet_deposit===true){try{const credit=await verifyAndCreditWalletDeposit(reference,null);return res.status(200).json({received:true,walletCredited:true,reference:credit.reference})}catch(err){if(process.env.NODE_ENV!=='production')console.error('Wallet deposit webhook:',err.message);return safe(res,err.status||502,err.code||'WALLET_WEBHOOK_FAILED','Wallet deposit could not be verified and credited.')}}
  try{const activated=await verifyPaystackAndActivate(reference,null);return res.status(200).json({received:true,activated:true,reference:activated.reference});}
  catch(err){if(process.env.NODE_ENV!=='production')console.error('Paystack webhook activation failed:',err.message);return safe(res,err.status||502,err.code||'WEBHOOK_ACTIVATION_FAILED',err.message||'Webhook processing failed.');}
 });
