@@ -502,5 +502,5 @@ app.delete('/api/data/:table/:id',async(req,res)=>{
 app.use('/api',(_req,res)=>safe(res,404,'API_ROUTE_NOT_FOUND','API route does not exist.'));
 app.use(express.static(path.join(root,'public')));
 app.get('*',(_req,res)=>res.sendFile(path.join(root,'public','index.html')));
-app.use((err,_req,res,_next)=>{if(process.env.NODE_ENV!=='production')console.error(err);safe(res,500,'INTERNAL_ERROR','Something went wrong. Try again.');});
+app.use((err,_req,res,_next)=>{Sentry.captureException(err);if(process.env.NODE_ENV!=='production')console.error(err);safe(res,500,'INTERNAL_ERROR','Something went wrong. Try again.');});
 app.listen(PORT,()=>console.log(`WSM Pro running on port ${PORT}`));
