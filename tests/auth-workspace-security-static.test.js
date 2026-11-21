@@ -78,4 +78,5 @@ test('role-aware RLS migration restricts direct Supabase table access by workspa
  assert.match(roleMigration,/collaboration_role_delete/);
  assert.match(roleMigration,/created_by=auth\.uid\(\)/);
  assert.match(roleMigration,/collaboration_admin/);
+ assert.match(roleMigration,/WHEN 'finance' THEN[\s\S]*WHEN 'insert' THEN p_table='orders'[\s\S]*WHEN 'update' THEN p_table='orders'/);
 });
