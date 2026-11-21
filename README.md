@@ -47,3 +47,8 @@ See `START_HERE.md` and `SETUP.md`. Apply existing migrations in order, then app
 ## Verification boundary
 
 The included syntax checks and automated tests passed during packaging. They validate source-level contracts, route guards, pricing catalogue, migrations, navigation and media assets. They do not prove live Render deployment, Supabase migration execution, Paystack payment activation, or third-party API credentials. Those require deployment smoke tests using the actual connected accounts.
+
+
+## API integrations (0.9.50 development branch)
+
+This branch stages optional OpenRouter fallback, Sentry server error monitoring, Resend transactional email test, and PostHog synthetic analytics test. Existing APIs are preserved. Automatic PostHog user tracking is intentionally disabled. See `docs/API_INTEGRATION_PHASE1.md`. Not production-approved until tests and live provider verification pass.
