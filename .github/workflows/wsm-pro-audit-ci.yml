@@ -33,11 +33,16 @@ jobs:
           SERVER_PID=$!
           trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
           for i in $(seq 1 20); do
-            if curl -fsS http://127.0.0.1:3000/api/health > /tmp/wsm-health.json; then break; fi
+            if curl -sS http://127.0.0.1:3000/api/health > /tmp/wsm-health.json 2>/dev/null; then break; fi
             sleep 1
           done
-          grep -q '"version":"0.9.49"' /tmp/wsm-health.json
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/app.js)" = "200"
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/server.js)" = "404"
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/public/server.js)" = "404"
+          echo "Health response:"
           cat /tmp/wsm-health.json
+          APP_STATUS=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/app.js)
+          SERVER_STATUS=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/server.js)
+          PUBLIC_SERVER_STATUS=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/public/server.js)
+          echo "app.js HTTP=$APP_STATUS; /server.js HTTP=$SERVER_STATUS; /public/server.js HTTP=$PUBLIC_SERVER_STATUS"
+          grep -q '"version":"0.9.49"' /tmp/wsm-health.json
+          test "$APP_STATUS" = "200"
+          test "$SERVER_STATUS" = "404"
+          test "$PUBLIC_SERVER_STATUS" = "404"
