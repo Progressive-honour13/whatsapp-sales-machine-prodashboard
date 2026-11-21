@@ -32,6 +32,10 @@ Annual plans provide 12 months of access for the price of 10 monthly payments. R
 - Two owned workspaces remain free.
 - Paid integrations and premium API actions are denied by the backend unless an active qualifying subscription is confirmed.
 
+## Business suite expansion roadmap
+
+The planned expansion of e-commerce, inventory, finance, procurement, support, marketing, operations, collaboration, automation, analytics and industry workspaces is documented in [`docs/WSM_PRO_BUSINESS_SUITE_EXPANSION.md`](docs/WSM_PRO_BUSINESS_SUITE_EXPANSION.md). This is a roadmap only; features are not considered implemented until they pass acceptance testing.
+
 ## Local setup
 
 1. Use Node.js 20 or later.
