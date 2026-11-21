@@ -69,7 +69,7 @@ Performance advisor:
 - Two controlled test users/workspaces; direct IDOR attempts for read/update/delete against business records.
 - Direct authenticated client testing of role-based RLS. The role migration is not installed; connector simulation failed to establish `auth.uid()`, so tenant isolation has not been runtime-proven.
 - Invite creation, acceptance, expiry, reuse, removal/revocation and concurrent redemption against the configured database.
-- Live Render verification and post-deployment smoke tests.
+- Live Render verification and post-deployment smoke tests. An external web fetch attempt to the Render URL was inaccessible/cache-miss in this environment; this does **not** prove the service is down, so live status remains unverified.
 - Enable leaked-password protection and assess remaining security-advisor WARN items.
 
 Production deployment and migrations are intentionally not performed.
