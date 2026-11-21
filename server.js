@@ -192,14 +192,10 @@ app.post('/api/workspaces/join',auth,async(req,res)=>{
  if(!adminDb)return safe(res,503,'ADMIN_DATABASE_REQUIRED','Workspace joining is not configured.');
  const code=String(req.body?.invite_code||'').trim().toLowerCase();if(!/^[a-f0-9]{36}$/.test(code))return safe(res,422,'INVALID_INVITE_CODE','Enter the complete invitation code.');
  const tokenHash=crypto.createHash('sha256').update(code).digest('hex');
- const {data:invite,error}=await adminDb.from('wsm_workspace_invites').select('*').eq('token_hash',tokenHash).gt('expires_at',new Date().toISOString()).maybeSingle();
- if(error||!invite||Number(invite.uses)>=Number(invite.max_uses))return safe(res,404,'INVITE_INVALID_OR_EXPIRED','This invitation is invalid, expired or already used. Ask the workspace owner for a new code.');
- const {data:existing}=await adminDb.from('workspace_members').select('workspace_id').eq('workspace_id',invite.workspace_id).eq('user_id',req.user.id).maybeSingle();
- if(existing)return res.json({joined:true,already_member:true,workspace_id:invite.workspace_id});
- const {error:insertError}=await adminDb.from('workspace_members').insert({workspace_id:invite.workspace_id,user_id:req.user.id,role:invite.role});
- if(insertError)return safe(res,400,'WORKSPACE_JOIN_FAILED','Could not join this workspace. Ask its owner to check membership settings.');
- await adminDb.from('wsm_workspace_invites').update({uses:Number(invite.uses)+1}).eq('id',invite.id).eq('uses',invite.uses);
- res.json({joined:true,workspace_id:invite.workspace_id,role:invite.role});
+ const {data,error}=await adminDb.rpc('redeem_workspace_invite',{p_token_hash:tokenHash,p_user_id:req.user.id});
+ if(error){if(process.env.NODE_ENV!=='production')console.error('Invitation redemption RPC failed:',error.message);return safe(res,503,'INVITE_REDEMPTION_FAILED','Could not safely redeem this invitation. Apply the invitation redemption migration and retry.');}
+ if(!data?.ok)return safe(res,404,'INVITE_INVALID_OR_EXPIRED','This invitation is invalid, expired or already used. Ask the workspace owner for a new code.');
+ return res.json({joined:true,already_member:Boolean(data.already_member),workspace_id:data.workspace_id,role:data.role});
 });
 app.get('/api/me',auth,async(req,res)=>{
  const {data,error}=await req.db.from('workspace_members').select('workspace_id,role,workspaces(id,name,business_type,currency)').eq('user_id',req.user.id);
