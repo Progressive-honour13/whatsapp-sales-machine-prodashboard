@@ -462,8 +462,20 @@ app.patch('/api/team/tasks/:id/assignment',async(req,res)=>{
  const {data,error}=await req.db.from('tasks').update({assigned_to:assignedTo,updated_at:new Date().toISOString()}).eq('workspace_id',req.activeWorkspaceId).eq('id',req.params.id).select('*').maybeSingle();
  if(error)return safe(res,400,'TASK_ASSIGNMENT_FAILED','Could not assign this task. Apply the collaboration migration and retry.');if(!data)return safe(res,404,'TASK_NOT_FOUND','Task not found in this workspace.');res.json({data});
 });
+// Workspace role permissions for the generic data API. Access is denied by default.
+const roleDataPermissions={
+ owner:{read:'*',write:'*',delete:'*'},admin:{read:'*',write:'*',delete:'*'},manager:{read:'*',write:'*',delete:'*'},
+ sales:{read:['contacts','tasks','opportunities','message_templates','products'],write:['contacts','tasks','opportunities','message_templates'],delete:['tasks']},
+ support:{read:['contacts','tasks','conversations','messages','message_templates'],write:['contacts','tasks','conversations','messages','message_templates'],delete:[]},
+ finance:{read:['contacts','opportunities','products','orders','transactions','reports'],write:['orders','transactions'],delete:[]},
+ educator:{read:['contacts','tasks','education','courses','message_templates'],write:['tasks','education','courses'],delete:[]},
+ department_head:{read:['contacts','tasks','opportunities','products','reports','team'],write:['contacts','tasks','opportunities','products'],delete:['tasks']},
+ auditor:{read:'*',write:[],delete:[]},data_protection:{read:['contacts','workspace_members','reports'],write:[],delete:[]}
+};
+function roleAllows(role,action,table){const rule=roleDataPermissions[String(role||'').toLowerCase()]?.[action];return rule==='*'||Array.isArray(rule)&&rule.includes(table);}
+function requireDataPermission(req,res,action,table){if(roleAllows(req.workspaceRole,action,table))return true;safe(res,403,'ROLE_PERMISSION_DENIED',`Your workspace role does not have permission to ${action} ${table.replaceAll('_',' ')}.`);return false;}
 app.get('/api/data/:table',async(req,res)=>{
- const t=req.params.table;if(!tables.has(t))return safe(res,404,'UNKNOWN_RESOURCE','Resource not available.');
+ const t=req.params.table;if(!tables.has(t))return safe(res,404,'UNKNOWN_RESOURCE','Resource not available.');if(!requireDataPermission(req,res,'read',t))return;
  const limit=Math.min(Math.max(Number(req.query.limit||100),1),500);let q=req.db.from(t).select('*').eq('workspace_id',req.activeWorkspaceId).order('created_at',{ascending:false}).limit(limit);
  const search=String(req.query.search||'').trim().replace(/[%_,]/g,'').slice(0,100);
  if(search){const col=t==='tasks'?'title':t==='opportunities'?'title':'name';q=q.ilike(col,`%${search}%`);}
@@ -471,7 +483,7 @@ app.get('/api/data/:table',async(req,res)=>{
  res.json({data:data||[]});
 });
 app.post('/api/data/:table',async(req,res)=>{
- const t=req.params.table;if(!tables.has(t))return safe(res,404,'UNKNOWN_RESOURCE','Resource not available.');
+ const t=req.params.table;if(!tables.has(t))return safe(res,404,'UNKNOWN_RESOURCE','Resource not available.');if(!requireDataPermission(req,res,'write',t))return;
  const parsed=schemas[t].safeParse(req.body);if(!parsed.success)return res.status(422).json({error:{code:'VALIDATION_FAILED',message:'Review the submitted fields.',fields:parsed.error.flatten()}});
  const plan=WSM_TEST_MODE?{tier:4}:await activePlanFor(req.user.id);const tierName=['free','basic','growth','business','enterprise'][plan.tier]||'free';const cap=WSM_TEST_MODE?null:recordLimits[tierName]?.[t];
  if(Number.isFinite(cap)){const {count,error:countError}=await req.db.from(t).select('id',{count:'exact',head:true}).eq('workspace_id',req.activeWorkspaceId);if(countError)return safe(res,503,'USAGE_LIMIT_CHECK_FAILED','Could not verify your plan usage. Please retry.');if(Number(count||0)>=cap)return res.status(402).json({error:{code:'PLAN_RECORD_LIMIT_REACHED',message:`Your ${tierName.toUpperCase()} plan allows ${cap.toLocaleString('en-NG')} ${t.replaceAll('_',' ')} records per workspace. Upgrade your plan to increase this limit.`,limit:cap,plan:tierName}});}
@@ -480,7 +492,7 @@ app.post('/api/data/:table',async(req,res)=>{
  res.status(201).json({data});
 });
 app.patch('/api/data/:table/:id',async(req,res)=>{
- const t=req.params.table;if(!tables.has(t))return safe(res,404,'UNKNOWN_RESOURCE','Resource not available.');
+ const t=req.params.table;if(!tables.has(t))return safe(res,404,'UNKNOWN_RESOURCE','Resource not available.');if(!requireDataPermission(req,res,'write',t))return;
  const parsed=schemas[t].partial().safeParse(req.body);if(!parsed.success)return res.status(422).json({error:{code:'VALIDATION_FAILED',message:'Review the submitted fields.'}});
  if(!Object.keys(parsed.data).length)return safe(res,400,'EMPTY_UPDATE','Provide a field to update.');
  const {data,error}=await req.db.from(t).update({...parsed.data,updated_at:new Date().toISOString()}).eq('workspace_id',req.activeWorkspaceId).eq('id',req.params.id).select('*').maybeSingle();
@@ -489,7 +501,7 @@ app.patch('/api/data/:table/:id',async(req,res)=>{
  res.json({data});
 });
 app.delete('/api/data/:table/:id',async(req,res)=>{
- const t=req.params.table;if(!tables.has(t))return safe(res,404,'UNKNOWN_RESOURCE','Resource not available.');
+ const t=req.params.table;if(!tables.has(t))return safe(res,404,'UNKNOWN_RESOURCE','Resource not available.');if(!requireDataPermission(req,res,'delete',t))return;
  const {data,error}=await req.db.from(t).delete().eq('workspace_id',req.activeWorkspaceId).eq('id',req.params.id).select('id').maybeSingle();
  if(error)return safe(res,400,'DELETE_FAILED','Could not delete record.');
  if(!data)return safe(res,404,'NOT_FOUND','Record not found or permission denied.');
