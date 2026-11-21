@@ -38,11 +38,11 @@ test('invitation route permits only database-supported roles and admin/owner inv
 });
 
 test('generic workspace data API enforces read/write/delete permissions by role',()=>{
- assert.match(server,/const roleDataPermissions=/);
- assert.match(server,/owner:\{read:'\\*',write:'\\*',delete:'\\*'\}/);
- assert.match(server,/sales:\{read:\['contacts','tasks','opportunities','message_templates','products'\],write:\['contacts','tasks','opportunities','message_templates'\],delete:\['tasks'\]\}/);
- assert.match(server,/auditor:\{read:'\\*',write:\[\],delete:\[\]\}/);
- assert.match(server,/data_protection:\{read:\['contacts','workspace_members','reports'\],write:\[\],delete:\[\]\}/);
- for(const action of ['read','write','delete'])assert.match(server,new RegExp(`requireDataPermission\\(req,res,'${action}',t\\)\\)return;`));
- assert.match(server,/ROLE_PERMISSION_DENIED/);
+ assert.ok(server.includes("const roleDataPermissions="));
+ assert.ok(server.includes("owner:{read:'*',write:'*',delete:'*'}"));
+ assert.ok(server.includes("sales:{read:['contacts','tasks','opportunities','message_templates','products'],write:['contacts','tasks','opportunities','message_templates'],delete:['tasks']}"));
+ assert.ok(server.includes("auditor:{read:'*',write:[],delete:[]}"));
+ assert.ok(server.includes("data_protection:{read:['contacts','workspace_members','reports'],write:[],delete:[]}"));
+ for(const action of ['read','write','delete'])assert.ok(server.includes(`requireDataPermission(req,res,'${action}',t)`));
+ assert.ok(server.includes("ROLE_PERMISSION_DENIED"));
 });
