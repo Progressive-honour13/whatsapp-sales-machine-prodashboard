@@ -380,7 +380,7 @@ async function importContactsFile(file){
  }catch(e){status.classList.remove('hidden');status.classList.add('error');status.textContent=e.message||'Could not import this file.';toast(status.textContent,true)}
  finally{const input=$('#contactsImportFile');if(input)input.value=''}
 }
-async function act(action,id,el=null){try{
+async function act(action,id,el=null){try{if(action==='module-local-search'){const q=($('#moduleWorkspaceSearch')?.value||'').trim().toLowerCase();let visible=0;document.querySelectorAll('.module-mini-card,.module-content-card').forEach(card=>{const show=!q||card.textContent.toLowerCase().includes(q);card.classList.toggle('module-search-hidden',!show);if(show)visible++});toast(q?`Showing ${visible} matching workspace sections.`:'Workspace search cleared.');return}
  if(action==='wallet-refresh'){await render();toast('Wallet refreshed.');return}
  if(action==='wallet-copy-handle'){const v=String(el?.dataset?.value||'');if(!v)throw Error('Wallet ID is not available.');await navigator.clipboard.writeText(v);toast('Wallet ID copied.');return}
  if(action==='wallet-deposit'){const amount=Number($('#walletDepositAmount')?.value);if(!Number.isInteger(amount)||amount<100||amount>50000)throw Error('Deposit amount must be between ₦100 and ₦50,000.');const result=await api('/api/wallet/deposit/initialize',{method:'POST',body:JSON.stringify({amount,idempotency_key:crypto.randomUUID()})});if(!result.authorizationUrl)throw Error('Payment link was not returned.');window.location.assign(result.authorizationUrl);return}
