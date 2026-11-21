@@ -1,6 +1,6 @@
 # Authentication & Workspace Audit Findings
 
-Updated: 2026-11-21
+Updated: 2026-11-21 (latest audit pass)
 Branch: `audit/wsm-pro-final-production-verification`
 Scope: source review, CI and read-only live Supabase metadata/advisor inspection. Live Supabase/Render user flows have not been executed.
 
@@ -23,7 +23,7 @@ Latest completed CI run for audit commit `1d76f15a81850f53feb20987a09dcbaa041086
 4. Server invitation role validation no longer accepts the unsupported `member` role, which conflicts with the role constraint in the schema.
 5. Regression tests added for invite locking, expiry/use checks, idempotent membership conflict, RPC privilege restrictions, auth token verification, workspace membership checks and role-based API permissions.
 6. The generic `/api/data` routes now apply a role permission matrix on the audit branch (owner/admin/manager full access; sales/support/finance/educator/department_head scoped access; auditor and data_protection read-only). CI verifies the matrix and route guards.
-7. A **draft, not applied** RLS migration is included at `supabase/migrations/20261121_workspace_role_rls_permissions.sql`. It requires staging review, actual authenticated tests and approval before production application.
+7. A **draft, not applied** RLS migration is included at `supabase/migrations/20261121_workspace_role_rls_permissions.sql`. It requires staging review, actual authenticated tests and approval before production application. Latest review also extended role-aware policies to `wsm_team_collaboration`: read-only roles can read; non-admin team roles can create and manage only their own collaboration records; owner/admin/manager can manage records workspace-wide.
 
 ## Code-reviewed foundations (not live passes)
 
@@ -35,9 +35,9 @@ Latest completed CI run for audit commit `1d76f15a81850f53feb20987a09dcbaa041086
 
 ## Important outstanding risk: role-level permissions
 
-The live database still has membership-based SELECT/INSERT/UPDATE/DELETE policies on the inspected core business tables. The audit branch includes server-side per-role route guards and a draft role-aware RLS migration. The latter has **not been applied or executed against a staging database**.
+The live database still has membership-based SELECT/INSERT/UPDATE/DELETE policies on the inspected core business tables and collaboration records. The audit branch includes server-side per-role route guards and a draft role-aware RLS migration covering core business tables, audit events and team collaboration. The latter has **not been applied or executed against a staging database**.
 
-Therefore role permissions are **PARTIALLY IMPLEMENTED / NOT VERIFIED IN PRODUCTION**. Direct authenticated Supabase access may currently allow workspace members broader table access than the application's server-side role matrix intends, subject to workspace membership.
+Therefore role permissions are **PARTIALLY IMPLEMENTED / NOT VERIFIED IN PRODUCTION**. Direct authenticated Supabase access may currently allow workspace members broader table access than the application's server-side role matrix intends, subject to workspace membership. The collaboration policies were also found to be membership-only in production; the draft migration now scopes them, but this fix remains untested.
 
 ## Live Supabase database inspection
 
