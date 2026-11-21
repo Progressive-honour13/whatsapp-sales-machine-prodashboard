@@ -502,7 +502,9 @@ test('0.9.26 only renders the current paid plan card when the server returns an 
 
 test('0.9.26 unfinished feature screens do not redirect users to unrelated substitute modules',()=>{
  const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
- assert.match(app,/This feature is not being presented as operational/);
+ assert.match(app,/This dedicated workflow is not available yet/);
+ assert.match(app,/data-view="implementation-register"/);
+ assert.match(app,/settings-quick-links/);
  assert.doesNotMatch(app,/feature-route-actions/);
  assert.doesNotMatch(app,/Open WSM Pro Academy/);
 });
