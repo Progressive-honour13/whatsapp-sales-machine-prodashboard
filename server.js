@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import * as Sentry from '@sentry/node';
 import crypto from 'node:crypto';
 import express from 'express';
 import helmet from 'helmet';
@@ -8,6 +9,8 @@ import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { billingProductAt, lifetimeAmountAt, LIFETIME_INTRO_END_AT } from './billing-pricing.js';
 
+const sentryConfigured=Boolean(process.env.SENTRY_DSN?.trim());
+Sentry.init({dsn:process.env.SENTRY_DSN||undefined,environment:process.env.NODE_ENV||'development',release:process.env.WSM_RELEASE||'wsm-pro@0.9.50',sendDefaultPii:false,tracesSampleRate:0});
 const app=express(), root=path.dirname(fileURLToPath(import.meta.url));
 const PORT=Number(process.env.PORT||3000);
 // Temporary owner-controlled verification mode. Enable only while testing; turn off before public launch.
@@ -29,7 +32,7 @@ const schemas={
  opportunities:z.object({title:z.string().trim().min(1).max(220),contact_id:z.string().uuid().optional().nullable(),product_id:z.string().uuid().optional().nullable(),stage:z.enum(['new_lead','interested','qualified','proposal','follow_up','won','lost']).default('new_lead'),estimated_value:z.coerce.number().min(0).default(0),probability:z.coerce.number().int().min(0).max(100).default(10),expected_close_date:z.string().date().optional().nullable(),source:z.string().max(100).optional().nullable(),notes:z.string().max(5000).optional().nullable()})
 };
 const tables=new Set(Object.keys(schemas));
-app.get('/api/health',(_req,res)=>res.json({ok:true,name:'WhatsApp Sales Machine Pro',version:'0.9.49',backend:configured?'supabase-configured':'supabase-needs-configuration'}));
+app.get('/api/health',(_req,res)=>res.json({ok:true,name:'WhatsApp Sales Machine Pro',version:'0.9.50',backend:configured?'supabase-configured':'supabase-needs-configuration'}));
 app.get('/api/config-status',(_req,res)=>res.json({
  supabaseConfigured:configured,
  paystackConfigured:Boolean(process.env.PAYSTACK_SECRET_KEY&&billingAdminConfigured),
@@ -39,10 +42,14 @@ app.get('/api/config-status',(_req,res)=>res.json({
  whatsappWebhookConfigured:Boolean(process.env.WHATSAPP_VERIFY_TOKEN&&process.env.META_APP_SECRET),
  aiConfigured:Object.values(configuredAIProviders()).some(Boolean),
  aiProviders:configuredAIProviders(),
- aiPrimary:'llm7',
+ aiPrimary:String(process.env.AI_PRIMARY_PROVIDER||'llm7'),
  testMode:WSM_TEST_MODE,
  elevenLabsConfigured:Boolean(process.env.ELEVENLABS_API_KEY),
  tinyFishConfigured:Boolean(process.env.TINYFISH_API_KEY?.trim()),
+ openRouterConfigured:Boolean(process.env.OPENROUTER_API_KEY?.trim()),
+ resendConfigured:Boolean(process.env.RESEND_API_KEY?.trim()&&process.env.RESEND_FROM_EMAIL?.trim()),
+ posthogConfigured:Boolean(process.env.POSTHOG_PROJECT_API_KEY?.trim()),
+ sentryConfigured,
  note:'Configuration presence only; Paystack checkout additionally requires the billing migration and server-only service-role key.'
 }));
 async function auth(req,res,next){
@@ -70,6 +77,26 @@ async function auth(req,res,next){
  }
 
 }
+// Operational API tests require authentication and use synthetic or self-directed test data only.
+app.get('/api/integrations/monitoring/status',auth,(_req,res)=>res.json({sentry:{configured:sentryConfigured},posthog:{configured:Boolean(process.env.POSTHOG_PROJECT_API_KEY?.trim()),host:posthogHost()},privacy:{automaticProductAnalytics:false,note:'No automatic product analytics are collected. PostHog integration tests emit synthetic events only.'}}));
+app.post('/api/integrations/sentry/test',auth,async(_req,res)=>{
+ if(!sentryConfigured)return safe(res,503,'SENTRY_NOT_CONFIGURED','Add SENTRY_DSN to Render environment variables.');
+ const eventId=Sentry.captureMessage('WSM Pro Sentry integration test','info');
+ const flushed=await Sentry.flush(2500);
+ return res.json({ok:Boolean(eventId),provider:'sentry',eventId:eventId||null,flushed,note:'Synthetic test event only; no customer record or request body was attached.'});
+});
+function posthogHost(){const raw=String(process.env.POSTHOG_HOST||'https://us.i.posthog.com').trim();try{const u=new URL(raw);return u.protocol==='https:'?u.origin:null}catch{return null}}
+app.post('/api/integrations/posthog/test',auth,async(_req,res)=>{
+ const key=String(process.env.POSTHOG_PROJECT_API_KEY||'').trim(),host=posthogHost();
+ if(!key||!host)return safe(res,503,'POSTHOG_NOT_CONFIGURED','Add POSTHOG_PROJECT_API_KEY and a valid HTTPS POSTHOG_HOST to Render.');
+ try{const response=await fetch(`${host}/capture/`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({api_key:key,event:'wsm_api_integration_test',distinct_id:'wsm-pro-integration-test',properties:{app:'whatsapp-sales-machine-pro',synthetic:true,source:'integration-settings'}}),signal:AbortSignal.timeout(15000)});const body=await response.text();if(!response.ok)return safe(res,502,'POSTHOG_TEST_FAILED','PostHog rejected the synthetic test event. Check the project key and host.');return res.json({ok:true,provider:'posthog',host,status:response.status,note:'Sent one synthetic test event; automatic user analytics are not enabled.',response:body.slice(0,100)});}catch{return safe(res,504,'POSTHOG_TIMEOUT','PostHog did not respond in time. Retry or check provider availability.');}
+});
+app.post('/api/integrations/resend/test',auth,async(_req,res)=>{
+ const key=String(process.env.RESEND_API_KEY||'').trim(),from=String(process.env.RESEND_FROM_EMAIL||'').trim(),to=String(req.user.email||'').trim();
+ if(!key||!from)return safe(res,503,'RESEND_NOT_CONFIGURED','Add RESEND_API_KEY and RESEND_FROM_EMAIL to Render.');
+ if(!to)return safe(res,422,'USER_EMAIL_REQUIRED','Your signed-in account does not have an email address for this test.');
+ try{const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},body:JSON.stringify({from,to,subject:'WSM Pro email integration test',text:'This is a test email from WhatsApp Sales Machine Pro. The Resend integration is connected. No action is required.'}),signal:AbortSignal.timeout(15000)});const body=await response.json().catch(()=>({}));if(!response.ok)return safe(res,502,'RESEND_TEST_FAILED','Resend rejected the test email. Verify the API key and sender domain.');return res.json({ok:true,provider:'resend',emailId:body.id||null,sentToOwnAccount:true,note:'Test email was requested only for the signed-in account.'});}catch{return safe(res,504,'RESEND_TIMEOUT','Resend did not respond in time. Retry or check provider availability.');}
+});
 const billingProducts={
  // Recommended NGN pricing: annual plans are priced at ten monthly payments (two months free).
  basic_monthly:{amount:750000,currency:'NGN',kind:'core',tier:1,label:'Basic Monthly PRO',period:'one month'},
@@ -340,10 +367,10 @@ function llm7Endpoint(){
  if(url.protocol!=='https:'||url.username||url.password)throw Object.assign(new Error('LLM7 endpoint must be a valid HTTPS URL without embedded credentials.'),{provider:'llm7',code:'INVALID_ENDPOINT'});
  return `${url.origin}${url.pathname.replace(/\/$/,'')}/chat/completions`;
 }
-async function requestOpenAICompatible({provider,key,baseUrl,model,prompt,context,allowNoKey=false}){
+async function requestOpenAICompatible({provider,key,baseUrl,model,prompt,context,allowNoKey=false,extraHeaders={}}){
  if(!allowNoKey&&!key?.trim())throw Object.assign(new Error(`${provider} is not configured.`),{provider,code:'NOT_CONFIGURED'});
  if(!model?.trim())throw Object.assign(new Error(`${provider} model is not configured.`),{provider,code:'MODEL_NOT_CONFIGURED'});
- const headers={'Content-Type':'application/json'};
+ const headers={'Content-Type':'application/json',...extraHeaders};
  if(key?.trim())headers.Authorization=`Bearer ${key.trim()}`;
  const response=await fetch(baseUrl,{method:'POST',signal:AbortSignal.timeout(45000),headers,body:JSON.stringify({model,messages:[{role:'system',content:WSM_AI_SYSTEM_PROMPT},{role:'user',content:`Task:\n${prompt}\n\nOptional context:\n${context}`}],max_tokens:1200})});
  const body=await response.json().catch(()=>({}));
@@ -356,20 +383,26 @@ async function requestLLM7(prompt,context){
  const endpoint=llm7Endpoint();
  return requestOpenAICompatible({provider:'llm7',key:process.env.LLM7_API_KEY,baseUrl:endpoint,model:process.env.LLM7_MODEL||'gemini-3-flash',prompt,context,allowNoKey:String(process.env.LLM7_ALLOW_UNAUTHENTICATED??'true').toLowerCase()==='true'});
 }
+async function requestOpenRouter(prompt,context){
+ const key=process.env.OPENROUTER_API_KEY?.trim();
+ const model=process.env.OPENROUTER_MODEL||'openrouter/auto';
+ const headers={'HTTP-Referer':process.env.APP_ORIGIN||'https://whatsapp-sales-machine-prodashboard.onrender.com','X-Title':'WhatsApp Sales Machine Pro'};
+ return requestOpenAICompatible({provider:'openrouter',key,baseUrl:'https://openrouter.ai/api/v1/chat/completions',model,prompt,context,extraHeaders:headers});
+}
 async function requestDeepSeek(prompt,context){
  return requestOpenAICompatible({provider:'deepseek',key:process.env.DEEPSEEK_API_KEY,baseUrl:'https://api.deepseek.com/chat/completions',model:process.env.DEEPSEEK_MODEL||'deepseek-flash',prompt,context});
 }
-const AI_PROVIDERS={llm7:requestLLM7,deepseek:requestDeepSeek};
-const AI_KEY_NAMES={llm7:'LLM7_API_KEY',deepseek:'DEEPSEEK_API_KEY'};
+const AI_PROVIDERS={llm7:requestLLM7,openrouter:requestOpenRouter,deepseek:requestDeepSeek};
+const AI_KEY_NAMES={llm7:'LLM7_API_KEY',openrouter:'OPENROUTER_API_KEY',deepseek:'DEEPSEEK_API_KEY'};
 function configuredAIProviders(){
  const llm7Enabled=String(process.env.LLM7_ENABLED??'true').toLowerCase()!=='false';
  const llm7EndpointValid=(()=>{try{return new URL(process.env.LLM7_BASE_URL||'https://api.llm7.io/v1').protocol==='https:'}catch{return false}})();
- return {llm7:llm7Enabled&&llm7EndpointValid&&Boolean((process.env.LLM7_MODEL||'gemini-3-flash').trim()),deepseek:Boolean(process.env.DEEPSEEK_API_KEY?.trim())};
+ return {llm7:llm7Enabled&&llm7EndpointValid&&Boolean((process.env.LLM7_MODEL||'gemini-3-flash').trim()),openrouter:Boolean(process.env.OPENROUTER_API_KEY?.trim()&&(process.env.OPENROUTER_MODEL||'openrouter/auto').trim()),deepseek:Boolean(process.env.DEEPSEEK_API_KEY?.trim())};
 }
 function aiProviderOrder(){
- const requested=String(process.env.AI_PROVIDER_ORDER||'llm7,deepseek').split(',').map(x=>x.trim().toLowerCase()).filter(x=>Object.hasOwn(AI_PROVIDERS,x));
+ const requested=String(process.env.AI_PROVIDER_ORDER||'llm7,openrouter,deepseek').split(',').map(x=>x.trim().toLowerCase()).filter(x=>Object.hasOwn(AI_PROVIDERS,x));
  const primary=String(process.env.AI_PRIMARY_PROVIDER||'llm7').trim().toLowerCase();
- return [...new Set([...(Object.hasOwn(AI_PROVIDERS,primary)?[primary]:[]),...requested,'llm7','deepseek'])];
+ return [...new Set([...(Object.hasOwn(AI_PROVIDERS,primary)?[primary]:[]),...requested,'llm7','openrouter','deepseek'])];
 }
 function providerErrorCategory(err){const status=Number(err?.status||0);if(err?.name==='TimeoutError'||err?.name==='AbortError')return 'timeout';if(status===401)return 'invalid_or_expired_api_key';if(status===403)return 'provider_permission_or_model_access';if(status===402)return 'billing_or_credit';if(status===404)return 'model_or_endpoint_not_found';if(status===429)return 'rate_limit_or_quota';if(status>=500)return 'provider_service_error';return err?.code||'request_failed';}
 function providerNextStep(category){const steps={invalid_or_expired_api_key:'Check the provider key and account permissions. If LLM7 permits unauthenticated access, leave LLM7_API_KEY empty and keep LLM7_ALLOW_UNAUTHENTICATED=true.',provider_permission_or_model_access:'Check account access and whether this model is enabled for the provider endpoint.',billing_or_credit:'Check provider billing, credits and spending limits.',model_or_endpoint_not_found:'Check LLM7_MODEL or DEEPSEEK_MODEL against the model IDs available to your provider account.',rate_limit_or_quota:'Check provider quota and rate limits, then retry or allow the configured fallback provider to respond.',provider_service_error:'The provider returned an upstream error. Retry later and check its status.',timeout:'The provider did not respond within 45 seconds. Retry or use the fallback provider.',EMPTY:'The provider returned no usable text. Check model compatibility.',INVALID_ENDPOINT:'Set LLM7_BASE_URL to a valid HTTPS OpenAI-compatible API base URL.',request_failed:'Review provider diagnostics and server logs; secret keys are not returned.'};return steps[category]||steps.request_failed;}
@@ -394,7 +427,7 @@ async function testAIProviders(){
  const order=aiProviderOrder(),primary=order.find(p=>configured[p])||'llm7';
  return {results,connected,configured:Object.keys(configured).filter(p=>configured[p]),operational:connected.length>0,primary,providerOrder:order};
 }
-app.get('/api/integrations/ai/status',auth,(_req,res)=>{const providers=configuredAIProviders();res.json({primary:String(process.env.AI_PRIMARY_PROVIDER||'llm7').toLowerCase(),provider:'llm7',providers,...Object.fromEntries(Object.entries(providers).map(([name,ok])=>[`${name}Configured`,ok])),keysConfigured:Object.values(providers).some(Boolean),operational:null,keysStoredOnServer:true,llm7Model:process.env.LLM7_MODEL||'gemini-3-flash',llm7BaseUrl:process.env.LLM7_BASE_URL||'https://api.llm7.io/v1',llm7AuthMode:process.env.LLM7_API_KEY?.trim()?'api_key':(String(process.env.LLM7_ALLOW_UNAUTHENTICATED??'true').toLowerCase()==='true'?'unauthenticated':'api_key_required'),elevenLabsConfigured:Boolean(process.env.ELEVENLABS_API_KEY?.trim()),elevenLabsVoiceConfigured:Boolean(process.env.ELEVENLABS_VOICE_ID?.trim()),providerOrder:aiProviderOrder(),status:Object.values(providers).some(Boolean)?'provider_configured_test_required':'no_providers_configured'});});
+app.get('/api/integrations/ai/status',auth,(_req,res)=>{const providers=configuredAIProviders();res.json({primary:String(process.env.AI_PRIMARY_PROVIDER||'llm7').toLowerCase(),provider:'llm7',providers,...Object.fromEntries(Object.entries(providers).map(([name,ok])=>[`${name}Configured`,ok])),keysConfigured:Object.values(providers).some(Boolean),operational:null,keysStoredOnServer:true,llm7Model:process.env.LLM7_MODEL||'gemini-3-flash',openRouterModel:process.env.OPENROUTER_MODEL||'openrouter/auto',llm7BaseUrl:process.env.LLM7_BASE_URL||'https://api.llm7.io/v1',llm7AuthMode:process.env.LLM7_API_KEY?.trim()?'api_key':(String(process.env.LLM7_ALLOW_UNAUTHENTICATED??'true').toLowerCase()==='true'?'unauthenticated':'api_key_required'),elevenLabsConfigured:Boolean(process.env.ELEVENLABS_API_KEY?.trim()),elevenLabsVoiceConfigured:Boolean(process.env.ELEVENLABS_VOICE_ID?.trim()),providerOrder:aiProviderOrder(),status:Object.values(providers).some(Boolean)?'provider_configured_test_required':'no_providers_configured'});});
 app.post('/api/integrations/ai/test',auth,async(_req,res)=>{try{const report=await testAIProviders();if(!report.configured.length)return safe(res,503,'AI_KEYS_NOT_CONFIGURED','No AI provider is enabled. Check LLM7_ENABLED or configure DEEPSEEK_API_KEY.');return res.json({...report,ok:report.operational,message:report.operational?`${report.connected.length} AI provider(s) completed a live generation test.`:'Configured AI providers did not complete a successful test. Review the provider-specific results.'});}catch(err){console.error('AI provider diagnostics failed:',err?.message||err);return safe(res,500,'AI_DIAGNOSTICS_FAILED','Could not complete AI provider diagnostics. Check server logs.');}});
 // ElevenLabs is a speech/audio provider, not a chat-completion provider.
 // Keep it separate from the LLM fallback chain and keep its API key server-side.
@@ -502,5 +535,5 @@ app.delete('/api/data/:table/:id',async(req,res)=>{
 app.use('/api',(_req,res)=>safe(res,404,'API_ROUTE_NOT_FOUND','API route does not exist.'));
 app.use(express.static(path.join(root,'public')));
 app.get('*',(_req,res)=>res.sendFile(path.join(root,'public','index.html')));
-app.use((err,_req,res,_next)=>{if(process.env.NODE_ENV!=='production')console.error(err);safe(res,500,'INTERNAL_ERROR','Something went wrong. Try again.');});
+app.use((err,_req,res,_next)=>{Sentry.captureException(err);if(process.env.NODE_ENV!=='production')console.error(err);safe(res,500,'INTERNAL_ERROR','Something went wrong. Try again.');});
 app.listen(PORT,()=>console.log(`WSM Pro running on port ${PORT}`));

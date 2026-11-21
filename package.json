@@ -1,13 +1,14 @@
 {
   "name": "whatsapp-sales-machine-pro",
-  "version": "0.9.49",
+  "version": "0.9.50",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
     "test": "node --test",
-    "check": "node --check server.js && node --check app.js && node --check public/app.js"
+    "check": "node --check server.js && node --check app.js && node --check public/app.js",
+    "test:api": "node --test tests/api-integrations-0.9.50.test.js"
   },
   "engines": {
     "node": ">=20"
@@ -17,6 +18,7 @@
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "helmet": "^8.1.0",
-    "zod": "^3.25.76"
+    "zod": "^3.25.76",
+    "@sentry/node": "^9.14.0"
   }
 }

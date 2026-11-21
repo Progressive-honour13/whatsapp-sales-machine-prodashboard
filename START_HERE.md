@@ -1,4 +1,4 @@
-# Start Here — WSM Pro 0.9.18
+# Start Here — WSM Pro 0.9.50 API integration development
 
 This archive contains the complete WhatsApp Sales Machine Pro project.
 
@@ -42,3 +42,8 @@ npm start
 ```
 
 A passing local test suite does not replace live tests of Supabase, Paystack, TinyFish, WhatsApp, AI providers or Render.
+
+
+## WSM Pro 0.9.50 API integration phase 1
+
+This development branch adds optional OpenRouter AI fallback, Sentry server error monitoring, Resend transactional-email connection test, and a PostHog synthetic analytics connection test. Existing Supabase, Paystack, WhatsApp Cloud API, LLM7, DeepSeek, TinyFish and ElevenLabs integrations are preserved. See `docs/API_INTEGRATION_PHASE1.md` for environment setup and testing details. This branch is not approved for production deployment until verification is completed.
