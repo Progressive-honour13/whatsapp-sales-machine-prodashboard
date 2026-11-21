@@ -175,7 +175,7 @@ app.post('/api/workspaces',auth,async(req,res)=>{
   return res.status(201).json({workspace_id:workspaceId,name,business_type,currency});
  }catch(err){if(process.env.NODE_ENV!=='production')console.error('Workspace creation failed:',err?.message||err);return safe(res,500,'WORKSPACE_CREATE_FAILED','Workspace creation failed. Please retry.');}
 });
-// Workspace invitations: short-lived one-time/multi-use invite codes, stored hashed.
+// Workspace invitations: short-lived single-use invite codes, stored hashed.
 app.post('/api/workspaces/invitations',auth,async(req,res)=>{
  if(!adminDb)return safe(res,503,'ADMIN_DATABASE_REQUIRED','Workspace invitations are not configured.');
  const workspaceId=String(req.body?.workspace_id||'');
@@ -183,6 +183,7 @@ app.post('/api/workspaces/invitations',auth,async(req,res)=>{
  if(memberError||!membership||!['owner','admin'].includes(String(membership.role||'').toLowerCase()))return safe(res,403,'INVITE_NOT_ALLOWED','Only a workspace owner or admin can create invitations.');
  const role=String(req.body?.role||'sales').toLowerCase();
  if(!['admin','manager','sales','support','finance','educator','department_head','auditor','data_protection'].includes(role))return safe(res,422,'INVALID_INVITE_ROLE','Choose a supported team role.');
+ if(role==='admin'&&String(membership.role||'').toLowerCase()!=='owner')return safe(res,403,'ADMIN_ROLE_INVITE_OWNER_ONLY','Only the workspace owner can invite another admin.');
  const code=crypto.randomBytes(18).toString('hex');const tokenHash=crypto.createHash('sha256').update(code).digest('hex');
  const {data,error}=await adminDb.from('wsm_workspace_invites').insert({workspace_id:workspaceId,invited_by:req.user.id,token_hash:tokenHash,role,expires_at:new Date(Date.now()+7*86400000).toISOString(),max_uses:1,uses:0}).select('id,expires_at').single();
  if(error){if(process.env.NODE_ENV!=='production')console.error('Workspace invitation insert failed:',{code:error.code,message:error.message,details:error.details,hint:error.hint});const missingTable=error.code==='42P01'||error.code==='PGRST205'||/wsm_workspace_invites.*(not exist|schema cache)|relation .*wsm_workspace_invites/i.test(String(error.message||''));if(missingTable)return safe(res,503,'INVITE_MIGRATION_REQUIRED','Workspace invitations are not installed in this Supabase database. Apply supabase/migrations/20261102_workspace_invitations_repair.sql in the Supabase SQL Editor, then restart the Render service.');return safe(res,503,'INVITE_CREATE_FAILED',`Invitation could not be saved (${error.code||'DATABASE_ERROR'}). Check that the workspace exists and that the Render service role key is current.`);}
