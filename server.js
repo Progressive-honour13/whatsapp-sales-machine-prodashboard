@@ -206,6 +206,82 @@ app.get('/api/me',auth,async(req,res)=>{
  if(error)return safe(res,400,'PROFILE_LOOKUP_FAILED','Could not load workspace membership.');
  res.json({user:{id:req.user.id,email:req.user.email,avatar_url:req.user.user_metadata?.avatar_url||null},memberships:data||[],workspace_limit:2});
 });
+// Wallet API: deposits are Paystack-verified; internal transfers use atomic SQL RPCs.
+const walletConfigured=()=>Boolean(adminDb&&process.env.PAYSTACK_SECRET_KEY);
+const walletEnsure=async(userId)=>{if(!adminDb)throw Error('Wallet database is not configured.');const {data,error}=await adminDb.rpc('wsm_wallet_ensure_account',{p_user_id:userId});if(error)throw error;return data;};
+app.get('/api/wallet',auth,async(req,res)=>{
+ if(!adminDb)return safe(res,503,'WALLET_NOT_CONFIGURED','Wallet requires Supabase service-role configuration.');
+ try{const account=await walletEnsure(req.user.id);
+  const [transactions,withdrawals]=await Promise.all([
+   adminDb.from('wsm_wallet_transactions').select('id,user_id,recipient_user_id,kind,amount_minor,currency,status,reference,description,created_at').or(`user_id.eq.${req.user.id},recipient_user_id.eq.${req.user.id}`).order('created_at',{ascending:false}).limit(50),
+   adminDb.from('wsm_wallet_withdrawal_requests').select('id,amount_minor,bank_name,account_name,account_number_masked,status,created_at').eq('user_id',req.user.id).order('created_at',{ascending:false}).limit(20)
+  ]);
+  if(transactions.error||withdrawals.error)throw transactions.error||withdrawals.error;
+  res.json({account,transactions:transactions.data||[],withdrawals:withdrawals.data||[],depositEnabled:walletConfigured(),internalSendEnabled:true,withdrawalRequestsEnabled:true,automatedPayoutEnabled:false});
+ }catch(err){if(process.env.NODE_ENV!=='production')console.error('Wallet load:',err.message);return safe(res,503,'WALLET_LOAD_FAILED','Wallet database is not ready. Apply the wallet migration and retry.');}
+});
+app.post('/api/wallet/deposit/initialize',auth,async(req,res)=>{
+ if(!walletConfigured())return safe(res,503,'WALLET_DEPOSIT_NOT_CONFIGURED','Wallet deposits need Paystack and Supabase service-role configuration.');
+ const amount=Number(req.body?.amount);if(!Number.isInteger(amount)||amount<100||amount>5000000)return safe(res,422,'INVALID_DEPOSIT_AMOUNT','Enter an amount from ₦100 to ₦50,000.');
+ const reference='wsmwallet_'+crypto.randomBytes(16).toString('hex');
+ const idem=String(req.body?.idempotency_key||crypto.randomUUID()).slice(0,80);
+ try{await walletEnsure(req.user.id);
+  const {error}=await adminDb.rpc('wsm_wallet_create_pending_deposit',{p_user_id:req.user.id,p_reference:reference,p_amount_minor:amount*100,p_idempotency_key:idem});
+  if(error)throw error;
+  const origin=appOrigin();if(!origin||(!/^https:\/\//i.test(origin)&&process.env.NODE_ENV==='production'))return safe(res,503,'APP_ORIGIN_REQUIRED','Set APP_ORIGIN to your public HTTPS WSM Pro URL.');
+  const result=await providerJson('https://api.paystack.co/transaction/initialize',{method:'POST',headers:{Authorization:`Bearer ${process.env.PAYSTACK_SECRET_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({email:req.user.email,amount:amount*100,currency:'NGN',reference,callback_url:`${origin}/?wallet=deposit-complete`,metadata:{user_id:req.user.id,wallet_deposit:true,reference,product:'WSM Pro Wallet Deposit'}})});
+  if(!result.data?.authorization_url||!result.data?.reference)return safe(res,502,'PAYSTACK_BAD_RESPONSE','Paystack did not return a valid deposit checkout.');
+  res.json({authorizationUrl:result.data.authorization_url,reference,amount,currency:'NGN'});
+ }catch(err){if(process.env.NODE_ENV!=='production')console.error('Wallet deposit initialize:',err.message);return safe(res,502,'WALLET_DEPOSIT_INITIALIZE_FAILED','Could not start the deposit. Confirm the wallet migration and Paystack configuration.');}
+});
+async function verifyAndCreditWalletDeposit(reference,expectedUserId=null){
+ if(!walletConfigured())throw Object.assign(new Error('Wallet deposit verification is not configured.'),{status:503,code:'WALLET_DEPOSIT_NOT_CONFIGURED'});
+ if(!/^wsmwallet_[a-f0-9]{32}$/.test(String(reference||'')))throw Object.assign(new Error('Invalid wallet deposit reference.'),{status:422,code:'INVALID_WALLET_REFERENCE'});
+ const result=await providerJson(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,{headers:{Authorization:`Bearer ${process.env.PAYSTACK_SECRET_KEY}`}});
+ const tx=result.data||{},meta=tx.metadata||{},userId=String(meta.user_id||'');
+ if(tx.status!=='success'||String(tx.reference)!==reference||meta.wallet_deposit!==true||tx.currency!=='NGN'||(expectedUserId&&userId!==expectedUserId))throw Object.assign(new Error('Paystack has not verified this successful deposit for the wallet owner.'),{status:409,code:'DEPOSIT_NOT_VERIFIED'});
+ const {data,error}=await adminDb.rpc('wsm_wallet_credit_verified_deposit',{p_user_id:userId,p_reference:reference,p_amount_minor:Number(tx.amount)});
+ if(error)throw error;return {credited:true,reference,amount_minor:Number(tx.amount),account:data?.account};
+}
+app.post('/api/wallet/deposit/verify',auth,async(req,res)=>{
+ const reference=String(req.body?.reference||'').trim();
+ if(!walletConfigured())return safe(res,503,'WALLET_DEPOSIT_NOT_CONFIGURED','Wallet deposits are not configured.');
+ if(!/^wsmwallet_[a-f0-9]{32}$/.test(reference))return safe(res,422,'INVALID_WALLET_REFERENCE','Invalid wallet deposit reference.');
+ try{const result=await verifyAndCreditWalletDeposit(reference,req.user.id);res.json(result)}
+ catch(err){if(process.env.NODE_ENV!=='production')console.error('Wallet deposit verify:',err.message);return safe(res,err.status||502,err.code||'WALLET_DEPOSIT_VERIFY_FAILED','Could not verify or credit the deposit. Contact support with the transaction reference.');}
+});
+app.post('/api/wallet/send',auth,async(req,res)=>{
+ if(!adminDb)return safe(res,503,'WALLET_NOT_CONFIGURED','Wallet database is not configured.');
+ const handle=String(req.body?.recipient_handle||'').trim().toUpperCase(),amount=Number(req.body?.amount);
+ if(!/^WSM-[A-F0-9]{8,16}$/.test(handle))return safe(res,422,'INVALID_WALLET_HANDLE','Enter a valid WSM wallet ID.');
+ if(!Number.isInteger(amount)||amount<1||amount>1000000)return safe(res,422,'INVALID_TRANSFER_AMOUNT','Enter an amount from ₦1 to ₦10,000.');
+ const idem=String(req.body?.idempotency_key||crypto.randomUUID()).slice(0,80),reference='wsmtransfer_'+crypto.randomBytes(16).toString('hex');
+ try{const {data:recipient,error:findError}=await adminDb.from('wsm_wallet_accounts').select('user_id,wallet_handle').eq('wallet_handle',handle).maybeSingle();
+  if(findError)throw findError;if(!recipient)return safe(res,404,'WALLET_RECIPIENT_NOT_FOUND','That wallet ID was not found.');
+  if(recipient.user_id===req.user.id)return safe(res,422,'SELF_TRANSFER','You cannot send money to your own wallet.');
+  const {data,error}=await adminDb.rpc('wsm_wallet_send',{p_sender:req.user.id,p_recipient:recipient.user_id,p_amount_minor:amount*100,p_reference:reference,p_idempotency_key:idem});
+  if(error){if(/Insufficient available/i.test(error.message))return safe(res,409,'INSUFFICIENT_WALLET_BALANCE','Your available wallet balance is too low.');throw error;}
+  res.json({sent:true,reference,amount_minor:amount*100,transaction:data?.transaction});
+ }catch(err){if(process.env.NODE_ENV!=='production')console.error('Wallet transfer:',err.message);return safe(res,502,'WALLET_TRANSFER_FAILED','Could not complete this wallet transfer.');}
+});
+app.post('/api/wallet/withdraw',auth,async(req,res)=>{
+ if(!adminDb)return safe(res,503,'WALLET_NOT_CONFIGURED','Wallet database is not configured.');
+ const amount=Number(req.body?.amount),bank=String(req.body?.bank_name||'').trim().slice(0,120),account=String(req.body?.account_name||'').trim().slice(0,120),last4=String(req.body?.account_last4||'').replace(/\D/g,'').slice(-4);
+ if(!Number.isInteger(amount)||amount<500||amount>1000000)return safe(res,422,'INVALID_WITHDRAWAL_AMOUNT','Enter a withdrawal request from ₦500 to ₦10,000.');
+ if(!bank||!account||last4.length!==4)return safe(res,422,'INVALID_WITHDRAWAL_DETAILS','Provide bank name, account name and the last four account digits.');
+ const reference='wsmwithdraw_'+crypto.randomBytes(16).toString('hex');
+ try{const {data,error}=await adminDb.rpc('wsm_wallet_request_withdrawal',{p_user_id:req.user.id,p_amount_minor:amount*100,p_reference:reference,p_bank_name:bank,p_account_name:account,p_account_masked:'••••'+last4});
+  if(error){if(/Insufficient/i.test(error.message))return safe(res,409,'INSUFFICIENT_WALLET_BALANCE','Your available wallet balance is too low.');throw error;}
+  res.status(201).json({requested:true,reference,amount_minor:amount*100,withdrawal:data?.withdrawal,status:'pending_review',message:'Funds are reserved and the payout request is awaiting manual review. Automatic bank payouts are not enabled.'});
+ }catch(err){if(process.env.NODE_ENV!=='production')console.error('Wallet withdrawal:',err.message);return safe(res,502,'WALLET_WITHDRAWAL_FAILED','Could not create the withdrawal request.');}
+});
+app.post('/api/wallet/withdraw/:id/cancel',auth,async(req,res)=>{
+ if(!adminDb)return safe(res,503,'WALLET_NOT_CONFIGURED','Wallet database is not configured.');
+ try{const {data,error}=await adminDb.rpc('wsm_wallet_cancel_withdrawal',{p_user_id:req.user.id,p_withdrawal_id:req.params.id});
+ if(error)return safe(res,409,'WITHDRAWAL_NOT_CANCELLABLE','This withdrawal is no longer cancellable.');
+ res.json(data||{cancelled:true});
+ }catch{return safe(res,502,'WITHDRAWAL_CANCEL_FAILED','Could not cancel the withdrawal request.');}
+});
 const providerJson=async(url,options={})=>{
  const response=await fetch(url,options);let body={};try{body=await response.json()}catch{}
  if(!response.ok||body.status===false)throw new Error(body.message||`Provider request failed (${response.status}).`);
@@ -276,7 +352,7 @@ app.post('/api/webhooks/paystack',async(req,res)=>{
  const a=Buffer.from(signature),b=Buffer.from(expected);
  if(a.length!==b.length||!crypto.timingSafeEqual(a,b))return safe(res,401,'INVALID_WEBHOOK_SIGNATURE','Webhook signature could not be verified.');
  const event=req.body||{};if(event.event!=='charge.success')return res.status(200).json({received:true,ignored:true});
- const reference=String(event.data?.reference||'');
+ const reference=String(event.data?.reference||'');if(event.data?.metadata?.wallet_deposit===true){try{const credit=await verifyAndCreditWalletDeposit(reference,null);return res.status(200).json({received:true,walletCredited:true,reference:credit.reference})}catch(err){if(process.env.NODE_ENV!=='production')console.error('Wallet deposit webhook:',err.message);return safe(res,err.status||502,err.code||'WALLET_WEBHOOK_FAILED','Wallet deposit could not be verified and credited.')}}
  try{const activated=await verifyPaystackAndActivate(reference,null);return res.status(200).json({received:true,activated:true,reference:activated.reference});}
  catch(err){if(process.env.NODE_ENV!=='production')console.error('Paystack webhook activation failed:',err.message);return safe(res,err.status||502,err.code||'WEBHOOK_ACTIVATION_FAILED',err.message||'Webhook processing failed.');}
 });
