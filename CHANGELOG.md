@@ -1,3 +1,13 @@
+# Changelog
+
+## Navigation + Wallet Foundation (Draft — 2026-11-21)
+- Audited all 33 unique sidebar destinations and added contextual redirections on incomplete feature pages.
+- Added direct hash routes and browser back/forward navigation.
+- Added Wallet & Payments UI, NGN wallet accounts, Paystack deposit initialize/verify flow, idempotent deposit credit, internal wallet transfers, withdrawal requests with reserved balances, cancellation, transaction history and webhook handling.
+- Added Supabase migration: `20261121_wsm_wallet_payments_foundation.sql`.
+- **Not approved or verified:** migration not applied, browser tests not run, Paystack test transactions not completed, withdrawals are manual-review requests only, no live payout integration, and no production deployment.
+- Wallet launch requires legal/compliance and regulated-partner review before any public stored-value operation.
+
 ## 0.9.48
 - Replaced WSM PRO logo artwork with new premium brand badge.
 
