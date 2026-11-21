@@ -34,6 +34,8 @@ test('workspace RLS restricts business records to members and prevents workspace
 test('invitation route permits only database-supported roles and admin/owner invitation authority',()=>{
  assert.match(server,/!\['owner','admin'\]\.includes\(String\(membership\.role\|\|''\)\.toLowerCase\(\)\)/);
  assert.match(server,/\['admin','manager','sales','support','finance','educator','department_head','auditor','data_protection'\]/);
+ assert.match(server,/role==='admin'&&String\(membership\.role\|\|''\)\.toLowerCase\(\)!=='owner'/);
+ assert.match(server,/ADMIN_ROLE_INVITE_OWNER_ONLY/);
  assert.doesNotMatch(server,/\['admin','manager','sales','support','finance','educator','department_head','auditor','data_protection','member'\]/);
 });
 
