@@ -1,4 +1,4 @@
-# WhatsApp Sales Machine Pro — v0.9.18
+# WhatsApp Sales Machine Pro — v0.9.50 (API integration development)
 
 A Node.js/Express and Supabase-backed business sales workspace. This ZIP is the complete source project for deployment to the existing Render service and Supabase project.
 
