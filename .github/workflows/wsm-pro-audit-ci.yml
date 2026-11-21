@@ -27,3 +27,17 @@ jobs:
       - run: npm run check
       - run: npm audit --omit=dev --audit-level=high
       - run: npm test
+      - name: Production-like HTTP smoke test
+        run: |
+          node server.js &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:3000/api/health > /tmp/wsm-health.json; then break; fi
+            sleep 1
+          done
+          grep -q '"version":"0.9.49"' /tmp/wsm-health.json
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/app.js)" = "200"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/server.js)" = "404"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/public/server.js)" = "404"
+          cat /tmp/wsm-health.json
