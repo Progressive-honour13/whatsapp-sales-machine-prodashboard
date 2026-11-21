@@ -182,3 +182,15 @@ The backend enforces active plan access for paid AI drafting, WhatsApp sending, 
 
 ## WSM PRO v0.9.24 — DeepSeek single-provider AI
 Configure `DEEPSEEK_API_KEY` and optionally `DEEPSEEK_MODEL=deepseek-flash` in Render. The default `deepseek-flash` model is used for normal AI drafting and general assistant work. `deepseek-v4-pro` may be selected for advanced reasoning if available to your account. TinyFish remains a complementary live-web research/fetch tool, not the language model. The feature screens use subtle ambient animation and hover movement, with reduced-motion support.
+
+
+# WSM Pro 0.9.50 API Integration Phase 1 (optional)
+
+The following integrations are optional and remain disabled until their server environment variables are configured. Do not paste secrets into GitHub, browser code, chat or the app UI.
+
+- **OpenRouter AI fallback:** `OPENROUTER_API_KEY`, optional `OPENROUTER_MODEL` (default `openrouter/auto`). The AI gateway tries providers in the configured `AI_PROVIDER_ORDER`; default is LLM7, OpenRouter, DeepSeek.
+- **Sentry monitoring:** `SENTRY_DSN`, optional `WSM_RELEASE`. Sentry captures server exceptions only. Default PII collection is disabled; no request bodies are attached by WSM Pro.
+- **Resend email:** `RESEND_API_KEY`, `RESEND_FROM_EMAIL`. The test endpoint sends one fixed message to the authenticated user's own account email. The sender domain must be verified in Resend.
+- **PostHog analytics:** `POSTHOG_PROJECT_API_KEY`, optional `POSTHOG_HOST` (defaults to US host). Automatic product analytics is deliberately not enabled. The connection test sends one synthetic event using a fixed non-user identifier.
+
+Open Integrations → Operational APIs to run each connection test. These tests require valid credentials and provider account configuration. A configured key alone is not proof of a successful connection. This feature branch is pending automated and live-provider testing; do not deploy to production until tests pass and the branch is reviewed.
