@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+const app=fs.readFileSync(new URL('./public/app.js',import.meta.url),'utf8');
 
 test('Academy is a centrally managed area and does not consume customer workspaces',()=>{
   assert.match(app,/central learning environment/);
