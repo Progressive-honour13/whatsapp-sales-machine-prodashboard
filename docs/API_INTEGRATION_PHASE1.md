@@ -48,4 +48,4 @@ The branch also removes the stale `public/server.js` file, which duplicated back
 
 ## Verification status
 
-**Not yet verified.** This branch was edited through repository API operations. The local Node test suite, build, deployment smoke tests, provider connection tests, and security checks have not been executed in this environment. Keep this branch as draft until those checks pass. Do not merge or deploy to production on the basis of this document alone.
+**Partial verification passed.** GitHub Actions on the current PR head passed dependency installation, `npm run check`, and the focused `npm run test:api` acceptance suite. The full legacy `npm test` suite was attempted earlier and reported 26 failures / 130 passes; those failures include historical release assertions, path assumptions and older AI-provider expectations. The full suite has not been rerun after the public `public/server.js` removal. Live tests with actual Resend, Sentry, PostHog and OpenRouter credentials, production deployment smoke tests, and full security review remain pending. Keep this PR in draft and do not merge/deploy until these remaining checks are completed.
