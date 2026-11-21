@@ -6,6 +6,7 @@ const server = await readFile(new URL('../server.js', import.meta.url), 'utf8');
 const frontend = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
 const rootFrontend = await readFile(new URL('../app.js', import.meta.url), 'utf8');
 const env = await readFile(new URL('../.env.example', import.meta.url), 'utf8');
+const publicServerExists = await import('node:fs').then(fs => fs.existsSync(new URL('../public/server.js', import.meta.url)));
 
 test('OpenRouter is a server-side fallback in the existing AI gateway', () => {
   assert.match(server, /requestOpenRouter/);
@@ -46,4 +47,8 @@ test('Operational API test buttons exist in the served integrations screen', () 
 
 test('Root and public frontend copies remain synchronized', () => {
   assert.equal(rootFrontend, frontend);
+});
+
+test('Backend server source is not shipped in the public static directory', () => {
+  assert.equal(publicServerExists, false);
 });
