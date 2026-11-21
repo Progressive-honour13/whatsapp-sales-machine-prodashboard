@@ -1,4 +1,4 @@
-# Start Here — WSM Pro 0.9.18
+# Start Here — WSM Pro 0.9.50 API integration development
 
 This archive contains the complete WhatsApp Sales Machine Pro project.
 
