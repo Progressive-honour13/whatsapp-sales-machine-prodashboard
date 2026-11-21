@@ -38,22 +38,22 @@ Core RLS policies generally authorize CRUD by workspace membership, not by the m
 
 Therefore, role permissions are **PARTIALLY IMPLEMENTED / NOT VERIFIED IN PRODUCTION**. The audit-branch server matrix and regression tests are passing; corresponding RLS role enforcement, direct authenticated database access tests and end-to-end role testing remain.
 
-## Live Supabase read-only security checks performed
+## Live Supabase database inspection
 
-A controlled SQL transaction simulated the `authenticated` database role and set the JWT subject to existing user IDs, then rolled back. Results:
-- User `422c01de-35b7-427b-8e62-903a1b9affc1` could see their own membership row in workspace `789834b7-12a9-49ce-b22e-4d545f8e7a76` (1 row).
-- The same user could not pass `is_workspace_member()` for workspace `ed52c1b1-c131-4a6e-bfd6-7f463c03aa59` (false), and foreign membership query returned 0 rows.
-- User `9001dd9f-3205-4012-96e8-6b4e84a498b3` saw only their 2 membership rows when querying their own membership records.
+Read-only metadata inspection confirmed:
+- RLS is enabled on all inspected public tables.
+- Core workspace records have membership-based SELECT/INSERT/UPDATE/DELETE policies.
+- `workspaces` has member-read policy; `workspace_members` has own-membership-read policy and no client write policies.
+- `workspace_entitlements` and `wsm_workspace_invites` have RLS enabled and no client policies (service-side access is intended).
+- Function ACLs were queried and confirmed: `create_workspace_for_current_user`, `is_workspace_member`, and `wsm_is_current_user_workspace_member` are executable by authenticated/service_role but not anon; trigger helper `set_workspace_id_from_membership` has execute limited to its owner.
 
-These are **live database RLS/function checks using a simulated JWT subject**, not actual Supabase Auth tokens or browser sessions. No records were inserted/updated/deleted and each transaction rolled back.
-
-Live function ACLs were also re-queried: `create_workspace_for_current_user`, `is_workspace_member`, and `wsm_is_current_user_workspace_member` have `EXECUTE` denied to `anon` and granted to `authenticated`/`service_role`; trigger helper `set_workspace_id_from_membership` has execution denied to anon, authenticated and service_role (trigger-owned execution only).
+A read-only authenticated-role simulation was attempted, but the connector did not retain the JWT claim after role switching (auth.uid() returned NULL). This attempt produced zero rows and is **not valid evidence of tenant isolation**. No data was changed.
 
 ## Live tests blocked / pending
 
 - Real Supabase sign-up, login, invalid password, session persistence, refresh, logout, recovery and redirect behavior with actual Auth tokens.
 - Two real test users and workspaces; direct IDOR attempts for read/update/delete against business records.
-- Direct authenticated client testing of role-based RLS (role policies are not yet installed; the included migration remains a draft).
+- Direct authenticated client testing of role-based RLS (role policies are not yet installed; the included migration remains a draft). A connector simulation failed to establish auth.uid(), so tenant isolation has not been runtime-proven.
 - Invite creation, acceptance, expiry, reuse, removal/revocation, and concurrent redemption against the configured database.
 - Deployment and migration application to production are intentionally not performed.
 
