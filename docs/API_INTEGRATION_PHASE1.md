@@ -42,6 +42,10 @@ Add optional keys in Render → WSM Pro Web Service → Environment, never in Gi
 - Sentry default PII collection is disabled; production privacy configuration still needs review.
 - API providers may charge usage. Check each provider's current pricing and account limits before enabling.
 
+## Security cleanup
+
+The branch also removes the stale `public/server.js` file, which duplicated backend implementation in the public static directory. The browser does not reference it.
+
 ## Verification status
 
 **Not yet verified.** This branch was edited through repository API operations. The local Node test suite, build, deployment smoke tests, provider connection tests, and security checks have not been executed in this environment. Keep this branch as draft until those checks pass. Do not merge or deploy to production on the basis of this document alone.
