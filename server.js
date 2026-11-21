@@ -213,7 +213,7 @@ app.get('/api/wallet',auth,async(req,res)=>{
  if(!adminDb)return safe(res,503,'WALLET_NOT_CONFIGURED','Wallet requires Supabase service-role configuration.');
  try{const account=await walletEnsure(req.user.id);
   const [transactions,withdrawals]=await Promise.all([
-   adminDb.from('wsm_wallet_transactions').select('id,kind,amount_minor,currency,status,reference,description,recipient_user_id,created_at').eq('user_id',req.user.id).order('created_at',{ascending:false}).limit(50),
+   adminDb.from('wsm_wallet_transactions').select('id,user_id,recipient_user_id,kind,amount_minor,currency,status,reference,description,created_at').or(`user_id.eq.${req.user.id},recipient_user_id.eq.${req.user.id}`).order('created_at',{ascending:false}).limit(50),
    adminDb.from('wsm_wallet_withdrawal_requests').select('id,amount_minor,bank_name,account_name,account_number_masked,status,created_at').eq('user_id',req.user.id).order('created_at',{ascending:false}).limit(20)
   ]);
   if(transactions.error||withdrawals.error)throw transactions.error||withdrawals.error;
