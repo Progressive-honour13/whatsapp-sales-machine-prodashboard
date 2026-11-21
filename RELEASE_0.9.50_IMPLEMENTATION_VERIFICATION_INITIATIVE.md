@@ -14,10 +14,10 @@ We will not settle for partially implemented features, placeholder functionality
 **Inspect → Implement → Fix → Test → Retest → Verify → Approve**
 
 ### Final acceptance status
-**APPROVED & VERIFIED** — this status may be assigned only after a feature genuinely passes its acceptance criteria and has supporting verification evidence. It must never be falsely applied.
+**APPROVED & VERIFIED** — this is the required status only after an individual feature genuinely passes all acceptance criteria. **No feature is approved by this initiative document or by a passing test alone.**
 
 ### Scope
-All 33 modules across the 12 existing feature groups, including CRM, WhatsApp, automation, tasks, products, inventory, orders, e-commerce, documents, payments, subscriptions, AI, education, reporting, administration, security, internationalization and mobile functionality. Use the existing Master Product Scope Register as the authoritative detailed scope.
+All 33 modules across the 12 existing feature groups, including CRM, WhatsApp, automation, tasks, products, inventory, orders, e-commerce, documents, payments, subscriptions, AI, education, reporting, administration, security, internationalization and mobile functionality.
 
 ### Quality requirements
 - Functional end-to-end workflows
@@ -33,6 +33,6 @@ All 33 modules across the 12 existing feature groups, including CRM, WhatsApp, a
 ### Completion commitment
 Development will continue until all features have passed their acceptance criteria and can honestly receive **APPROVED & VERIFIED** status.
 
-No feature will be falsely declared complete. External dependencies and required customer actions must be transparently documented; they must not be misrepresented as verified.
+No feature will be falsely declared complete.
 
 **WSM PRO — BUILT PROPERLY. TESTED PROPERLY. VERIFIED PROPERLY.**
