@@ -1,0 +1,48 @@
+name: WSM Pro Audit CI
+
+on:
+  push:
+    branches:
+      - audit/wsm-pro-final-production-verification
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: wsm-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - run: npm install
+      - run: npm run check
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm test
+      - name: Production-like HTTP smoke test
+        run: |
+          node server.js &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do
+            if curl -sS http://127.0.0.1:3000/api/health > /tmp/wsm-health.json 2>/dev/null; then break; fi
+            sleep 1
+          done
+          echo "Health response:"
+          cat /tmp/wsm-health.json
+          APP_STATUS=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/app.js)
+          SERVER_STATUS=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/server.js)
+          PUBLIC_SERVER_STATUS=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/public/server.js)
+          echo "app.js HTTP=$APP_STATUS; /server.js HTTP=$SERVER_STATUS; /public/server.js HTTP=$PUBLIC_SERVER_STATUS"
+          grep -q '"version":"0.9.49"' /tmp/wsm-health.json
+          test "$APP_STATUS" = "200"
+          test "$SERVER_STATUS" = "404"
+          test "$PUBLIC_SERVER_STATUS" = "404"

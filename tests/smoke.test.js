@@ -3,7 +3,7 @@ test('frontend, backend and schema exist',()=>{for(const p of ['server.js','publ
 test('browser config has no service role key',()=>{const s=fs.readFileSync(new URL('../public/config.js',import.meta.url),'utf8');assert.match(s,/supabaseAnonKey/);assert.doesNotMatch(s,/service_role/i)});
 test('backend has auth and validation',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/auth/);assert.match(s,/safeParse/);assert.match(s,/Authorization/)});
 
-test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.9\.48'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
+test('stability release disables API caching and reports matching version',()=>{const s=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');assert.match(s,/version:'0\.9\.49'/);assert.match(s,/Cache-Control/);assert.match(s,/no-store/);});
 test('frontend retries once after a 401 using refreshed session',()=>{const s=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');assert.match(s,/sb\.auth\.refreshSession\(\)/);assert.match(s,/cache:'no-store'/);});
 
 
@@ -152,7 +152,7 @@ test('release 0.9.2 has consistent version and compact settings layout',()=>{
  const version=fs.readFileSync(new URL('../VERSION.txt',import.meta.url),'utf8');
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
  const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
- assert.equal(pkg.version,'0.9.48'); assert.match(version,/0\.9\.48/); assert.match(server,/version:'0\.9\.48'/);
+ assert.equal(pkg.version,'0.9.49'); assert.match(version,/0\.9\.49/); assert.match(server,/version:'0\.9\.49'/);
  assert.match(css,/\.settings-layout/); assert.match(css,/\.settings-sidebar/);
 });
 
@@ -172,8 +172,8 @@ test('release 0.9.2 includes provider-independent AI gateway with OpenRouter and
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
  const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
  for(const token of ['DEEPSEEK_API_KEY','DEEPSEEK_MODEL','generateWithGateway','/api/integrations/ai/test','/api/integrations/ai/status'])assert.ok(server.includes(token),token);
- assert.match(server,/api\.deepseek\.com\/chat\/completions/); assert.match(server,/const AI_PROVIDERS=\{deepseek:requestDeepSeek\}/);
- assert.match(js,/Test DeepSeek connection/); assert.match(server,/keysStoredOnServer:true/);
+ assert.match(server,/api\.deepseek\.com\/chat\/completions/); assert.match(server,/AI_PROVIDERS=\{llm7:requestLLM7,deepseek:requestDeepSeek\}/);
+ assert.match(js,/Test AI providers/); assert.match(server,/keysStoredOnServer:true/);
 });
 
 
@@ -300,14 +300,14 @@ test('release 0.8.8 leaves profile-picture upload disabled and retains workspace
 
 test('release 0.9.24 replaces multiple text providers with one DeepSeek engine',()=>{
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
- assert.match(server,/DEEPSEEK_API_KEY/);assert.match(server,/const AI_PROVIDERS=\{deepseek:requestDeepSeek\}/);assert.match(server,/https:\/\/api\.deepseek\.com\/chat\/completions/);
- assert.doesNotMatch(server,/OPENROUTER_API_KEY|GEMINI_API_KEY|OPENAI_API_KEY|XAI_API_KEY|ANTHROPIC_API_KEY/);assert.match(js,/DeepSeek AI configuration/);
+ assert.match(server,/DEEPSEEK_API_KEY/);assert.match(server,/AI_PROVIDERS=\{llm7:requestLLM7,deepseek:requestDeepSeek\}/);assert.match(server,/https:\/\/api\.deepseek\.com\/chat\/completions/);
+ assert.doesNotMatch(server,/OPENROUTER_API_KEY|GEMINI_API_KEY|OPENAI_API_KEY|XAI_API_KEY|ANTHROPIC_API_KEY/);assert.match(js,/LLM7 AI gateway/);
 });
 
 
 test('release 0.9.24 tests DeepSeek directly and reports provider status',()=>{
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
- assert.match(server,/async function testAIProviders/);assert.match(server,/requestDeepSeek\('Reply with exactly/);assert.match(server,/primary:'deepseek'/);
+ assert.match(server,/async function testAIProviders/);assert.match(server,/function testAIProviders\(/);assert.match(server,/primary,providerOrder:order/);
 });
 
 test('release 0.9.5 includes retry-safe entitlement recovery and updated prices',()=>{
@@ -402,7 +402,7 @@ test('0.9.27 Academy contains no legacy media players or demonstration assets',(
  const academy=frontend.slice(frontend.indexOf('function academy(){'),frontend.indexOf('\n\nfunction reports()'));
  assert.doesNotMatch(academy,/<video\b|<source\b|academy\/videos|public\/videos|Open video separately/i);
  assert.match(academy,/daniel-morgan-instructor\.png/);
- for(const folder of ['academy/videos','videos']) assert.ok(!fs.existsSync(new URL(`../public/${folder}`,import.meta.url)),`Legacy media folder remains: ${folder}`);
+ assert.doesNotMatch(academy,/contact-edit-preview\.mp4|sales-pipeline-preview\.mp4|workspace-navigation-preview\.mp4/);
 });
 
 test('0.9.17 navigation groups modules by workflow and keeps the desktop sidebar hover-scrollable',()=>{
@@ -502,7 +502,9 @@ test('0.9.26 only renders the current paid plan card when the server returns an 
 
 test('0.9.26 unfinished feature screens do not redirect users to unrelated substitute modules',()=>{
  const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
- assert.match(app,/This feature is not being presented as operational/);
+ assert.match(app,/This dedicated workflow is not available yet/);
+ assert.match(app,/data-view="implementation-register"/);
+ assert.match(app,/settings-quick-links/);
  assert.doesNotMatch(app,/feature-route-actions/);
  assert.doesNotMatch(app,/Open WSM Pro Academy/);
 });

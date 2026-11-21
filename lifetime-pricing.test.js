@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { billingProductAt, lifetimeAmountAt, LIFETIME_INTRO_END_AT } from '../billing-pricing.js';
+import { billingProductAt, lifetimeAmountAt, LIFETIME_INTRO_END_AT } from './billing-pricing.js';
 const products = { lifetime_pro: { amount: 100000000, currency: 'NGN', kind: 'core', tier: 4, label: 'Lifetime PRO', period: 'lifetime' }, pro_lifetime: { amount: 35000000, currency: 'NGN', kind: 'core', tier: 4, label: 'Legacy lifetime', period: 'lifetime' } };
 test('Lifetime PRO introductory amount is NGN 1,000,000 before the two-month cutoff', () => {
   assert.equal(lifetimeAmountAt(Date.parse('2026-12-31T23:59:59+01:00')), 100000000);

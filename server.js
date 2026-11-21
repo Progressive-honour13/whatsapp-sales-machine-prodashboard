@@ -175,14 +175,15 @@ app.post('/api/workspaces',auth,async(req,res)=>{
   return res.status(201).json({workspace_id:workspaceId,name,business_type,currency});
  }catch(err){if(process.env.NODE_ENV!=='production')console.error('Workspace creation failed:',err?.message||err);return safe(res,500,'WORKSPACE_CREATE_FAILED','Workspace creation failed. Please retry.');}
 });
-// Workspace invitations: short-lived one-time/multi-use invite codes, stored hashed.
+// Workspace invitations: short-lived single-use invite codes, stored hashed.
 app.post('/api/workspaces/invitations',auth,async(req,res)=>{
  if(!adminDb)return safe(res,503,'ADMIN_DATABASE_REQUIRED','Workspace invitations are not configured.');
  const workspaceId=String(req.body?.workspace_id||'');
  const {data:membership,error:memberError}=await req.db.from('workspace_members').select('role').eq('workspace_id',workspaceId).eq('user_id',req.user.id).maybeSingle();
  if(memberError||!membership||!['owner','admin'].includes(String(membership.role||'').toLowerCase()))return safe(res,403,'INVITE_NOT_ALLOWED','Only a workspace owner or admin can create invitations.');
  const role=String(req.body?.role||'sales').toLowerCase();
- if(!['admin','manager','sales','support','finance','educator','department_head','auditor','data_protection','member'].includes(role))return safe(res,422,'INVALID_INVITE_ROLE','Choose a supported team role.');
+ if(!['admin','manager','sales','support','finance','educator','department_head','auditor','data_protection'].includes(role))return safe(res,422,'INVALID_INVITE_ROLE','Choose a supported team role.');
+ if(role==='admin'&&String(membership.role||'').toLowerCase()!=='owner')return safe(res,403,'ADMIN_ROLE_INVITE_OWNER_ONLY','Only the workspace owner can invite another admin.');
  const code=crypto.randomBytes(18).toString('hex');const tokenHash=crypto.createHash('sha256').update(code).digest('hex');
  const {data,error}=await adminDb.from('wsm_workspace_invites').insert({workspace_id:workspaceId,invited_by:req.user.id,token_hash:tokenHash,role,expires_at:new Date(Date.now()+7*86400000).toISOString(),max_uses:1,uses:0}).select('id,expires_at').single();
  if(error){if(process.env.NODE_ENV!=='production')console.error('Workspace invitation insert failed:',{code:error.code,message:error.message,details:error.details,hint:error.hint});const missingTable=error.code==='42P01'||error.code==='PGRST205'||/wsm_workspace_invites.*(not exist|schema cache)|relation .*wsm_workspace_invites/i.test(String(error.message||''));if(missingTable)return safe(res,503,'INVITE_MIGRATION_REQUIRED','Workspace invitations are not installed in this Supabase database. Apply supabase/migrations/20261102_workspace_invitations_repair.sql in the Supabase SQL Editor, then restart the Render service.');return safe(res,503,'INVITE_CREATE_FAILED',`Invitation could not be saved (${error.code||'DATABASE_ERROR'}). Check that the workspace exists and that the Render service role key is current.`);}
@@ -192,14 +193,10 @@ app.post('/api/workspaces/join',auth,async(req,res)=>{
  if(!adminDb)return safe(res,503,'ADMIN_DATABASE_REQUIRED','Workspace joining is not configured.');
  const code=String(req.body?.invite_code||'').trim().toLowerCase();if(!/^[a-f0-9]{36}$/.test(code))return safe(res,422,'INVALID_INVITE_CODE','Enter the complete invitation code.');
  const tokenHash=crypto.createHash('sha256').update(code).digest('hex');
- const {data:invite,error}=await adminDb.from('wsm_workspace_invites').select('*').eq('token_hash',tokenHash).gt('expires_at',new Date().toISOString()).maybeSingle();
- if(error||!invite||Number(invite.uses)>=Number(invite.max_uses))return safe(res,404,'INVITE_INVALID_OR_EXPIRED','This invitation is invalid, expired or already used. Ask the workspace owner for a new code.');
- const {data:existing}=await adminDb.from('workspace_members').select('workspace_id').eq('workspace_id',invite.workspace_id).eq('user_id',req.user.id).maybeSingle();
- if(existing)return res.json({joined:true,already_member:true,workspace_id:invite.workspace_id});
- const {error:insertError}=await adminDb.from('workspace_members').insert({workspace_id:invite.workspace_id,user_id:req.user.id,role:invite.role});
- if(insertError)return safe(res,400,'WORKSPACE_JOIN_FAILED','Could not join this workspace. Ask its owner to check membership settings.');
- await adminDb.from('wsm_workspace_invites').update({uses:Number(invite.uses)+1}).eq('id',invite.id).eq('uses',invite.uses);
- res.json({joined:true,workspace_id:invite.workspace_id,role:invite.role});
+ const {data,error}=await adminDb.rpc('redeem_workspace_invite',{p_token_hash:tokenHash,p_user_id:req.user.id});
+ if(error){if(process.env.NODE_ENV!=='production')console.error('Invitation redemption RPC failed:',error.message);return safe(res,503,'INVITE_REDEMPTION_FAILED','Could not safely redeem this invitation. Apply the invitation redemption migration and retry.');}
+ if(!data?.ok)return safe(res,404,'INVITE_INVALID_OR_EXPIRED','This invitation is invalid, expired or already used. Ask the workspace owner for a new code.');
+ return res.json({joined:true,already_member:Boolean(data.already_member),workspace_id:data.workspace_id,role:data.role});
 });
 app.get('/api/me',auth,async(req,res)=>{
  const {data,error}=await req.db.from('workspace_members').select('workspace_id,role,workspaces(id,name,business_type,currency)').eq('user_id',req.user.id);
@@ -466,8 +463,20 @@ app.patch('/api/team/tasks/:id/assignment',async(req,res)=>{
  const {data,error}=await req.db.from('tasks').update({assigned_to:assignedTo,updated_at:new Date().toISOString()}).eq('workspace_id',req.activeWorkspaceId).eq('id',req.params.id).select('*').maybeSingle();
  if(error)return safe(res,400,'TASK_ASSIGNMENT_FAILED','Could not assign this task. Apply the collaboration migration and retry.');if(!data)return safe(res,404,'TASK_NOT_FOUND','Task not found in this workspace.');res.json({data});
 });
+// Workspace role permissions for the generic data API. Access is denied by default.
+const roleDataPermissions={
+ owner:{read:'*',write:'*',delete:'*'},admin:{read:'*',write:'*',delete:'*'},manager:{read:'*',write:'*',delete:'*'},
+ sales:{read:['contacts','tasks','opportunities','message_templates','products'],write:['contacts','tasks','opportunities','message_templates'],delete:['tasks']},
+ support:{read:['contacts','tasks','conversations','messages','message_templates'],write:['contacts','tasks','conversations','messages','message_templates'],delete:[]},
+ finance:{read:['contacts','opportunities','products','orders','transactions','reports'],write:['orders','transactions'],delete:[]},
+ educator:{read:['contacts','tasks','education','courses','message_templates'],write:['tasks','education','courses'],delete:[]},
+ department_head:{read:['contacts','tasks','opportunities','products','reports','team'],write:['contacts','tasks','opportunities','products'],delete:['tasks']},
+ auditor:{read:'*',write:[],delete:[]},data_protection:{read:['contacts','workspace_members','reports'],write:[],delete:[]}
+};
+function roleAllows(role,action,table){const rule=roleDataPermissions[String(role||'').toLowerCase()]?.[action];return rule==='*'||Array.isArray(rule)&&rule.includes(table);}
+function requireDataPermission(req,res,action,table){if(roleAllows(req.workspaceRole,action,table))return true;safe(res,403,'ROLE_PERMISSION_DENIED',`Your workspace role does not have permission to ${action} ${table.replaceAll('_',' ')}.`);return false;}
 app.get('/api/data/:table',async(req,res)=>{
- const t=req.params.table;if(!tables.has(t))return safe(res,404,'UNKNOWN_RESOURCE','Resource not available.');
+ const t=req.params.table;if(!tables.has(t))return safe(res,404,'UNKNOWN_RESOURCE','Resource not available.');if(!requireDataPermission(req,res,'read',t))return;
  const limit=Math.min(Math.max(Number(req.query.limit||100),1),500);let q=req.db.from(t).select('*').eq('workspace_id',req.activeWorkspaceId).order('created_at',{ascending:false}).limit(limit);
  const search=String(req.query.search||'').trim().replace(/[%_,]/g,'').slice(0,100);
  if(search){const col=t==='tasks'?'title':t==='opportunities'?'title':'name';q=q.ilike(col,`%${search}%`);}
@@ -475,7 +484,7 @@ app.get('/api/data/:table',async(req,res)=>{
  res.json({data:data||[]});
 });
 app.post('/api/data/:table',async(req,res)=>{
- const t=req.params.table;if(!tables.has(t))return safe(res,404,'UNKNOWN_RESOURCE','Resource not available.');
+ const t=req.params.table;if(!tables.has(t))return safe(res,404,'UNKNOWN_RESOURCE','Resource not available.');if(!requireDataPermission(req,res,'write',t))return;
  const parsed=schemas[t].safeParse(req.body);if(!parsed.success)return res.status(422).json({error:{code:'VALIDATION_FAILED',message:'Review the submitted fields.',fields:parsed.error.flatten()}});
  const plan=WSM_TEST_MODE?{tier:4}:await activePlanFor(req.user.id);const tierName=['free','basic','growth','business','enterprise'][plan.tier]||'free';const cap=WSM_TEST_MODE?null:recordLimits[tierName]?.[t];
  if(Number.isFinite(cap)){const {count,error:countError}=await req.db.from(t).select('id',{count:'exact',head:true}).eq('workspace_id',req.activeWorkspaceId);if(countError)return safe(res,503,'USAGE_LIMIT_CHECK_FAILED','Could not verify your plan usage. Please retry.');if(Number(count||0)>=cap)return res.status(402).json({error:{code:'PLAN_RECORD_LIMIT_REACHED',message:`Your ${tierName.toUpperCase()} plan allows ${cap.toLocaleString('en-NG')} ${t.replaceAll('_',' ')} records per workspace. Upgrade your plan to increase this limit.`,limit:cap,plan:tierName}});}
@@ -484,7 +493,7 @@ app.post('/api/data/:table',async(req,res)=>{
  res.status(201).json({data});
 });
 app.patch('/api/data/:table/:id',async(req,res)=>{
- const t=req.params.table;if(!tables.has(t))return safe(res,404,'UNKNOWN_RESOURCE','Resource not available.');
+ const t=req.params.table;if(!tables.has(t))return safe(res,404,'UNKNOWN_RESOURCE','Resource not available.');if(!requireDataPermission(req,res,'write',t))return;
  const parsed=schemas[t].partial().safeParse(req.body);if(!parsed.success)return res.status(422).json({error:{code:'VALIDATION_FAILED',message:'Review the submitted fields.'}});
  if(!Object.keys(parsed.data).length)return safe(res,400,'EMPTY_UPDATE','Provide a field to update.');
  const {data,error}=await req.db.from(t).update({...parsed.data,updated_at:new Date().toISOString()}).eq('workspace_id',req.activeWorkspaceId).eq('id',req.params.id).select('*').maybeSingle();
@@ -493,7 +502,7 @@ app.patch('/api/data/:table/:id',async(req,res)=>{
  res.json({data});
 });
 app.delete('/api/data/:table/:id',async(req,res)=>{
- const t=req.params.table;if(!tables.has(t))return safe(res,404,'UNKNOWN_RESOURCE','Resource not available.');
+ const t=req.params.table;if(!tables.has(t))return safe(res,404,'UNKNOWN_RESOURCE','Resource not available.');if(!requireDataPermission(req,res,'delete',t))return;
  const {data,error}=await req.db.from(t).delete().eq('workspace_id',req.activeWorkspaceId).eq('id',req.params.id).select('id').maybeSingle();
  if(error)return safe(res,400,'DELETE_FAILED','Could not delete record.');
  if(!data)return safe(res,404,'NOT_FOUND','Record not found or permission denied.');
@@ -501,6 +510,6 @@ app.delete('/api/data/:table/:id',async(req,res)=>{
 });
 app.use('/api',(_req,res)=>safe(res,404,'API_ROUTE_NOT_FOUND','API route does not exist.'));
 app.use(express.static(path.join(root,'public')));
-app.get('*',(_req,res)=>res.sendFile(path.join(root,'public','index.html')));
+app.get('*',(req,res)=>{if(path.extname(req.path))return safe(res,404,'RESOURCE_NOT_FOUND','Resource not found.');return res.sendFile(path.join(root,'public','index.html'));});
 app.use((err,_req,res,_next)=>{if(process.env.NODE_ENV!=='production')console.error(err);safe(res,500,'INTERNAL_ERROR','Something went wrong. Try again.');});
 app.listen(PORT,()=>console.log(`WSM Pro running on port ${PORT}`));

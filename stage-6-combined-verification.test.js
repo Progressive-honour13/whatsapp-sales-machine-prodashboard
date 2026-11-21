@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
-const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
-const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+const server=fs.readFileSync(new URL('./server.js',import.meta.url),'utf8');
+const app=fs.readFileSync(new URL('./public/app.js',import.meta.url),'utf8');
+const html=fs.readFileSync(new URL('./public/index.html',import.meta.url),'utf8');
 
 test('Free plan record limits are enforced server-side at the approved values',()=>{
   assert.match(server,/free:\{contacts:50,tasks:50,products:50,message_templates:10,opportunities:15\}/);
@@ -43,9 +43,9 @@ test('Academy does not claim that video playback or progress tracking is already
 });
 
 test('Root and public browser entry points are kept in sync',()=>{
-  const rootApp=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
-  const publicApp=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
-  const rootHtml=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  const rootApp=fs.readFileSync(new URL('./app.js',import.meta.url),'utf8');
+  const publicApp=fs.readFileSync(new URL('./public/app.js',import.meta.url),'utf8');
+  const rootHtml=fs.readFileSync(new URL('./index.html',import.meta.url),'utf8');
   assert.equal(rootApp,publicApp);
   assert.equal(rootHtml,html);
 });
@@ -70,15 +70,15 @@ test('Invitation acceptance retains API validation and role membership checks',(
 
 
 test('0.9.41 keeps the desktop sidebar width and inner spacing stable on hover',()=>{
- const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
+ const css=fs.readFileSync(new URL('./public/styles.css',import.meta.url),'utf8');
  assert.match(css,/width:292px!important;min-width:292px!important;max-width:292px!important/);
  assert.match(css,/scrollbar-gutter:stable!important/);
  assert.match(css,/transition:none!important/);
 });
 
 test('0.9.41 exposes AI drafting, TinyFish and WhatsApp trial access without WSM plan gates',()=>{
- const js=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
- const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
+ const js=fs.readFileSync(new URL('./public/app.js',import.meta.url),'utf8');
+ const server=fs.readFileSync(new URL('./server.js',import.meta.url),'utf8');
  for(const label of ['Available to all users for testing.','No WSM PRO subscription is required'])assert.ok(js.includes(label),label);
  for(const route of ["'/api/integrations/ai/draft',auth,async(req,res)=>","'/api/integrations/tinyfish/search',auth,async(req,res)=>","'/api/integrations/tinyfish/fetch',auth,async(req,res)=>","'/api/integrations/whatsapp/send',auth,async(req,res)=>"])assert.ok(server.includes(route),route);
 });

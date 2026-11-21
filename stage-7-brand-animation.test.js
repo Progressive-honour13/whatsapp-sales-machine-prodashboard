@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const root=new URL('../',import.meta.url);
-const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
-const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
+const root=new URL('./',import.meta.url);
+const html=fs.readFileSync(new URL('./public/index.html',import.meta.url),'utf8');
+const css=fs.readFileSync(new URL('./public/styles.css',import.meta.url),'utf8');
 test('desktop sidebar remains full width and fully expanded on hover and away from hover',()=>{
  assert.match(css,/#sidebar\.sidebar\{width:292px!important;flex:0 0 292px!important/);
  assert.match(css,/#sidebar\.sidebar:hover,#sidebar\.sidebar:focus-within\{width:292px!important/);

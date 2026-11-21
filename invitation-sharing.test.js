@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+const app=fs.readFileSync(new URL('./public/app.js',import.meta.url),'utf8');
 
 test('0.9.38 creates copyable invitation codes and acceptance links',()=>{
   assert.match(app,/data-action="copy-invite-code"/);
@@ -23,7 +23,7 @@ test('0.9.38 pre-fills the join form from an invitation URL',()=>{
 });
 
 test('0.9.39 adds a prominent Join Workspace navigation item and dedicated paste screen',()=>{
-  const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+  const html=fs.readFileSync(new URL('./public/index.html',import.meta.url),'utf8');
   assert.match(html,/class="nav-item nav-item-special" data-view="join-workspace"/);
   assert.match(app,/data-action="paste-workspace-invite"/);
   assert.match(app,/data-action="repaste-workspace-invite"/);
