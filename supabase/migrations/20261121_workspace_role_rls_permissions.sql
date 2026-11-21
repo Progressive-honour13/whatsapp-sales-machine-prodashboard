@@ -46,6 +46,14 @@ AS $function$
          ELSE false END
      WHEN 'auditor' THEN p_action='select'
      WHEN 'data_protection' THEN p_action='select' AND p_table='contacts'
+     WHEN 'collaboration_admin' THEN p_action IN ('update','delete') AND wm.role IN ('owner','admin','manager')
+     WHEN 'collaboration' THEN
+       CASE p_action
+         WHEN 'select' THEN wm.role IN ('owner','admin','manager','sales','support','finance','educator','department_head','auditor')
+         WHEN 'insert' THEN wm.role IN ('owner','admin','manager','sales','support','finance','educator','department_head')
+         WHEN 'update' THEN wm.role IN ('owner','admin','manager','sales','support','finance','educator','department_head')
+         WHEN 'delete' THEN wm.role IN ('owner','admin','manager','sales','support','finance','educator','department_head')
+         ELSE false END
      ELSE false END
    FROM public.workspace_members wm
    WHERE wm.workspace_id=p_workspace_id AND wm.user_id=auth.uid()
@@ -73,3 +81,29 @@ END $$;
 DROP POLICY IF EXISTS audit_member_select ON public.audit_events;
 CREATE POLICY audit_role_select ON public.audit_events FOR SELECT
 USING (workspace_id IS NOT NULL AND public.wsm_has_workspace_permission(workspace_id,'audit_events','select'));
+
+-- Team collaboration records are role-aware. Read-only roles may read, but
+-- cannot create, edit or delete. Non-admin users can modify/delete only their
+-- own authored records; admins/owners/managers may manage workspace records.
+DROP POLICY IF EXISTS "workspace members read collaboration" ON public.wsm_team_collaboration;
+DROP POLICY IF EXISTS "workspace members create collaboration" ON public.wsm_team_collaboration;
+DROP POLICY IF EXISTS "authors update collaboration" ON public.wsm_team_collaboration;
+DROP POLICY IF EXISTS "authors delete collaboration" ON public.wsm_team_collaboration;
+CREATE POLICY collaboration_role_select ON public.wsm_team_collaboration FOR SELECT
+USING (public.wsm_has_workspace_permission(workspace_id,'collaboration','select'));
+CREATE POLICY collaboration_role_insert ON public.wsm_team_collaboration FOR INSERT
+WITH CHECK (created_by=auth.uid() AND public.wsm_has_workspace_permission(workspace_id,'collaboration','insert'));
+CREATE POLICY collaboration_role_update ON public.wsm_team_collaboration FOR UPDATE
+USING (
+  public.wsm_has_workspace_permission(workspace_id,'collaboration','update')
+  AND (created_by=auth.uid() OR public.wsm_has_workspace_permission(workspace_id,'collaboration_admin','update'))
+)
+WITH CHECK (
+  public.wsm_has_workspace_permission(workspace_id,'collaboration','update')
+  AND (created_by=auth.uid() OR public.wsm_has_workspace_permission(workspace_id,'collaboration_admin','update'))
+);
+CREATE POLICY collaboration_role_delete ON public.wsm_team_collaboration FOR DELETE
+USING (
+  public.wsm_has_workspace_permission(workspace_id,'collaboration','delete')
+  AND (created_by=auth.uid() OR public.wsm_has_workspace_permission(workspace_id,'collaboration_admin','delete'))
+);
