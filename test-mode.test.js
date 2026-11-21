@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
-const app=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
+const server=fs.readFileSync(new URL('./server.js',import.meta.url),'utf8');
+const app=fs.readFileSync(new URL('./app.js',import.meta.url),'utf8');
 test('temporary verification mode is opt-in and defaults off',()=>{
  assert.match(server,/process\.env\.WSM_TEST_MODE\|\|''/);
  assert.match(server,/toLowerCase\(\)==='true'/);
