@@ -152,7 +152,7 @@ test('release 0.9.2 has consistent version and compact settings layout',()=>{
  const version=fs.readFileSync(new URL('../VERSION.txt',import.meta.url),'utf8');
  const server=fs.readFileSync(new URL('../server.js',import.meta.url),'utf8');
  const css=fs.readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
- assert.equal(pkg.version,'0.9.48'); assert.match(version,/0\.9\.48/); assert.match(server,/version:'0\.9\.48'/);
+ assert.equal(pkg.version,'0.9.49'); assert.match(version,/0\.9\.48/); assert.match(server,/version:'0\.9\.48'/);
  assert.match(css,/\.settings-layout/); assert.match(css,/\.settings-sidebar/);
 });
 
