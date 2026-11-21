@@ -47,6 +47,8 @@ A controlled SQL transaction simulated the `authenticated` database role and set
 
 These are **live database RLS/function checks using a simulated JWT subject**, not actual Supabase Auth tokens or browser sessions. No records were inserted/updated/deleted and each transaction rolled back.
 
+Live function ACLs were also re-queried: `create_workspace_for_current_user`, `is_workspace_member`, and `wsm_is_current_user_workspace_member` have `EXECUTE` denied to `anon` and granted to `authenticated`/`service_role`; trigger helper `set_workspace_id_from_membership` has execution denied to anon, authenticated and service_role (trigger-owned execution only).
+
 ## Live tests blocked / pending
 
 - Real Supabase sign-up, login, invalid password, session persistence, refresh, logout, recovery and redirect behavior with actual Auth tokens.
