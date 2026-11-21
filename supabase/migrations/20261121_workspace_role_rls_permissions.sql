@@ -28,8 +28,8 @@ AS $function$
      WHEN 'finance' THEN
        CASE p_action
          WHEN 'select' THEN p_table IN ('contacts','opportunities','products','orders','subscriptions')
-         WHEN 'insert' THEN p_table IN ('orders','subscriptions')
-         WHEN 'update' THEN p_table IN ('orders','subscriptions')
+         WHEN 'insert' THEN p_table='orders'
+         WHEN 'update' THEN p_table='orders'
          WHEN 'delete' THEN false ELSE false END
      WHEN 'educator' THEN
        CASE p_action
