@@ -10,7 +10,7 @@ Latest completed CI run for commit `6fd7a7c319529a262fd30c06345fe9e5b550b684`:
 - Node 20, 22, and 24: successful.
 - Syntax check: successful.
 - `npm audit --omit=dev --audit-level=high`: successful.
-- Automated tests: **198 passed, 0 failed**.
+- Automated tests: **199 passed, 0 failed**.
 - HTTP smoke: `/api/health` returned 200; `/app.js` returned 200; `/server.js` and `/public/server.js` returned 404.
 - Smoke run was against CI's isolated app with Supabase unconfigured, not production.
 
@@ -21,7 +21,8 @@ Latest completed CI run for commit `6fd7a7c319529a262fd30c06345fe9e5b550b684`:
 3. Membership insert uses `ON CONFLICT` and checks affected rows, protecting against concurrent invitation attempts that race to add the same membership.
 4. Server invitation role validation no longer accepts the unsupported `member` role, which conflicts with the role constraint in the schema.
 5. Regression tests added for invite locking, expiry/use checks, idempotent membership conflict, RPC privilege restrictions, auth token verification, workspace membership checks and role-based API permissions.
-6. The generic `/api/data` routes now apply a role permission matrix on the audit branch (owner/admin/manager full access; sales/support/finance/educator/department_head scoped access; auditor and data_protection read-only). CI verifies the matrix and the route guards.
+6. The generic `/api/data` routes now apply a role permission matrix on the audit branch (owner/admin/manager full access; sales/support/finance/educator/department_head scoped access; auditor and data_protection read-only). CI verifies the matrix and route guards.
+7. A **draft, not applied** RLS migration is included at `supabase/migrations/20261121_workspace_role_rls_draft.sql` to align core tables with the same matrix. It requires staging review and production approval before application.
 
 ## Code-reviewed foundations (not live passes)
 
@@ -50,7 +51,7 @@ These are **live database RLS/function checks using a simulated JWT subject**, n
 
 - Real Supabase sign-up, login, invalid password, session persistence, refresh, logout, recovery and redirect behavior with actual Auth tokens.
 - Two real test users and workspaces; direct IDOR attempts for read/update/delete against business records.
-- Direct authenticated client testing of role-based RLS (role policies are not yet installed).
+- Direct authenticated client testing of role-based RLS (role policies are not yet installed; the included migration remains a draft).
 - Invite creation, acceptance, expiry, reuse, removal/revocation, and concurrent redemption against the configured database.
 - Deployment and migration application to production are intentionally not performed.
 
