@@ -615,3 +615,6 @@ button:not(:disabled):active{transform:translateY(-1px) scale(.985)}
   .card:hover,.template-card:hover,.pricing-card:hover,.academy-card:hover,.settings-card:hover,.btn:not(:disabled):hover,.icon-btn:not(:disabled):hover {transform:none!important;}
 }
 @media(max-width:760px){#sidebar.sidebar{width:275px!important;min-width:275px!important;flex-basis:275px!important;transition:transform .22s ease!important;}#sidebar.sidebar .nav-label{opacity:1;visibility:visible;max-width:none;}#sidebar.sidebar .workspace-switch{display:block!important;}}
+
+/* Wallet & payments interface */
+.wallet-balance-card{background:linear-gradient(135deg,#10243a,#0e735d);color:#fff}.wallet-balance-card h1{font-size:clamp(28px,4vw,42px);margin:10px 0}.wallet-balance-card p{color:#d8efe7}.wallet-id-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 0;border-top:1px solid rgba(255,255,255,.2);margin:12px 0}.wallet-id-row code{background:rgba(255,255,255,.13);padding:7px 10px;border-radius:8px}.wallet-in{color:#13885e;font-weight:700}.wallet-out{color:#bd5a40;font-weight:700}.wallet-balance-card .btn{border-color:rgba(255,255,255,.5);color:#fff}.wallet-balance-card .eyebrow{color:#c9e6dd}
