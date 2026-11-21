@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
-const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const css = readFileSync(new URL("./styles.css", import.meta.url), "utf8");
+const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
 test("desktop sidebar collapses when idle and expands on hover/focus", () => {
   assert.match(css, /#sidebar\.sidebar \{[\s\S]*?flex: 0 0 78px !important/);
   assert.match(css, /#sidebar\.sidebar:hover,[\s\S]*?flex: 0 0 292px !important/);
