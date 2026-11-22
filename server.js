@@ -30,6 +30,7 @@ const schemas={
 };
 const tables=new Set(Object.keys(schemas));
 app.get('/api/health',(_req,res)=>res.json({ok:true,name:'WhatsApp Sales Machine Pro',version:'0.9.49',backend:configured?'supabase-configured':'supabase-needs-configuration'}));
+app.get('/api/openapi.json',(_req,res)=>res.sendFile(path.join(root,'public','openapi.json')));
 app.get('/api/config-status',(_req,res)=>res.json({
  supabaseConfigured:configured,
  paystackConfigured:Boolean(process.env.PAYSTACK_SECRET_KEY&&billingAdminConfigured),
