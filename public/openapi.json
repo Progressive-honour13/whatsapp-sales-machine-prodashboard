@@ -1,0 +1,917 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "WhatsApp Sales Machine Pro API",
+    "version": "0.9.50-dev",
+    "description": "Owned WSM Pro application API. Existing /api routes are maintained for backward compatibility. API documentation does not imply every integration is configured or live-tested."
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "tags": [
+    {
+      "name": "System"
+    },
+    {
+      "name": "Auth & Workspace"
+    },
+    {
+      "name": "Core Data"
+    },
+    {
+      "name": "Billing"
+    },
+    {
+      "name": "Wallet"
+    },
+    {
+      "name": "Integrations"
+    },
+    {
+      "name": "Team"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Supabase access token. Authenticated routes require a valid signed-in user and active workspace."
+      }
+    },
+    "schemas": {
+      "ApiError": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "DataEnvelope": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "Health": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "backend": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Health check",
+        "responses": {
+          "200": {
+            "description": "Application responds"
+          }
+        }
+      }
+    },
+    "/api/config-status": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Configuration presence indicators",
+        "description": "Reports whether environment settings exist. Does not prove integrations work.",
+        "responses": {
+          "200": {
+            "description": "Configuration flags"
+          }
+        }
+      }
+    },
+    "/api/openapi.json": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "This API contract",
+        "responses": {
+          "200": {
+            "description": "OpenAPI document"
+          }
+        }
+      }
+    },
+    "/api/me": {
+      "get": {
+        "tags": [
+          "Auth & Workspace"
+        ],
+        "summary": "Current user/workspace profile",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Profile"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "503": {
+            "description": "Backend not configured"
+          }
+        }
+      }
+    },
+    "/api/workspaces": {
+      "post": {
+        "tags": [
+          "Auth & Workspace"
+        ],
+        "summary": "Create workspace",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Workspace created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/workspaces/invitations": {
+      "post": {
+        "tags": [
+          "Auth & Workspace"
+        ],
+        "summary": "Invite member",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Invitation created"
+          }
+        }
+      }
+    },
+    "/api/workspaces/join": {
+      "post": {
+        "tags": [
+          "Auth & Workspace"
+        ],
+        "summary": "Join workspace",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Joined workspace"
+          }
+        }
+      }
+    },
+    "/api/data/{table}": {
+      "get": {
+        "tags": [
+          "Core Data"
+        ],
+        "summary": "List records for supported resource",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "contacts",
+                "tasks",
+                "products",
+                "message_templates",
+                "opportunities"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Records"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Unsupported resource"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Core Data"
+        ],
+        "summary": "Create record",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "contacts",
+                "tasks",
+                "products",
+                "message_templates",
+                "opportunities"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created"
+          },
+          "402": {
+            "description": "Plan limit reached"
+          },
+          "422": {
+            "description": "Validation error"
+          }
+        }
+      }
+    },
+    "/api/data/{table}/{id}": {
+      "patch": {
+        "tags": [
+          "Core Data"
+        ],
+        "summary": "Update record",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "contacts",
+                "tasks",
+                "products",
+                "message_templates",
+                "opportunities"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Core Data"
+        ],
+        "summary": "Delete record",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/wallet": {
+      "get": {
+        "tags": [
+          "Wallet"
+        ],
+        "summary": "Wallet account and history",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Wallet information"
+          }
+        }
+      }
+    },
+    "/api/wallet/deposit/initialize": {
+      "post": {
+        "tags": [
+          "Wallet"
+        ],
+        "summary": "Initialize Paystack wallet deposit",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Checkout initialized"
+          }
+        }
+      }
+    },
+    "/api/wallet/deposit/verify": {
+      "post": {
+        "tags": [
+          "Wallet"
+        ],
+        "summary": "Verify deposit and credit wallet",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Verified deposit"
+          }
+        }
+      }
+    },
+    "/api/wallet/send": {
+      "post": {
+        "tags": [
+          "Wallet"
+        ],
+        "summary": "Internal wallet transfer",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Transfer processed"
+          }
+        }
+      }
+    },
+    "/api/wallet/withdraw": {
+      "post": {
+        "tags": [
+          "Wallet"
+        ],
+        "summary": "Request withdrawal",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Withdrawal request submitted"
+          }
+        }
+      }
+    },
+    "/api/wallet/withdraw/{id}/cancel": {
+      "post": {
+        "tags": [
+          "Wallet"
+        ],
+        "summary": "Cancel eligible withdrawal",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cancelled"
+          }
+        }
+      }
+    },
+    "/api/billing/status": {
+      "get": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Subscription status",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Status"
+          }
+        }
+      }
+    },
+    "/api/billing/initialize": {
+      "post": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Initialize subscription checkout",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Checkout"
+          }
+        }
+      }
+    },
+    "/api/billing/verify": {
+      "post": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Verify billing payment",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Verified"
+          }
+        }
+      }
+    },
+    "/api/webhooks/paystack": {
+      "post": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Paystack webhook",
+        "responses": {
+          "200": {
+            "description": "Webhook handled"
+          }
+        }
+      }
+    },
+    "/api/integrations/tinyfish/status": {
+      "get": {
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "TinyFish configuration status",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Status flags"
+          }
+        }
+      }
+    },
+    "/api/integrations/tinyfish/search": {
+      "post": {
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "TinyFish search",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Search result"
+          },
+          "503": {
+            "description": "Not configured"
+          }
+        }
+      }
+    },
+    "/api/integrations/tinyfish/fetch": {
+      "post": {
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "TinyFish fetch",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Fetch result"
+          },
+          "503": {
+            "description": "Not configured"
+          }
+        }
+      }
+    },
+    "/api/webhooks/whatsapp": {
+      "get": {
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "WhatsApp webhook verification",
+        "responses": {
+          "200": {
+            "description": "Verified"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "WhatsApp webhook events",
+        "responses": {
+          "200": {
+            "description": "Event accepted"
+          }
+        }
+      }
+    },
+    "/api/integrations/whatsapp/send": {
+      "post": {
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "Send WhatsApp message",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Message response"
+          }
+        }
+      }
+    },
+    "/api/integrations/ai/status": {
+      "get": {
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "AI provider configuration status",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Status"
+          }
+        }
+      }
+    },
+    "/api/integrations/ai/test": {
+      "post": {
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "Test configured AI provider",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Provider test result"
+          }
+        }
+      }
+    },
+    "/api/integrations/ai/draft": {
+      "post": {
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "Generate AI draft",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Draft"
+          }
+        }
+      }
+    },
+    "/api/integrations/elevenlabs/status": {
+      "get": {
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "ElevenLabs configuration status",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Status"
+          }
+        }
+      }
+    },
+    "/api/integrations/elevenlabs/test": {
+      "post": {
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "Test ElevenLabs",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Test"
+          }
+        }
+      }
+    },
+    "/api/integrations/elevenlabs/speech": {
+      "post": {
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "Create speech audio",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audio response"
+          }
+        }
+      }
+    },
+    "/api/team/members": {
+      "get": {
+        "tags": [
+          "Team"
+        ],
+        "summary": "List workspace members",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Members"
+          }
+        }
+      }
+    },
+    "/api/team/collaboration": {
+      "get": {
+        "tags": [
+          "Team"
+        ],
+        "summary": "List collaboration items",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Collaboration items"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Team"
+        ],
+        "summary": "Create collaboration item",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created"
+          }
+        }
+      }
+    },
+    "/api/team/collaboration/{id}": {
+      "delete": {
+        "tags": [
+          "Team"
+        ],
+        "summary": "Delete collaboration item",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted"
+          }
+        }
+      }
+    },
+    "/api/team/tasks/{id}/assignment": {
+      "patch": {
+        "tags": [
+          "Team"
+        ],
+        "summary": "Assign task",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Assigned"
+          }
+        }
+      }
+    }
+  }
+}
