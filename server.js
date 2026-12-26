@@ -8,7 +8,6 @@ import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { log, requestLog } from './lib/log.js';
 import { rateLimit, clientIp, byUser } from './lib/rate-limit.js';
-import { billingProductAt, lifetimeAmountAt, LIFETIME_INTRO_END_AT } from './billing-pricing.js';
 
 const app=express(), root=path.dirname(fileURLToPath(import.meta.url));
 const PORT=Number(process.env.PORT||3000);
@@ -49,7 +48,7 @@ const schemas={
 };
 const tables=new Set(Object.keys(schemas));
 function decodeURIComponentSafe(v){try{return decodeURIComponent(v)}catch{return '/.invalid'}}
-app.get('/api/health',(_req,res)=>res.json({ok:true,name:'WhatsApp Sales Machine Pro',version:'0.9.49',backend:configured?'supabase-configured':'supabase-needs-configuration'}));
+app.get('/api/health',(_req,res)=>res.json({ok:true,name:'WhatsApp Sales Machine Pro',version:'0.10.0-dev',backend:configured?'supabase-configured':'supabase-needs-configuration'}));
 async function auth(req,res,next){
  if(!configured)return safe(res,503,'BACKEND_NOT_CONFIGURED','Configure Supabase URL and anon key using SETUP.md.');
  const token=(req.headers.authorization||'').startsWith('Bearer ')?req.headers.authorization.slice(7):'';
@@ -82,59 +81,44 @@ app.get('/api/config-status',auth,async(req,res)=>{
  if(isPlatformAdmin(req))body.platform={supabase:configured,billingAdmin:billingAdminConfigured,paystackKey:Boolean(process.env.PAYSTACK_SECRET_KEY),checkoutEnabled:on('WSM_CHECKOUT_ENABLED'),billingTables:checkout.healthy,whatsappKeys:Boolean(process.env.WHATSAPP_ACCESS_TOKEN&&process.env.WHATSAPP_PHONE_NUMBER_ID),whatsappSendingEnabled:on('WSM_WHATSAPP_SENDING_ENABLED'),whatsappWebhook:Boolean(process.env.WHATSAPP_VERIFY_TOKEN&&process.env.META_APP_SECRET),aiProviders:providers,elevenLabs:Boolean(process.env.ELEVENLABS_API_KEY),testMode:WSM_TEST_MODE};
  res.json(body);
 });
-const billingProducts={
- // Recommended NGN pricing: annual plans are priced at ten monthly payments (two months free).
- basic_monthly:{amount:750000,currency:'NGN',kind:'core',tier:1,label:'Basic Monthly PRO',period:'one month'},
- growth_monthly:{amount:1500000,currency:'NGN',kind:'core',tier:2,label:'Growth Monthly PRO',period:'one month'},
- business_monthly:{amount:3000000,currency:'NGN',kind:'core',tier:3,label:'Business Monthly PRO',period:'one month'},
- enterprise_monthly:{amount:6000000,currency:'NGN',kind:'core',tier:4,label:'Enterprise Monthly PRO',period:'one month'},
- basic_annual:{amount:7500000,currency:'NGN',kind:'core',tier:1,label:'Basic Annual PRO',period:'one year'},
- growth_annual:{amount:15000000,currency:'NGN',kind:'core',tier:2,label:'Growth Annual PRO',period:'one year'},
- business_annual:{amount:30000000,currency:'NGN',kind:'core',tier:3,label:'Business Annual PRO',period:'one year'},
- enterprise_annual:{amount:60000000,currency:'NGN',kind:'core',tier:4,label:'Enterprise Annual PRO',period:'one year'},
- // Keep existing product codes valid for customers who already purchased an earlier release.
- pro_monthly:{amount:800000,currency:'NGN',kind:'core',tier:4,label:'Legacy WSM Pro Monthly',period:'one month'},
- pro_annual:{amount:2500000,currency:'NGN',kind:'core',tier:4,label:'Legacy WSM Pro Annual',period:'one year'},
- pro_lifetime:{amount:35000000,currency:'NGN',kind:'core',tier:4,label:'Legacy WSM Pro Lifetime',period:'lifetime'},
- lifetime_pro:{amount:100000000,currency:'NGN',kind:'core',tier:4,label:'Lifetime PRO',period:'lifetime'},
- workspace_monthly:{amount:250000,currency:'NGN',kind:'workspace',label:'Unlimited additional workspaces - monthly',period:'one month'},
- workspace_annual:{amount:2500000,currency:'NGN',kind:'workspace',label:'Unlimited additional workspaces - annual',period:'one year'}
-};
-const planTierFromCode=code=>{const product=billingProducts[String(code||'')];return product?.kind==='core'?Number(product.tier||1):0;};
+// Prices, plans, limits and AI allowances live in the database only, so the page, the checkout and the rules cannot disagree.
+const TIER_NAMES=['Free','Basic','Growth','Business','Enterprise'];
 // "Unknown" is never treated as "Free": a database fault must not look like an unpaid account.
 class PlanUnknownError extends Error{constructor(cause){super('Subscription could not be read');this.reason=cause;}}
-async function activePlanFor(userId){
- if(!adminDb)throw new PlanUnknownError('billing admin not configured');
- const {data,error}=await adminDb.from('wsm_billing_subscriptions').select('plan_code,status,expires_at').eq('user_id',userId).maybeSingle();
- if(error)throw new PlanUnknownError(error.code||'query failed');
- if(!data||data.status!=='active'||(data.expires_at&&new Date(data.expires_at).getTime()<=Date.now()))return {tier:0,planCode:null,status:'free'};
- return {tier:planTierFromCode(data.plan_code),planCode:data.plan_code,status:'active',expiresAt:data.expires_at||null};
+const PLAN_UNKNOWN='We could not check your plan just now. This does not mean your payment failed. Please try again shortly.';
+async function rpc(name,args){
+ if(!adminDb)throw new PlanUnknownError('server database access not configured');
+ const {data,error}=await adminDb.rpc(name,args);if(error)throw new PlanUnknownError(`${name}: ${error.code||'failed'}`);return data;
 }
-const requirePlan=tier=>async(req,res,next)=>{
- if(WSM_TEST_MODE){req.activePlan={tier:4,planCode:'verification_test_access',status:'test_mode'};return next();}
- let plan;try{plan=await activePlanFor(req.user.id);}
- catch(err){log('error','plan_lookup_failed',{requestId:req.id,error:err.reason||err});return safe(res,503,'PLAN_STATUS_UNAVAILABLE','We could not check your plan just now. This does not mean your payment failed. Please try again shortly.');}
- if(plan.tier<tier)return safe(res,403,'PLAN_UPGRADE_REQUIRED',`This feature requires ${['Free','Basic','Growth','Business','Enterprise'][tier]} PRO or higher.`);
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// Confirms the signed-in person belongs to the workspace named in the request.
+async function requireWorkspace(req,res,next){
+ const workspaceId=String(req.headers['x-workspace-id']||'');if(!workspaceId)return safe(res,400,'WORKSPACE_REQUIRED','Choose a workspace first.');
+ if(!UUID.test(workspaceId))return safe(res,403,'WORKSPACE_ACCESS_DENIED','You do not have access to the selected workspace.');
+ const {data,error}=await req.db.from('workspace_members').select('role').eq('user_id',req.user.id).eq('workspace_id',workspaceId).maybeSingle();
+ if(error){log('error','membership_lookup_failed',{requestId:req.id,error:error.code});return safe(res,503,'WORKSPACE_CHECK_FAILED',PLAN_UNKNOWN);}
+ if(!data)return safe(res,403,'WORKSPACE_ACCESS_DENIED','You do not have access to the selected workspace.');
+ req.activeWorkspaceId=workspaceId;req.workspaceRole=data.role;next();
+}
+const requireBillingRole=(req,res,next)=>['owner','admin'].includes(req.workspaceRole)?next():safe(res,403,'BILLING_ROLE_REQUIRED','Only a workspace owner or administrator can manage plans.');
+const activePlanFor=async workspaceId=>({tier:Number(await rpc('wsm_workspace_tier',{p_workspace:workspaceId}))});
+const requirePlan=tier=>[requireWorkspace,async(req,res,next)=>{
+ if(WSM_TEST_MODE){req.activePlan={tier:4};return next();}
+ let plan;try{plan=await activePlanFor(req.activeWorkspaceId);}
+ catch(err){log('error','plan_lookup_failed',{requestId:req.id,error:err.reason||err});return safe(res,503,'PLAN_STATUS_UNAVAILABLE',PLAN_UNKNOWN);}
+ if(plan.tier<tier)return safe(res,403,'PLAN_UPGRADE_REQUIRED',`This feature requires ${TIER_NAMES[tier]} PRO or higher for this workspace.`);
  req.activePlan=plan;return next();
-};
+}];
 // Checkout opens only when it is switched on AND the database can record the purchase.
 let billingHealth={at:0,ok:false};
 async function billingTablesHealthy(){
  if(!adminDb)return false;if(Date.now()-billingHealth.at<30000)return billingHealth.ok;
- try{const checks=await Promise.all(['wsm_billing_subscriptions','wsm_payment_transactions','workspace_entitlements'].map(t=>adminDb.from(t).select('user_id').limit(1)));const failed=checks.find(r=>r.error);if(failed)log('error','billing_tables_unavailable',{error:failed.error.code||failed.error.message});billingHealth={at:Date.now(),ok:!failed};}
+ try{const checks=await Promise.all([['wsm_billing_orders','id'],['wsm_subscription_periods','id'],['wsm_ai_drafts','id'],['workspace_entitlements','user_id']].map(([t,c])=>adminDb.from(t).select(c).limit(1)));const failed=checks.find(r=>r.error);if(failed)log('error','billing_tables_unavailable',{error:failed.error.code||failed.error.message});billingHealth={at:Date.now(),ok:!failed};}
  catch(err){log('error','billing_tables_unavailable',{error:err});billingHealth={at:Date.now(),ok:false};}
  return billingHealth.ok;
 }
 async function checkoutState(){const healthy=await billingTablesHealthy();return {healthy,open:healthy&&on('WSM_CHECKOUT_ENABLED')&&billingReady()};}
 const CHECKOUT_CLOSED='Purchases are temporarily closed while we finish billing maintenance. You have not been charged.';
-const recordLimits={
- free:{contacts:50,tasks:50,products:50,message_templates:10,opportunities:15},
- basic:{contacts:1000,tasks:1000,products:100,message_templates:100,opportunities:250},
- growth:{contacts:5000,tasks:5000,products:500,message_templates:500,opportunities:1500},
- business:{contacts:25000,tasks:25000,products:2500,message_templates:2500,opportunities:10000},
- enterprise:{contacts:100000,tasks:100000,products:10000,message_templates:10000,opportunities:50000}
-};
-
 const tinyFishHeaders=()=>({'X-API-Key':process.env.TINYFISH_API_KEY,'Accept':'application/json'});
 app.get('/api/integrations/tinyfish/status',auth,requirePlatformAdmin,(_req,res)=>res.json({
  configured:Boolean(process.env.TINYFISH_API_KEY),
@@ -181,13 +165,7 @@ app.post('/api/integrations/tinyfish/fetch',auth,limits.research,requirePlan(3),
   return res.json(payload);
  }catch(err){return safe(res,504,'TINYFISH_FETCH_TIMEOUT','TinyFish Fetch did not respond in time. Please retry.');}
 });
-app.use('/api/data',auth,async(req,res,next)=>{
- const workspaceId=String(req.headers['x-workspace-id']||'');
- if(!workspaceId)return safe(res,400,'WORKSPACE_REQUIRED','Choose a workspace before accessing business records.');
- const {data,error}=await req.db.from('workspace_members').select('workspace_id').eq('user_id',req.user.id).eq('workspace_id',workspaceId).maybeSingle();
- if(error||!data)return safe(res,403,'WORKSPACE_ACCESS_DENIED','You do not have access to the selected workspace.');
- req.activeWorkspaceId=workspaceId;next();
-});
+app.use('/api/data',auth,requireWorkspace);
 app.post('/api/workspaces',auth,limits.workspaces,async(req,res)=>{
  const name=String(req.body?.name||'').trim();
  const business_type=String(req.body?.business_type||'general');
@@ -203,31 +181,29 @@ app.post('/api/workspaces',auth,limits.workspaces,async(req,res)=>{
   return res.status(201).json({workspace_id:workspaceId,name,business_type,currency});
  }catch(err){log('error','workspace_creation_failed',{requestId:req.id,error:err});return safe(res,500,'WORKSPACE_CREATE_FAILED','Workspace creation failed. Please retry.');}
 });
+const TEAM_ERRORS={
+ WORKSPACE_ACCESS_DENIED:[403,'You do not have access to this workspace.'],MEMBER_NOT_FOUND:[404,'That person is not in this workspace.'],INVALID_ROLE:[422,'Choose a supported role.'],
+ TEAM_ADMIN_REQUIRED:[403,'Only a workspace owner or administrator can manage the team.'],OWNER_REQUIRED:[403,'Only a workspace owner can add, change or remove owners and administrators.'],
+ LAST_OWNER:[409,'A workspace needs at least one owner. Make someone else an owner first.'],INVITE_NOT_ALLOWED:[403,'Only a workspace owner or administrator can manage invitations.'],INVALID_INVITE_ROLE:[422,'Choose a supported team role.'],
+ TOO_MANY_INVITES:[409,'This workspace has 50 open invitations. Cancel some before creating more.'],INVITE_NOT_FOUND:[404,'That invitation is already used, cancelled or expired.'],
+ INVITE_INVALID_OR_EXPIRED:[404,'This invitation is invalid, expired or already used. Ask the workspace owner for a new code.']};
+async function teamResult(req,res,work,done){
+ let result;try{result=await work();}catch(err){log('error','team_change_failed',{requestId:req.id,error:err.reason||err});return safe(res,503,'TEAM_UNAVAILABLE','The team could not be updated just now. Nothing was changed. Please try again shortly.');}
+ if(!result?.ok){const [status,message]=TEAM_ERRORS[result?.code]||[400,'That change could not be made.'];return safe(res,status,result?.code||'TEAM_CHANGE_FAILED',message);}
+ return done(result);
+}
 // Workspace invitations: short-lived one-time/multi-use invite codes, stored hashed.
 app.post('/api/workspaces/invitations',auth,limits.invites,async(req,res)=>{
  if(!adminDb)return safe(res,503,'ADMIN_DATABASE_REQUIRED','Workspace invitations are not configured.');
- const workspaceId=String(req.body?.workspace_id||'');
- const {data:membership,error:memberError}=await req.db.from('workspace_members').select('role').eq('workspace_id',workspaceId).eq('user_id',req.user.id).maybeSingle();
- if(memberError||!membership||!['owner','admin'].includes(String(membership.role||'').toLowerCase()))return safe(res,403,'INVITE_NOT_ALLOWED','Only a workspace owner or admin can create invitations.');
- const role=String(req.body?.role||'sales').toLowerCase();
- if(!['admin','manager','sales','support','finance','educator','department_head','auditor','data_protection','member'].includes(role))return safe(res,422,'INVALID_INVITE_ROLE','Choose a supported team role.');
- const code=crypto.randomBytes(18).toString('hex');const tokenHash=crypto.createHash('sha256').update(code).digest('hex');
- const {data,error}=await adminDb.from('wsm_workspace_invites').insert({workspace_id:workspaceId,invited_by:req.user.id,token_hash:tokenHash,role,expires_at:new Date(Date.now()+7*86400000).toISOString(),max_uses:1,uses:0}).select('id,expires_at').single();
- if(error){log('error','workspace_invitation_insert_failed',{requestId:req.id,code:error.code});const missingTable=error.code==='42P01'||error.code==='PGRST205'||/wsm_workspace_invites.*(not exist|schema cache)|relation .*wsm_workspace_invites/i.test(String(error.message||''));if(missingTable)return safe(res,503,'INVITE_MIGRATION_REQUIRED','Workspace invitations are not installed in this Supabase database. Apply supabase/migrations/20261102_workspace_invitations_repair.sql in the Supabase SQL Editor, then restart the Render service.');return safe(res,503,'INVITE_CREATE_FAILED',`Invitation could not be saved (${error.code||'DATABASE_ERROR'}). Check that the workspace exists and that the Render service role key is current.`);}
- res.status(201).json({invite_code:code,expires_at:data.expires_at,workspace_id:workspaceId,role});
+ const workspaceId=String(req.body?.workspace_id||'');if(!UUID.test(workspaceId))return safe(res,403,'INVITE_NOT_ALLOWED','Only a workspace owner or administrator can manage invitations.');
+ const code=crypto.randomBytes(18).toString('hex');
+ return teamResult(req,res,()=>rpc('wsm_create_invite',{p_workspace:workspaceId,p_actor:req.user.id,p_role:String(req.body?.role||'sales').toLowerCase(),p_hash:crypto.createHash('sha256').update(code).digest('hex')}),r=>res.status(201).json({invite_code:code,id:r.id,expires_at:r.expires_at,workspace_id:workspaceId,role:r.role}));
 });
 app.post('/api/workspaces/join',auth,limits.invites,async(req,res)=>{
  if(!adminDb)return safe(res,503,'ADMIN_DATABASE_REQUIRED','Workspace joining is not configured.');
  const code=String(req.body?.invite_code||'').trim().toLowerCase();if(!/^[a-f0-9]{36}$/.test(code))return safe(res,422,'INVALID_INVITE_CODE','Enter the complete invitation code.');
  const tokenHash=crypto.createHash('sha256').update(code).digest('hex');
- const {data:invite,error}=await adminDb.from('wsm_workspace_invites').select('*').eq('token_hash',tokenHash).gt('expires_at',new Date().toISOString()).maybeSingle();
- if(error||!invite||Number(invite.uses)>=Number(invite.max_uses))return safe(res,404,'INVITE_INVALID_OR_EXPIRED','This invitation is invalid, expired or already used. Ask the workspace owner for a new code.');
- const {data:existing}=await adminDb.from('workspace_members').select('workspace_id').eq('workspace_id',invite.workspace_id).eq('user_id',req.user.id).maybeSingle();
- if(existing)return res.json({joined:true,already_member:true,workspace_id:invite.workspace_id});
- const {error:insertError}=await adminDb.from('workspace_members').insert({workspace_id:invite.workspace_id,user_id:req.user.id,role:invite.role});
- if(insertError)return safe(res,400,'WORKSPACE_JOIN_FAILED','Could not join this workspace. Ask its owner to check membership settings.');
- await adminDb.from('wsm_workspace_invites').update({uses:Number(invite.uses)+1}).eq('id',invite.id).eq('uses',invite.uses);
- res.json({joined:true,workspace_id:invite.workspace_id,role:invite.role});
+ return teamResult(req,res,()=>rpc('wsm_redeem_invite',{p_hash:tokenHash,p_user:req.user.id}),r=>res.json({joined:true,already_member:Boolean(r.already_member),workspace_id:r.workspace_id,role:r.role}));
 });
 app.get('/api/me',auth,async(req,res)=>{
  const {data,error}=await req.db.from('workspace_members').select('workspace_id,role,workspaces(id,name,business_type,currency)').eq('user_id',req.user.id);
@@ -244,73 +220,117 @@ const providerJson=async(url,options={})=>{
 };
 const billingReady=()=>Boolean(process.env.PAYSTACK_SECRET_KEY&&adminDb);
 const appOrigin=()=>String(process.env.APP_ORIGIN||'').replace(/\/$/,'');
-async function verifyPaystackAndActivate(reference,expectedUserId=null){
- if(!billingReady())throw Object.assign(new Error('Billing requires PAYSTACK_SECRET_KEY and SUPABASE_SERVICE_ROLE_KEY on the server.'),{status:503,code:'BILLING_NOT_CONFIGURED'});
- if(!/^[A-Za-z0-9._=-]{5,120}$/.test(String(reference||'')))throw Object.assign(new Error('Invalid Paystack transaction reference.'),{status:422,code:'INVALID_REFERENCE'});
- const result=await providerJson(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,{headers:{Authorization:`Bearer ${process.env.PAYSTACK_SECRET_KEY}`}});
- const tx=result.data||{}, meta=tx.metadata||{};
- const createdAt=Date.parse(tx.created_at||'');
- const pricingTimestamp=Number.isFinite(createdAt)?createdAt:Date.now();
- const product=billingProductAt(billingProducts,String(meta.product_code||''),pricingTimestamp);
- if(tx.status!=='success')throw Object.assign(new Error('Paystack has not confirmed a successful payment.'),{status:409,code:'PAYMENT_NOT_SUCCESSFUL'});
- if(String(tx.reference||'')!==reference)throw Object.assign(new Error('Paystack returned a different transaction reference.'),{status:409,code:'REFERENCE_MISMATCH'});
- if(!product||Number(tx.amount)!==product.amount||String(tx.currency||'').toUpperCase()!==product.currency)throw Object.assign(new Error('The transaction amount, currency or product does not match WSM Pro pricing.'),{status:409,code:'PAYMENT_DETAILS_MISMATCH'});
- const userId=String(meta.user_id||'');
- if(!userId|| (expectedUserId&&userId!==expectedUserId))throw Object.assign(new Error('This payment does not belong to the signed-in account.'),{status:403,code:'PAYMENT_ACCOUNT_MISMATCH'});
- const expectedEmail=String(meta.customer_email||'').toLowerCase();
- if(!expectedEmail||String(tx.customer?.email||'').toLowerCase()!==expectedEmail)throw Object.assign(new Error('The verified customer email does not match the checkout account.'),{status:409,code:'PAYMENT_EMAIL_MISMATCH'});
- const {data,error}=await adminDb.rpc('activate_wsm_paystack_payment',{
-  p_user_id:userId,p_reference:reference,p_product_code:meta.product_code,
-  p_amount_kobo:product.amount,p_currency:product.currency,
-  p_paid_at:tx.paid_at||new Date().toISOString()
- });
- if(error){log('error','paid_but_not_activated',{action:'activate this payment by reference',code:error.code,reference});throw Object.assign(new Error('Paystack confirmed this payment, but WSM Pro could not activate access yet. Your payment has not been requested again. Retry verification or contact support with the transaction reference.'),{status:503,code:'ENTITLEMENT_ACTIVATION_FAILED'});}
- return {verified:true,activated:true,reference,productCode:meta.product_code,productName:product.label,amount:tx.amount,currency:tx.currency,paidAt:tx.paid_at||null,activation:data};
+const billingFail=(status,code,message)=>Object.assign(new Error(message),{status,code});
+const PAID_NOT_ACTIVE='Paystack confirmed this payment, but we could not open your plan yet. You will not be asked to pay again. Try again shortly, or contact support with your payment reference.';
+const IN_REVIEW='Your payment was received but needs a manual check, so no plan was changed. Contact support with your payment reference for a refund or activation.';
+const askPaystack=reference=>providerJson(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,{headers:{Authorization:`Bearer ${process.env.PAYSTACK_SECRET_KEY}`},signal:AbortSignal.timeout(20000)});
+// Access is given only here, and only after Paystack itself confirms the money. req is absent for webhooks.
+async function verifyPaystackAndActivate(reference,req=null){
+ if(!billingReady())throw billingFail(503,'BILLING_NOT_CONFIGURED',PLAN_UNKNOWN);
+ if(!/^[A-Za-z0-9._=-]{5,120}$/.test(String(reference||'')))throw billingFail(422,'INVALID_REFERENCE','That does not look like a Paystack payment reference.');
+ const {data:order,error}=await adminDb.from('wsm_billing_orders').select('id,workspace_id,user_id,product_code,status,amount_kobo,created_at').eq('reference',reference).maybeSingle();
+ if(error)throw billingFail(503,'BILLING_UNAVAILABLE',PLAN_UNKNOWN);
+ if(req&&order&&order.user_id!==req.user.id){
+  const {data:member}=order.workspace_id?await req.db.from('workspace_members').select('role').eq('user_id',req.user.id).eq('workspace_id',order.workspace_id).maybeSingle():{data:null};
+  if(!['owner','admin'].includes(member?.role))throw billingFail(403,'PAYMENT_ACCOUNT_MISMATCH','This payment does not belong to your account.');
+ }
+ const tx=(await askPaystack(reference)).data||{},meta=tx.metadata||{};
+ if(String(tx.reference||'')!==reference)throw billingFail(409,'REFERENCE_MISMATCH','Paystack returned a different payment.');
+ if(tx.status!=='success')throw billingFail(409,'PAYMENT_NOT_SUCCESSFUL','Paystack has not confirmed this payment.');
+ const amount=Number(tx.amount),currency=String(tx.currency||'').toUpperCase(),paidAt=tx.paid_at||new Date().toISOString();let result;
+ try{
+  if(order)result=await rpc('wsm_activate_order',{p_reference:reference,p_amount_kobo:amount,p_currency:currency,p_paid_at:paidAt});
+  else{ // A payment from before orders existed: the buyer and product are in Paystack's own record.
+   const userId=String(meta.user_id||'');if(!UUID.test(userId)||!meta.product_code)throw billingFail(404,'PAYMENT_NOT_OURS','We have no purchase with this reference.');
+   if(req&&userId!==req.user.id)throw billingFail(403,'PAYMENT_ACCOUNT_MISMATCH','This payment does not belong to your account.');
+   const email=String(meta.customer_email||'').toLowerCase();if(!email||String(tx.customer?.email||'').toLowerCase()!==email)throw billingFail(409,'PAYMENT_EMAIL_MISMATCH',IN_REVIEW);
+   result=await rpc('wsm_adopt_legacy_payment',{p_reference:reference,p_user:userId,p_product:String(meta.product_code),p_amount_kobo:amount,p_currency:currency,p_created:tx.created_at||paidAt,p_paid:paidAt});
+  }
+ }catch(err){if(err.code)throw err;log('error','paid_but_not_activated',{action:'activate this payment by reference',error:err.reason||err,reference});throw billingFail(503,'ENTITLEMENT_ACTIVATION_FAILED',PAID_NOT_ACTIVE);}
+ if(!result.activated){log('error','payment_needs_review',{action:'refund or activate this payment by hand',reference,code:result.code||result.status,reason:result.reason});throw billingFail(409,result.code||'ORDER_IN_REVIEW',result.status==='refunded'?'This payment was refunded.':IN_REVIEW);}
+ return {verified:true,activated:true,alreadyProcessed:Boolean(result.already_processed),reference,productCode:result.product_code,productName:String(result.product_code||'').replaceAll('_',' '),startsAt:result.starts_at||null,expiresAt:result.expires_at||null};
 }
 app.get('/api/billing/status',auth,async(req,res)=>{
- if(WSM_TEST_MODE&&!adminDb)return res.json({testMode:true,core:null,tier:4,planName:'Verification Test Access',workspaceAddon:null,workspaceLimit:999,additionalWorkspacesEnabled:true,payments:[],features:{aiDraft:true,whatsappSend:true,tinyFishSearch:true,tinyFishFetch:true,elevenLabs:true,advancedInsights:true}});
- if(!adminDb)return safe(res,503,'BILLING_ADMIN_NOT_CONFIGURED','We could not check your plan just now. Please try again shortly.');
+ const workspaceId=String(req.headers['x-workspace-id']||'');let role=null,overview={tier:0,orders:[],scheduled:[]},catalog=[];
  try{
-  const [{data:core,error:coreError},{data:addon,error:addonError},{data:payments,error:paymentsError}]=await Promise.all([
-   adminDb.from('wsm_billing_subscriptions').select('plan_code,status,started_at,expires_at,last_payment_reference,amount_kobo,currency').eq('user_id',req.user.id).maybeSingle(),
-   adminDb.from('workspace_entitlements').select('plan_code,status,expires_at').eq('user_id',req.user.id).maybeSingle(),
-   adminDb.from('wsm_payment_transactions').select('reference,product_code,amount_kobo,currency,paid_at,payment_status').eq('user_id',req.user.id).order('created_at',{ascending:false}).limit(10)
-  ]);
-  if(coreError||addonError||paymentsError){log('error','billing_status_unavailable',{requestId:req.id,error:(coreError||addonError||paymentsError).code||'query failed'});return safe(res,503,'BILLING_UNAVAILABLE','We could not check your plan just now. This does not mean your payment failed. Please try again shortly.');}
-  const now=Date.now();
-  const coreActive=Boolean(core&&core.status==='active'&&(!core.expires_at||new Date(core.expires_at).getTime()>now));
-  const addonActive=Boolean(addon&&addon.status==='active'&&(!addon.expires_at||new Date(addon.expires_at).getTime()>now));
-  const activeCore=coreActive?{...core,status:'active'}:core?{...core,status:'expired'}:null;const tier=WSM_TEST_MODE?4:(coreActive?planTierFromCode(core.plan_code):0);res.json({testMode:WSM_TEST_MODE,checkoutOpen:(await checkoutState()).open,core:activeCore,tier,planName:WSM_TEST_MODE?'Verification Test Access':['Free','Basic','Growth','Business','Enterprise'][tier],workspaceAddon:addonActive?{...addon,status:'active'}:addon?{...addon,status:'expired'}:null,workspaceLimit:WSM_TEST_MODE?999:2,additionalWorkspacesEnabled:WSM_TEST_MODE||addonActive,payments:payments||[],lifetimeOffer:{productCode:'lifetime_pro',currency:'NGN',amountKobo:lifetimeAmountAt(Date.now()),introAmountKobo:100000000,standardAmountKobo:150000000,introEndsAt:new Date(LIFETIME_INTRO_END_AT).toISOString(),introActive:Date.now()<LIFETIME_INTRO_END_AT},features:{aiDraft:true,whatsappSend:whatsappSendingOn()&&(WSM_TEST_MODE||tier>=2),tinyFishSearch:WSM_TEST_MODE||tier>=3,tinyFishFetch:WSM_TEST_MODE||tier>=3,elevenLabs:WSM_TEST_MODE||tier>=3,advancedInsights:WSM_TEST_MODE||tier>=3}});
- }catch(err){log('error','billing_status_failed',{requestId:req.id,error:err});return safe(res,503,'BILLING_STATUS_FAILED','Could not load billing status.');}
+  if(UUID.test(workspaceId)){const {data,error}=await req.db.from('workspace_members').select('role').eq('user_id',req.user.id).eq('workspace_id',workspaceId).maybeSingle();if(error)throw new PlanUnknownError(error.code);if(!data)return safe(res,403,'WORKSPACE_ACCESS_DENIED','You do not have access to the selected workspace.');role=data.role;}
+  if(!(WSM_TEST_MODE&&!adminDb)){if(role)overview=await rpc('wsm_billing_overview',{p_workspace:workspaceId,p_user:req.user.id});catalog=await rpc('wsm_catalog',{});}
+ }catch(err){log('error','billing_status_unavailable',{requestId:req.id,error:err.reason||err});return safe(res,503,'BILLING_UNAVAILABLE',PLAN_UNKNOWN);}
+ const manager=['owner','admin'].includes(role),tier=WSM_TEST_MODE?4:Number(overview.tier),c=overview.current,addon=overview.addon;
+ res.json({testMode:WSM_TEST_MODE,checkoutOpen:(await checkoutState()).open,canBuy:manager,tier,planName:WSM_TEST_MODE?'Verification Test Access':TIER_NAMES[tier],
+  core:c?{status:'active',plan_code:c.plan_code,label:c.label,started_at:c.started_at,expires_at:c.lifetime?null:overview.paid_until||c.expires_at,lifetime:c.lifetime}:null,scheduled:overview.scheduled||[],disputed:Boolean(overview.disputed),
+  workspaceAddon:addon||null,workspaceLimit:WSM_TEST_MODE?999:2,additionalWorkspacesEnabled:WSM_TEST_MODE||addon?.status==='active',
+  // Payment history is for the people who manage the workspace.
+  payments:manager?overview.orders||[]:[],catalog,
+  features:{aiDraft:true,whatsappSend:whatsappSendingOn()&&tier>=2,tinyFishSearch:tier>=3,tinyFishFetch:tier>=3,elevenLabs:tier>=3,advancedInsights:tier>=3}});
 });
-app.post('/api/billing/initialize',auth,limits.billing,async(req,res)=>{
- if(!(await checkoutState()).open)return safe(res,503,'CHECKOUT_CLOSED',CHECKOUT_CLOSED);
- if(!billingReady())return safe(res,503,'BILLING_NOT_CONFIGURED',CHECKOUT_CLOSED);
- const productCode=String(req.body?.product_code||''), selected=billingProductAt(billingProducts,productCode);
- if(!selected)return safe(res,422,'INVALID_BILLING_PRODUCT','Choose a valid WSM Pro plan or workspace add-on.');
+app.get('/api/billing/usage',auth,requireWorkspace,async(req,res)=>{
+ try{return res.json(await rpc('wsm_usage',{p_workspace:req.activeWorkspaceId,p_user:req.user.id}));}
+ catch(err){log('error','usage_unavailable',{requestId:req.id,error:err.reason||err});return safe(res,503,'USAGE_UNAVAILABLE','Usage could not be read just now. Please try again shortly.');}
+});
+const quoteFail=(res,q)=>safe(res,q.code==='PRODUCT_NOT_AVAILABLE'?422:409,q.code,q.message);
+// Shows exactly what will be charged and what will happen, before anyone goes to Paystack.
+app.post('/api/billing/quote',auth,limits.billing,requireWorkspace,requireBillingRole,async(req,res)=>{
+ try{const product=String(req.body?.product_code||'');
+  if(product.startsWith('workspace_')){const item=(await rpc('wsm_catalog',{})).find(x=>x.code===product);if(!item)return quoteFail(res,{code:'PRODUCT_NOT_AVAILABLE',message:'This plan is not available.'});return res.json({ok:true,productCode:product,label:item.label,kind:'addon',currency:'NGN',priceKobo:item.amount_kobo,creditKobo:0,chargeKobo:item.amount_kobo});}
+  const q=await rpc('wsm_quote',{p_workspace:req.activeWorkspaceId,p_product:product});if(!q.ok)return quoteFail(res,q);delete q.sources;return res.json(q);}
+ catch(err){log('error','quote_failed',{requestId:req.id,error:err.reason||err});return safe(res,503,'BILLING_UNAVAILABLE',PLAN_UNKNOWN);}
+});
+app.post('/api/billing/initialize',auth,limits.billing,async(req,res,next)=>(await checkoutState()).open?next():safe(res,503,'CHECKOUT_CLOSED',CHECKOUT_CLOSED),requireWorkspace,requireBillingRole,async(req,res)=>{
  const email=String(req.user.email||'').trim();if(!email)return safe(res,400,'EMAIL_REQUIRED','Your account needs an email address before checkout.');
- const origin=appOrigin();if(!origin||(!/^https:\/\//i.test(origin)&&process.env.NODE_ENV==='production'))return safe(res,503,'APP_ORIGIN_REQUIRED','Set APP_ORIGIN to the public HTTPS URL of WSM Pro in Render.');
+ const origin=appOrigin();if(!origin||(!/^https:\/\//i.test(origin)&&process.env.NODE_ENV==='production')){log('error','app_origin_missing',{requestId:req.id});return safe(res,503,'CHECKOUT_CLOSED',CHECKOUT_CLOSED);}
+ const product=String(req.body?.product_code||''),reference=`wsm_${crypto.randomBytes(16).toString('hex')}`;let order;
  try{
-  const result=await providerJson('https://api.paystack.co/transaction/initialize',{method:'POST',headers:{Authorization:`Bearer ${process.env.PAYSTACK_SECRET_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({email,amount:selected.amount,currency:selected.currency,callback_url:`${origin}/?payment=complete`,metadata:{user_id:req.user.id,customer_email:email,product_code:productCode,product_name:selected.label,product:'WhatsApp Sales Machine Pro'}})});
-  if(!result.data?.authorization_url||!result.data?.reference)return safe(res,502,'PAYSTACK_BAD_RESPONSE','Paystack did not return a valid checkout session.');
-  res.json({authorizationUrl:result.data.authorization_url,reference:result.data.reference,productCode,productName:selected.label,amount:selected.amount,currency:selected.currency,renewal:'manual'});
- }catch(err){log('error','paystack_initialize_failed',{requestId:req.id,error:err});return safe(res,502,'PAYSTACK_INITIALIZE_FAILED','Could not start Paystack checkout. Check the key mode and Paystack account.');}
+  // The price may have moved since the page was opened. Nobody is charged an amount they did not see.
+  if(req.body?.expected_kobo!==undefined&&!product.startsWith('workspace_')){const q=await rpc('wsm_quote',{p_workspace:req.activeWorkspaceId,p_product:product});if(!q.ok)return quoteFail(res,q);if(Math.abs(Number(q.chargeKobo)-Number(req.body.expected_kobo))>10000)return safe(res,409,'PRICE_CHANGED','The price has changed since you opened this page. Please review it again.');}
+  order=await rpc('wsm_create_order',{p_workspace:req.activeWorkspaceId,p_user:req.user.id,p_product:product,p_reference:reference});
+ }catch(err){log('error','order_failed',{requestId:req.id,error:err.reason||err});return safe(res,503,'BILLING_UNAVAILABLE',PLAN_UNKNOWN);}
+ if(!order.ok)return quoteFail(res,order);
+ if(Number(order.chargeKobo)===0){ // Unused credit covers the whole price, so there is nothing to pay.
+  try{const done=await rpc('wsm_activate_order',{p_reference:reference,p_amount_kobo:0,p_currency:'NGN',p_paid_at:new Date().toISOString()});if(!done.activated)throw new Error(done.code);return res.json({activated:true,reference,productCode:product,productName:order.label,amount:0,currency:'NGN',startsAt:done.starts_at,expiresAt:done.expires_at});}
+  catch(err){log('error','credit_activation_failed',{requestId:req.id,error:err.reason||err,reference});return safe(res,503,'ENTITLEMENT_ACTIVATION_FAILED','The change could not be completed. You were not charged. Please try again shortly.');}
+ }
+ try{
+  const result=await providerJson('https://api.paystack.co/transaction/initialize',{method:'POST',signal:AbortSignal.timeout(20000),headers:{Authorization:`Bearer ${process.env.PAYSTACK_SECRET_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({email,amount:order.chargeKobo,currency:'NGN',reference,callback_url:`${origin}/?payment=complete`,metadata:{order_id:order.orderId,product_name:order.label,product:'WhatsApp Sales Machine Pro'}})});
+  if(!result.data?.authorization_url||result.data?.reference!==reference)throw new Error('unexpected Paystack response');
+  res.json({authorizationUrl:result.data.authorization_url,reference,productCode:product,productName:order.label,amount:order.chargeKobo,currency:'NGN',renewal:'manual'});
+ }catch(err){log('error','paystack_initialize_failed',{requestId:req.id,error:err});return safe(res,502,'PAYSTACK_INITIALIZE_FAILED','Checkout could not be opened. You were not charged. Please try again shortly.');}
 });
 app.post('/api/billing/verify',auth,limits.billing,async(req,res)=>{
- try{const result=await verifyPaystackAndActivate(String(req.body?.reference||''),req.user.id);return res.json(result);}
- catch(err){log('error','paystack_billing_verification_failed',{requestId:req.id,error:err});return safe(res,err.status||502,err.code||'PAYSTACK_VERIFY_FAILED',err.message||'Could not verify this transaction with Paystack.');}
+ try{return res.json(await verifyPaystackAndActivate(String(req.body?.reference||''),req));}
+ catch(err){log('error','paystack_billing_verification_failed',{requestId:req.id,code:err.code,error:err});return safe(res,err.status||502,err.code||'PAYSTACK_VERIFY_FAILED',err.code?err.message:'Paystack could not be reached to check this payment. Please try again shortly.');}
 });
+// Paystack retries for three days unless it gets a 200, so 200 means "dealt with or not ours" and anything else means "send it again".
 app.post('/api/webhooks/paystack',async(req,res)=>{
  const signature=String(req.headers['x-paystack-signature']||'');
- if(!process.env.PAYSTACK_SECRET_KEY)return safe(res,503,'PAYSTACK_WEBHOOK_NOT_CONFIGURED','Configure PAYSTACK_SECRET_KEY on the server.');
- const crypto=await import('node:crypto');
+ if(!process.env.PAYSTACK_SECRET_KEY)return safe(res,503,'PAYSTACK_WEBHOOK_NOT_CONFIGURED','Not available.');
  const expected=crypto.createHmac('sha512',process.env.PAYSTACK_SECRET_KEY).update(req.rawBody||Buffer.alloc(0)).digest('hex');
- const a=Buffer.from(signature),b=Buffer.from(expected);
- if(a.length!==b.length||!crypto.timingSafeEqual(a,b))return safe(res,401,'INVALID_WEBHOOK_SIGNATURE','Webhook signature could not be verified.');
- const event=req.body||{};if(event.event!=='charge.success')return res.status(200).json({received:true,ignored:true});
- const reference=String(event.data?.reference||'');if([true,'true'].includes(event.data?.metadata?.wallet_deposit)){log('error','wallet_payment_received_while_disabled',{requestId:req.id,action:'refund this payment in Paystack',reference});return res.status(200).json({received:true,ignored:true});}
- try{const activated=await verifyPaystackAndActivate(reference,null);return res.status(200).json({received:true,activated:true,reference:activated.reference});}
- catch(err){log('error','paystack_webhook_activation_failed',{requestId:req.id,error:err});return safe(res,err.status||502,err.code||'WEBHOOK_ACTIVATION_FAILED',err.message||'Webhook processing failed.');}
+ if(!safeTextEqual(signature,expected))return safe(res,401,'INVALID_WEBHOOK_SIGNATURE','Webhook signature could not be verified.');
+ const type=String(req.body?.event||''),d=req.body?.data||{},done=extra=>res.status(200).json({received:true,...extra});
+ try{
+  if(type==='charge.success'){
+   const reference=String(d.reference||'');
+   if([true,'true'].includes(d.metadata?.wallet_deposit)){log('error','wallet_payment_received_while_disabled',{requestId:req.id,action:'refund this payment in Paystack',reference});return done({ignored:true});}
+   try{await verifyPaystackAndActivate(reference);return done({activated:true});}
+   catch(err){
+    if(['PAYMENT_NOT_OURS','INVALID_REFERENCE'].includes(err.code)){log('info','webhook_not_ours',{requestId:req.id,reference});return done({ignored:true});}
+    if(err.status===409&&err.code!=='PAYMENT_NOT_SUCCESSFUL')return done({review:true}); // Logged for a person to settle. Repeating cannot fix it.
+    throw err;}
+  }
+  const reference=String(d.transaction_reference||d.transaction?.reference||'');
+  if(type==='refund.processed'){
+   const amount=Number(d.amount),key=`refund:${d.refund_reference||d.id||`${reference}:${amount}`}`;
+   const r=await rpc('wsm_apply_refund',{p_event_key:key,p_reference:reference,p_amount_kobo:Number.isFinite(amount)?Math.round(amount):0});
+   if(r.code)log('error','refund_not_applied',{requestId:req.id,reference,code:r.code});return done(r);
+  }
+  if(type==='charge.dispute.create'||type==='charge.dispute.resolve'){
+   const how=String(d.resolution||''),action=type==='charge.dispute.create'?'open':/accepted/.test(how)?'lost':how==='declined'?'won':null;
+   if(!action){log('error','dispute_needs_review',{requestId:req.id,action:'settle this dispute by hand',reference,resolution:how});return done({review:true});}
+   const amount=Number(d.refund_amount);const r=await rpc('wsm_apply_dispute',{p_event_key:`dispute:${d.id||reference}:${action}`,p_reference:reference,p_action:action,p_amount_kobo:amount>0?Math.round(amount):null});
+   log(r.code?'error':'info','dispute_update',{requestId:req.id,reference,state:action,code:r.code});return done(r);
+  }
+  return done({ignored:true});
+ }catch(err){log('error','paystack_webhook_failed',{requestId:req.id,event:type,error:err.reason||err});return safe(res,err.status&&err.status>=500?err.status:503,err.code||'WEBHOOK_RETRY','Please send this again.');}
 });
 // WhatsApp Cloud API webhook: Meta calls GET once to verify the callback,
 // then POSTs signed event notifications to this endpoint.
@@ -461,31 +481,42 @@ app.post('/api/integrations/elevenlabs/speech',auth,limits.ai,requirePlan(3),asy
  try{const response=await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voice)}`,{method:'POST',signal:AbortSignal.timeout(60000),headers:{'xi-api-key':key,'Content-Type':'application/json','Accept':'audio/mpeg'},body:JSON.stringify({text,model_id:process.env.ELEVENLABS_MODEL_ID||'eleven_multilingual_v2',output_format:'mp3_44100_128'})});if(!response.ok){const body=await response.json().catch(()=>({}));const error=elevenLabsSafeError(response.status,body);return res.status(502).json({error:{code:'ELEVENLABS_GENERATION_FAILED',...error}});}const audio=Buffer.from(await response.arrayBuffer());res.set('Content-Type','audio/mpeg');res.set('Content-Disposition','attachment; filename="wsm-pro-voiceover.mp3"');res.set('Content-Length',String(audio.length));return res.send(audio);}
  catch(err){return safe(res,err?.name==='TimeoutError'?504:502,'ELEVENLABS_NETWORK_ERROR','ElevenLabs could not complete the speech request. Check provider availability and retry.');}
 });
-app.post('/api/integrations/ai/draft',auth,limits.ai,async(req,res)=>{
+const aiResetDate=iso=>new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(iso));
+app.post('/api/integrations/ai/draft',auth,limits.ai,requireWorkspace,async(req,res)=>{
  const prompt=String(req.body?.prompt||'').trim();const context=String(req.body?.context||'').trim();
  if(prompt.length<5||prompt.length>3000||context.length>3000)return safe(res,422,'INVALID_AI_INPUT','Enter a task of 5–3000 characters. Optional context must be 3000 characters or less.');
- try{const result=await generateWithGateway(prompt,context);res.json({draft:result.text,model:result.model,provider:result.provider,note:'Review AI output before use. Do not submit confidential or sensitive data unless authorised.'});}
- catch(err){log('error','ai_draft_failed',{requestId:req.id,code:err?.code,providers:(err?.failures||[]).map(f=>`${f.provider}:${f.category}`).join(',')});return safe(res,503,'AI_UNAVAILABLE','AI drafting is not available right now. Please try again shortly.');}
+ let slot;try{slot=await rpc('wsm_ai_reserve',{p_workspace:req.activeWorkspaceId,p_user:req.user.id});}
+ catch(err){log('error','ai_allowance_unavailable',{requestId:req.id,error:err.reason||err});return safe(res,503,'AI_ALLOWANCE_UNKNOWN','We could not check your AI allowance just now, so no draft was used. Please try again shortly.');}
+ if(slot.code==='AI_ALLOWANCE_USED')return safe(res,402,'AI_ALLOWANCE_USED',`This workspace has used all ${slot.limit.toLocaleString('en')} AI drafts for this month. The allowance renews on ${aiResetDate(slot.resets_at)}. A higher plan includes more.`);
+ if(!slot.ok)return safe(res,403,slot.code,'Your role in this workspace is read-only.');
+ const finish=async(ok,provider)=>{for(let i=0;i<2;i++)try{return await rpc('wsm_ai_finish',{p_id:slot.id,p_ok:ok,p_provider:provider||null});}catch(err){if(i)log('error','ai_usage_not_recorded',{requestId:req.id,error:err.reason||err});}};
+ let result;try{result=await generateWithGateway(prompt,context);}
+ catch(err){await finish(false);log('error','ai_draft_failed',{requestId:req.id,code:err?.code,providers:(err?.failures||[]).map(f=>`${f.provider}:${f.category}`).join(',')});return safe(res,503,'AI_UNAVAILABLE','AI drafting is not available right now. This did not use up a draft. Please try again shortly.');}
+ await finish(true,result.provider);
+ res.json({draft:result.text,model:result.model,provider:result.provider,usage:{used:slot.used,limit:slot.limit,resetsAt:slot.resets_at},note:'Review AI output before use. Do not submit confidential or sensitive data unless authorised.'});
 });
 // Workspace collaboration endpoints. Every request is authenticated and checked against the selected workspace.
-app.use('/api/team',auth,async(req,res,next)=>{
- const workspaceId=String(req.headers['x-workspace-id']||'');
- if(!workspaceId)return safe(res,400,'WORKSPACE_REQUIRED','Choose a workspace before using team collaboration.');
- const {data,error}=await req.db.from('workspace_members').select('workspace_id,role').eq('user_id',req.user.id).eq('workspace_id',workspaceId).maybeSingle();
- if(error||!data)return safe(res,403,'WORKSPACE_ACCESS_DENIED','You do not have access to this workspace.');
- req.activeWorkspaceId=workspaceId;req.workspaceRole=String(data.role||'').toLowerCase();next();
-});
+app.use('/api/team',auth,requireWorkspace);
 const teamKinds=new Set(['task_comment','announcement','mention','customer_note','internal_message','file_link','calendar_event','team_channel','channel_message','activity_note']);
-const teamCanManage=role=>['owner','admin','administrator'].includes(role);
+const teamCanManage=role=>['owner','admin'].includes(role);
 app.get('/api/team/members',async(req,res)=>{
- const {data,error}=await req.db.from('workspace_members').select('user_id,role,created_at').eq('workspace_id',req.activeWorkspaceId).order('created_at',{ascending:true});
- if(error)return safe(res,400,'TEAM_MEMBERS_LOOKUP_FAILED','Could not load workspace members.');
- res.json({data:data||[]});
+ try{return res.json({data:await rpc('wsm_team_list',{p_workspace:req.activeWorkspaceId,p_actor:req.user.id})||[]});}
+ catch(err){log('error','team_list_failed',{requestId:req.id,error:err.reason||err});return safe(res,503,'TEAM_UNAVAILABLE','Could not load workspace members. Please try again shortly.');}
 });
+const setMember=(req,res,role)=>UUID.test(req.params.id)?teamResult(req,res,()=>rpc('wsm_set_member',{p_workspace:req.activeWorkspaceId,p_actor:req.user.id,p_user:req.params.id,p_role:role}),()=>res.json({ok:true,role})):safe(res,404,'MEMBER_NOT_FOUND',TEAM_ERRORS.MEMBER_NOT_FOUND[1]);
+app.patch('/api/team/members/:id',(req,res)=>typeof req.body?.role==='string'&&req.body.role?setMember(req,res,req.body.role):safe(res,422,'INVALID_ROLE',TEAM_ERRORS.INVALID_ROLE[1]));
+app.delete('/api/team/members/:id',(req,res)=>setMember(req,res,null));
+app.get('/api/team/invitations',async(req,res)=>{
+ if(!teamCanManage(req.workspaceRole))return safe(res,403,'INVITE_NOT_ALLOWED',TEAM_ERRORS.INVITE_NOT_ALLOWED[1]);
+ const {data,error}=await adminDb.from('wsm_workspace_invites').select('id,role,expires_at,created_at,uses,max_uses').eq('workspace_id',req.activeWorkspaceId).gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(200);
+ if(error){log('error','invite_list_failed',{requestId:req.id,error:error.code});return safe(res,503,'TEAM_UNAVAILABLE','Invitations could not be loaded. Please try again shortly.');}
+ res.json({data:data.filter(i=>i.uses<i.max_uses).map(({uses,max_uses,...i})=>i)});
+});
+app.delete('/api/team/invitations/:id',(req,res)=>UUID.test(req.params.id)?teamResult(req,res,()=>rpc('wsm_revoke_invite',{p_workspace:req.activeWorkspaceId,p_actor:req.user.id,p_id:req.params.id}),()=>res.json({ok:true})):safe(res,404,'INVITE_NOT_FOUND',TEAM_ERRORS.INVITE_NOT_FOUND[1]));
 app.get('/api/team/collaboration',async(req,res)=>{
  const kind=String(req.query.kind||'').trim();let q=req.db.from('wsm_team_collaboration').select('*').eq('workspace_id',req.activeWorkspaceId).order('created_at',{ascending:false}).limit(250);
  if(kind){if(!teamKinds.has(kind))return safe(res,422,'INVALID_TEAM_ITEM_TYPE','Choose a supported collaboration item.');q=q.eq('kind',kind);}
- const {data,error}=await q;if(error)return safe(res,503,'TEAM_COLLABORATION_NOT_READY','Apply the Team Collaboration database migration before using these tools.');
+ const {data,error}=await q;if(error)return safe(res,503,'TEAM_COLLABORATION_NOT_READY','Team updates could not be loaded. Please try again shortly.');
  res.json({data:data||[]});
 });
 app.post('/api/team/collaboration',async(req,res)=>{
@@ -496,19 +527,31 @@ app.post('/api/team/collaboration',async(req,res)=>{
  if(kind==='calendar_event'&&metadata.event_at&&!Number.isFinite(Date.parse(metadata.event_at)))return safe(res,422,'INVALID_CALENDAR_DATE','Choose a valid calendar date and time.');
  if(['announcement','team_channel'].includes(kind)&&!teamCanManage(req.workspaceRole))return safe(res,403,'TEAM_ADMIN_REQUIRED','Only workspace owners and administrators can create announcements or channels.');
  const {data,error}=await req.db.from('wsm_team_collaboration').insert({workspace_id:req.activeWorkspaceId,created_by:req.user.id,kind,title,body,target_id:targetId,metadata}).select('*').single();
- if(error)return safe(res,503,'TEAM_COLLABORATION_SAVE_FAILED','Could not save this collaboration item. Confirm the collaboration migration is installed.');
+ if(error)return saveFailed(req,res,error,'share team updates');
  res.status(201).json({data});
 });
 app.delete('/api/team/collaboration/:id',async(req,res)=>{
- const {data,error}=await req.db.from('wsm_team_collaboration').delete().eq('workspace_id',req.activeWorkspaceId).eq('id',req.params.id).eq('created_by',req.user.id).select('id').maybeSingle();
+ const {data,error}=await req.db.from('wsm_team_collaboration').delete().eq('workspace_id',req.activeWorkspaceId).eq('id',req.params.id).select('id').maybeSingle();
  if(error)return safe(res,400,'TEAM_ITEM_DELETE_FAILED','Could not remove this item.');if(!data)return safe(res,404,'TEAM_ITEM_NOT_FOUND','Item not found or you do not have permission to remove it.');res.json({ok:true});
 });
 app.patch('/api/team/tasks/:id/assignment',async(req,res)=>{
  const assignedTo=req.body?.assigned_to||null;
  if(assignedTo){const {data:member,error:memberError}=await req.db.from('workspace_members').select('user_id').eq('workspace_id',req.activeWorkspaceId).eq('user_id',assignedTo).maybeSingle();if(memberError||!member)return safe(res,422,'ASSIGNEE_NOT_IN_WORKSPACE','Choose a member of this workspace.');}
  const {data,error}=await req.db.from('tasks').update({assigned_to:assignedTo,updated_at:new Date().toISOString()}).eq('workspace_id',req.activeWorkspaceId).eq('id',req.params.id).select('*').maybeSingle();
- if(error)return safe(res,400,'TASK_ASSIGNMENT_FAILED','Could not assign this task. Apply the collaboration migration and retry.');if(!data)return safe(res,404,'TASK_NOT_FOUND','Task not found in this workspace.');res.json({data});
+ if(error)return saveFailed(req,res,error,'assign tasks');if(!data)return notChanged(req,res,'tasks',req.params.id,'assign tasks');res.json({data});
 });
+// Turns a refusal by the database into a plain answer.
+function saveFailed(req,res,error,what){
+ const limit=/PLAN_LIMIT_REACHED:(\w+):(\d+)/.exec(error.message||'');
+ if(limit)return res.status(402).json({error:{code:'PLAN_RECORD_LIMIT_REACHED',message:`This workspace's plan allows ${Number(limit[2]).toLocaleString('en')} ${limit[1].replaceAll('_',' ')}. Everything already saved stays available. Upgrade to add more.`,limit:Number(limit[2])}});
+ if(error.code==='42501')return safe(res,403,'ROLE_NOT_ALLOWED',`Your role in this workspace cannot ${what}.`);
+ if(error.code==='23514'&&/not in this workspace/.test(error.message||''))return safe(res,422,'LINK_NOT_ALLOWED',error.message);
+ log('error','save_failed',{requestId:req.id,error:error.code||error.message});return safe(res,400,'SAVE_FAILED','The record could not be saved. Check the details and try again.');
+}
+async function notChanged(req,res,table,id,what){
+ const {data}=await req.db.from(table).select('id').eq('workspace_id',req.activeWorkspaceId).eq('id',id).maybeSingle();
+ return data?safe(res,403,'ROLE_NOT_ALLOWED',`Your role in this workspace cannot ${what}.`):safe(res,404,'NOT_FOUND','Record not found.');
+}
 app.get('/api/data/:table',async(req,res)=>{
  const t=req.params.table;if(!tables.has(t))return safe(res,404,'UNKNOWN_RESOURCE','Resource not available.');
  const limit=Math.min(Math.max(Number(req.query.limit||100),1),500);let q=req.db.from(t).select('*').eq('workspace_id',req.activeWorkspaceId).order('created_at',{ascending:false}).limit(limit);
@@ -520,12 +563,9 @@ app.get('/api/data/:table',async(req,res)=>{
 app.post('/api/data/:table',async(req,res)=>{
  const t=req.params.table;if(!tables.has(t))return safe(res,404,'UNKNOWN_RESOURCE','Resource not available.');
  const parsed=schemas[t].safeParse(req.body);if(!parsed.success)return res.status(422).json({error:{code:'VALIDATION_FAILED',message:'Review the submitted fields.',fields:parsed.error.flatten()}});
- let plan={tier:4},planUnknown=false;if(!WSM_TEST_MODE)try{plan=await activePlanFor(req.user.id);}catch(err){planUnknown=true;plan={tier:0};log('error','plan_lookup_failed',{requestId:req.id,error:err.reason||err});}
- // If the plan is unreadable, work continues inside the Free allowance and nobody is told to pay.
- const tierName=['free','basic','growth','business','enterprise'][plan.tier]||'free';const cap=WSM_TEST_MODE?null:recordLimits[tierName]?.[t];
- if(Number.isFinite(cap)){const {count,error:countError}=await req.db.from(t).select('id',{count:'exact',head:true}).eq('workspace_id',req.activeWorkspaceId);if(countError)return safe(res,503,'USAGE_LIMIT_CHECK_FAILED','Could not verify your plan usage. Please retry.');if(Number(count||0)>=cap&&planUnknown)return safe(res,503,'PLAN_STATUS_UNAVAILABLE','We could not check your plan just now, so this record was not saved. Please try again shortly.');if(Number(count||0)>=cap)return res.status(402).json({error:{code:'PLAN_RECORD_LIMIT_REACHED',message:`Your ${tierName.toUpperCase()} plan allows ${cap.toLocaleString('en-NG')} ${t.replaceAll('_',' ')} records per workspace. Upgrade your plan to increase this limit.`,limit:cap,plan:tierName}});}
+ // Plan limits and roles are enforced by the database, which counts and saves in one step.
  const {data,error}=await req.db.from(t).insert({...parsed.data,workspace_id:req.activeWorkspaceId}).select('*').single();
- if(error)return safe(res,400,'CREATE_FAILED','Could not save record. Confirm schema, membership and RLS.');
+ if(error)return saveFailed(req,res,error,`add ${t.replaceAll('_',' ')}`);
  res.status(201).json({data});
 });
 app.patch('/api/data/:table/:id',async(req,res)=>{
@@ -535,15 +575,15 @@ app.patch('/api/data/:table/:id',async(req,res)=>{
  const changes=Object.fromEntries(Object.entries(parsed.data).filter(([k])=>Object.hasOwn(req.body||{},k)));
  if(!Object.keys(changes).length)return safe(res,400,'EMPTY_UPDATE','Provide a field to update.');
  const {data,error}=await req.db.from(t).update({...changes,updated_at:new Date().toISOString()}).eq('workspace_id',req.activeWorkspaceId).eq('id',req.params.id).select('*').maybeSingle();
- if(error)return safe(res,400,'UPDATE_FAILED','Could not update record.');
- if(!data)return safe(res,404,'NOT_FOUND','Record not found or permission denied.');
+ if(error)return saveFailed(req,res,error,`change ${t.replaceAll('_',' ')}`);
+ if(!data)return notChanged(req,res,t,req.params.id,`change ${t.replaceAll('_',' ')}`);
  res.json({data});
 });
 app.delete('/api/data/:table/:id',async(req,res)=>{
  const t=req.params.table;if(!tables.has(t))return safe(res,404,'UNKNOWN_RESOURCE','Resource not available.');
  const {data,error}=await req.db.from(t).delete().eq('workspace_id',req.activeWorkspaceId).eq('id',req.params.id).select('id').maybeSingle();
- if(error)return safe(res,400,'DELETE_FAILED','Could not delete record.');
- if(!data)return safe(res,404,'NOT_FOUND','Record not found or permission denied.');
+ if(error)return saveFailed(req,res,error,`delete ${t.replaceAll('_',' ')}`);
+ if(!data)return notChanged(req,res,t,req.params.id,`delete ${t.replaceAll('_',' ')}`);
  res.json({ok:true});
 });
 app.use('/api',(_req,res)=>safe(res,404,'API_ROUTE_NOT_FOUND','API route does not exist.'));
