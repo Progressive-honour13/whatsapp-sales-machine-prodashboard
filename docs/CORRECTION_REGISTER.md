@@ -1,40 +1,41 @@
 # WSM Pro: Correction Register
 
-Updated: 26 December 2026, after Stage 0 and Stage 1
-Totals: 57 issues (7 critical, 21 high, 23 medium, 6 low)
-- Corrected in development, tested, NOT live: 14
-- Partly corrected in development: 7
+Updated: 26 December 2026, after Stage 2
+Totals: 61 issues (7 critical, 21 high, 24 medium, 9 low)
+- Corrected in development, tested, NOT live: 29
+- Partly corrected in development: 8
 - Not applicable, with justification: 1
-- Open: 35
+- Open: 23
 
 NOTHING IS LIVE. Production still has every original fault. No item is "corrected and verified" until it is released, checked in production and independently reviewed.
 
-Tests: 59 run, 59 passed (27 server, 16 isolation, 8 browser, 1 production match, 7 fault records). Of the 33 Stage 1 tests run against the old code, 28 failed there, as they should. The 2 added later were not run on it.
-
-# Stage 0 evidence
-- Branch dev/global-saas created on GitHub from commit 9ebf16d. It has no changes yet: Claude cannot push
-- Development database matches production on all 8 fingerprints: 154 columns, 68 constraints, 24 indexes, 43 policies, 12 triggers, 8 functions, function permissions, table permissions
-- Customer isolation repeated on that structure: 10 record tables, plus visitors, outsiders, role changes, invitations and payment functions. All 16 tests passed
-- Frontend files match the live site by SHA-256. server.js matches GitHub's stated size and line count, but could not be hashed against the original
-- Backup and restore rehearsed with made-up data
+Tests: 162 run, 162 passed (48 server, 16 browser, 35 billing rules, 35 roles and limits, 16 customer isolation, 4 migrations, 1 production match, 7 records of today's production faults).
+Also 6 parallel-connection checks on a real PostgreSQL server, all passed.
+The 20 Stage 2 server tests were also run on the Stage 1 server: 19 failed there, as they should.
 
 # Limits of this evidence
-- Sign-in, Paystack, Meta and AI providers were simulated. No real provider was contacted
-- Page styling was not part of the browser tests, so layouts and phones are unchecked
-- Test database engine: PostgreSQL 17.5. Production: 17.12
+- Paystack, sign-in, WhatsApp and AI were simulated. No real provider was contacted, in test mode or otherwise
+- Message formats follow Paystack's published documentation. A real test-mode purchase, refund and dispute are still needed
+- Test databases: PostgreSQL 17.5 (main suite) and 16.16 (parallel checks, backup rehearsal). Production: 17.12
+- Page layout was checked with part of the real stylesheet, for the plans and team pages only
 
 ---
 
 # CRITICAL
 
 ### WSM-001: Billing tables do not exist in production
-- Correction status: OPEN
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Original finding: IMPLEMENTED BUT DEFECTIVE
 - Existing: Every plan check fails with error 503. The live database has the payment activation function but not wsm_billing_subscriptions or wsm_payment_transactions.
 - Cause: Only part of the billing SQL was applied: the function without its tables.
 - Correction needed: One corrected billing migration, tested first on a development database.
 - Evidence: Live table list (15 tables) and function list; local test 1: activation fails, table does not exist
 - Confidence: Confirmed on live system
+- FILES CHANGED: supabase/migrations/20261227100000_workspace_billing.sql; server.js
+- WHAT CHANGED AND WHY: New billing tables, tested on a copy of production. The old activation function is removed.
+- TEST: stage2-migrations, stage2-billing-db, stage2-server
+- RESULT: Pass
+- STILL NEEDED: Your approval to back up and migrate production, then release
 
 ### WSM-002: Naira prices are displayed as US dollars
 - Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
@@ -58,11 +59,11 @@ Tests: 59 run, 59 passed (27 server, 16 isolation, 8 browser, 1 production match
 - Correction needed: Refuse checkout until the billing tables pass a health check.
 - Evidence: server.js; live configuration flags; local test 1. No live payment was attempted
 - Confidence: Confirmed in source
-- FILES CHANGED: server.js, public/app.js
-- WHAT CHANGED AND WHY: Checkout needs working billing tables AND an owner switch. Buy buttons are disabled with an explanation.
-- TEST: tests/dev/stage1.test.js; tests/dev/stage1-ui.test.js
-- RESULT: Pass: 0 calls reached Paystack. Fails on old code
-- STILL NEEDED: Stage 2 billing migration before reopening
+- FILES CHANGED: server.js
+- WHAT CHANGED AND WHY: Checkout now also needs the new orders, periods and usage tables to be healthy.
+- TEST: stage1, stage2-server
+- RESULT: Pass
+- STILL NEEDED: Your approval to back up and migrate production, then release; then switch checkout on
 
 ### WSM-024: Any registered user can send from your WhatsApp number
 - Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
@@ -86,29 +87,39 @@ Tests: 59 run, 59 passed (27 server, 16 isolation, 8 browser, 1 production match
 - Correction needed: Free manual export before any change, tested by restoring it.
 - Evidence: Supabase Backups page
 - Confidence: Confirmed on live system
-- FILES CHANGED: dev/backup.sh, dev/counts.sh, dev/restore-check.sh
-- WHAT CHANGED AND WHY: Backup and restore procedure with row checks and tamper detection.
-- TEST: Rehearsal on PostgreSQL 16 with made-up data
-- RESULT: Pass: deleted table recovered, all rows matched, altered backup refused
-- STILL NEEDED: A REAL production backup has not been taken. It needs PostgreSQL 17 tools and your database password, entered by you
+- FILES CHANGED: dev/backup.sh; dev/restore-check.sh; docs/BACKUP_AND_MIGRATION_RUNBOOK.md
+- WHAT CHANGED AND WHY: Step-by-step backup and restore procedure that keeps your password out of chat.
+- TEST: Rehearsed on PostgreSQL 16 with made-up data, including the new tables
+- RESULT: Restore verified
+- STILL NEEDED: YOU must run it on production. No production backup exists yet
 
 ### WSM-028: Billing files would break Lifetime sales if applied in filename order
-- Correction status: OPEN
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Original finding: IMPLEMENTED BUT DEFECTIVE
 - Existing: The older plan file runs last and removes Lifetime PRO. A ₦1,000,000 payment would then fail to activate. An earlier file also changes a table before it exists.
 - Cause: Filenames sort in the wrong order and several share one version number.
 - Correction needed: Replace with one correctly ordered migration.
 - Evidence: Local tests 7 and 9: "Unsupported billing product"
 - Confidence: Confirmed by local test
+- FILES CHANGED: supabase/migrations; supabase/rollback; dev/db.mjs
+- WHAT CHANGED AND WHY: Old billing files removed from the branch. Three new files with unique versions, a fixed order and tested rollbacks.
+- TEST: stage2-migrations
+- RESULT: Pass. Rollback returns exactly the production structure
+- STILL NEEDED: Your approval to back up and migrate production, then release
 
 ### WSM-029: Plan changes give the wrong access
-- Correction status: OPEN
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Original finding: IMPLEMENTED BUT DEFECTIVE
 - Existing: (a) A Lifetime customer who buys Basic Monthly loses Lifetime and keeps 31 days. (b) Basic Annual plus one Enterprise Monthly gives 13 months of Enterprise for ₦135,000. (c) Enterprise Annual plus Basic Monthly drops the customer to Basic for 13 months.
 - Cause: Each purchase overwrites the plan and extends the old expiry date.
 - Correction needed: Block pointless purchases, protect Lifetime, and credit unused value on upgrades.
 - Evidence: Local tests 3, 4 and 5
 - Confidence: Confirmed by local test
+- FILES CHANGED: supabase/migrations/20261227100000_workspace_billing.sql
+- WHAT CHANGED AND WHY: Access is now a list of paid periods. Better plans are never replaced. Unused time is credited on an upgrade. Downgrades wait.
+- TEST: stage2-billing-db, stage2-server, stage2-ui
+- RESULT: Pass, including both original examples and 60 random purchases
+- STILL NEEDED: Your approval to back up and migrate production, then release
 
 ---
 
@@ -136,11 +147,11 @@ Tests: 59 run, 59 passed (27 server, 16 isolation, 8 browser, 1 production match
 - Correction needed: Separate "unknown" from "Free" in both places, with a retry.
 - Evidence: app.js line 340; server.js
 - Confidence: Confirmed in source
-- FILES CHANGED: server.js, public/app.js
-- WHAT CHANGED AND WHY: An unreadable plan is "unknown". Users stay where they are, keep working within Free limits, and are not told to pay.
-- TEST: tests/dev/stage1.test.js; tests/dev/stage1-ui.test.js
-- RESULT: Pass. Fails on old code
-- STILL NEEDED: Release approval
+- FILES CHANGED: server.js; public/app.js
+- WHAT CHANGED AND WHY: Now applies to workspace plans. The database, not the server, refuses records over the limit.
+- TEST: stage1, stage1-ui, stage2-server
+- RESULT: Pass
+- STILL NEEDED: Your approval to back up and migrate production, then release
 
 ### WSM-006: Owner administration needs the Enterprise plan
 - Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
@@ -175,18 +186,18 @@ Tests: 59 run, 59 passed (27 server, 16 isolation, 8 browser, 1 production match
 - Confidence: Confirmed in source
 
 ### WSM-009: Paid features are open to everyone
-- Correction status: PARTLY CORRECTED IN DEVELOPMENT
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Original finding: IMPLEMENTED BUT DEFECTIVE
 - Existing: AI drafting, web search and WhatsApp sending have no plan check, although the status page reports them as paid.
 - Cause: requirePlan() is used only for voice generation.
 - Correction needed: Apply the owner decisions of 26 December (see plan).
 - Evidence: server.js
 - Confidence: Confirmed in source
-- FILES CHANGED: server.js, public/app.js
-- WHAT CHANGED AND WHY: Web search and page reading need Business. WhatsApp needs Growth.
-- TEST: tests/dev/stage1.test.js
-- RESULT: Pass. Fails on old code
-- STILL NEEDED: AI drafting allowances (10/100/500/2,000/10,000) need the Stage 2 database counter
+- FILES CHANGED: server.js
+- WHAT CHANGED AND WHY: Web search, voice and WhatsApp sending check the plan of the workspace being used.
+- TEST: stage1, stage2-server
+- RESULT: Pass
+- STILL NEEDED: Your approval to back up and migrate production, then release
 
 ### WSM-010: Security pull request #2 is not merged
 - Correction status: OPEN
@@ -212,18 +223,18 @@ Tests: 59 run, 59 passed (27 server, 16 isolation, 8 browser, 1 production match
 - STILL NEEDED: Legal clearance before any return
 
 ### WSM-025: Unlimited use of your AI, search and test keys
-- Correction status: PARTLY CORRECTED IN DEVELOPMENT
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Original finding: SECURITY OR PERFORMANCE RISK
 - Existing: Any account can call AI drafting, AI test and web search without limit.
 - Cause: No usage counting.
 - Correction needed: Monthly allowances per plan, counted in the database.
 - Evidence: server.js
 - Confidence: Confirmed in source
-- FILES CHANGED: server.js
-- WHAT CHANGED AND WHY: AI and search are limited to 10 requests a minute per user; provider tests are for the administrator.
-- TEST: tests/dev/stage1.test.js
-- RESULT: Pass. Fails on old code
-- STILL NEEDED: Monthly allowances (Stage 2)
+- FILES CHANGED: supabase/migrations/20261227110000_plan_limits_and_ai_usage.sql; server.js; public/app.js
+- WHAT CHANGED AND WHY: Monthly AI drafts per workspace: 10, 100, 500, 2,000, 10,000. Counted before the AI is called; failed drafts are given back.
+- TEST: stage2-access, stage2-server, stage2-ui, dev/concurrency.sh
+- RESULT: Pass, including 40 requests at once
+- STILL NEEDED: Your approval to back up and migrate production, then release. Web search has a per-minute limit but no monthly allowance
 
 ### WSM-026: No rate limiting anywhere
 - Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
@@ -240,22 +251,32 @@ Tests: 59 run, 59 passed (27 server, 16 isolation, 8 browser, 1 production match
 - STILL NEEDED: Counters are in memory: right for one server, reset on restart
 
 ### WSM-031: Team roles are not enforced
-- Correction status: OPEN
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Original finding: IMPLEMENTED BUT DEFECTIVE
 - Existing: An Auditor can delete every contact.
 - Cause: Database rules check membership only.
 - Correction needed: Role rules in both the server and database.
 - Evidence: Repeated on the exact production structure
 - Confidence: Confirmed by local test
+- FILES CHANGED: supabase/migrations/20261227120000_roles_and_team.sql; server.js
+- WHAT CHANGED AND WHY: The database enforces read, add, change and delete for all 10 roles on 9 record types, plus team notes.
+- TEST: stage2-access, stage2-server
+- RESULT: Pass
+- STILL NEEDED: Your approval to back up and migrate production, then release. Please confirm the role list suits you
 
 ### WSM-032: Owners cannot see their team or assign tasks
-- Correction status: OPEN
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Original finding: IMPLEMENTED BUT DEFECTIVE
 - Existing: The member list returns only yourself, so assigning to a colleague is refused.
 - Cause: The database rule shows each person only their own membership.
 - Correction needed: Let members see colleagues in the same workspace.
 - Evidence: Repeated on the exact production structure
 - Confidence: Confirmed by local test
+- FILES CHANGED: supabase/migrations/20261227120000_roles_and_team.sql; server.js; public/app.js
+- WHAT CHANGED AND WHY: Members see their own team. Emails are shown to owners and administrators only.
+- TEST: stage2-access, stage2-server, stage2-ui
+- RESULT: Pass
+- STILL NEEDED: Your approval to back up and migrate production, then release
 
 ### WSM-034: Team notes can be moved into another customer's workspace
 - Correction status: NOT APPLICABLE, WITH JUSTIFICATION
@@ -274,11 +295,11 @@ Tests: 59 run, 59 passed (27 server, 16 isolation, 8 browser, 1 production match
 - Correction needed: Export the live schema and make it the baseline.
 - Evidence: Live table, function and migration lists
 - Confidence: Confirmed on live system
-- FILES CHANGED: supabase/baseline, dev/, tests/dev/production-parity.test.js
-- WHAT CHANGED AND WHY: Exact production structure captured.
-- TEST: Fingerprint comparison
-- RESULT: Pass: 8 of 8 match
-- STILL NEEDED: Correct the migration files in Stage 2
+- FILES CHANGED: supabase/baseline; supabase/migrations
+- WHAT CHANGED AND WHY: The repository now starts from the real production structure.
+- TEST: production-parity
+- RESULT: Pass, 8 of 8
+- STILL NEEDED: Older SQL files elsewhere in the repository still need tidying
 
 ### WSM-036: Password reset cannot be completed
 - Correction status: OPEN
@@ -331,13 +352,18 @@ Tests: 59 run, 59 passed (27 server, 16 isolation, 8 browser, 1 production match
 - Confidence: Confirmed by local test
 
 ### WSM-051: The server cannot save incoming messages or audit records
-- Correction status: OPEN
+- Correction status: PARTLY CORRECTED IN DEVELOPMENT
 - Original finding: IMPLEMENTED BUT DEFECTIVE
 - Existing: The database refuses writes that are not made by a signed-in user, so the server itself is refused.
 - Cause: The workspace trigger demands a signed-in user on 10 tables, including messages and audit_events.
 - Correction needed: Allow the trusted server role, with its own checks.
 - Evidence: Test on the exact production structure
 - Confidence: Confirmed by local test
+- FILES CHANGED: supabase/migrations/20261227100000_workspace_billing.sql
+- WHAT CHANGED AND WHY: The server may now save messages and activity records. Billing and team changes are recorded.
+- TEST: stage2-access
+- RESULT: Pass
+- STILL NEEDED: Saving incoming WhatsApp messages is WSM-041
 
 ### WSM-054: Known security flaw in the validation library
 - Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
@@ -399,13 +425,18 @@ Tests: 59 run, 59 passed (27 server, 16 isolation, 8 browser, 1 production match
 - Confidence: Seen in live app; source cause not confirmed
 
 ### WSM-016: Free plan limits disagree
-- Correction status: OPEN
+- Correction status: PARTLY CORRECTED IN DEVELOPMENT
 - Original finding: IMPLEMENTED BUT DEFECTIVE
 - Existing: The server enforces 50/50/50/10/15; README says 100/100/25/20/25.
 - Cause: README is out of date.
 - Correction needed: Use one shared plan file for server, page and documentation.
 - Evidence: server.js; README
 - Confidence: Confirmed in source
+- FILES CHANGED: supabase/migrations/20261227110000_plan_limits_and_ai_usage.sql
+- WHAT CHANGED AND WHY: One limits table drives the database, server and usage page. The README still shows old numbers.
+- TEST: stage2-access (every plan, every record type)
+- RESULT: Pass
+- STILL NEEDED: README update
 
 ### WSM-017: System setup details are public
 - Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
@@ -449,40 +480,60 @@ Tests: 59 run, 59 passed (27 server, 16 isolation, 8 browser, 1 production match
 - Confidence: Seen in live app; source cause not confirmed
 
 ### WSM-030: Deleting a user erases payment records
-- Correction status: OPEN
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Original finding: IMPLEMENTED BUT DEFECTIVE
 - Existing: Payment history disappears with the account.
 - Cause: Cascade delete on the payments table.
 - Correction needed: Keep anonymised financial records.
 - Evidence: Local test 8
 - Confidence: Confirmed by local test
+- FILES CHANGED: supabase/migrations/20261227100000_workspace_billing.sql
+- WHAT CHANGED AND WHY: Orders survive when the user or workspace is deleted.
+- TEST: stage2-billing-db
+- RESULT: Pass
+- STILL NEEDED: Your approval to back up and migrate production, then release
 
 ### WSM-033: Records can point to another customer's contact
-- Correction status: OPEN
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Original finding: SECURITY OR PERFORMANCE RISK
 - Existing: An opportunity in one workspace can reference a contact ID in another. The contact details stay hidden.
 - Cause: Ownership of linked IDs is not checked.
 - Correction needed: Database rule requiring the same workspace.
 - Evidence: Repeated on the exact production structure
 - Confidence: Confirmed by local test
+- FILES CHANGED: supabase/migrations/20261227120000_roles_and_team.sql
+- WHAT CHANGED AND WHY: Links to records or people in another workspace are refused. Records cannot be moved between workspaces.
+- TEST: stage2-access, stage2-server
+- RESULT: Pass
+- STILL NEEDED: Your approval to back up and migrate production, then release. Existing production records were not checked for bad links
 
 ### WSM-037: Records cannot be deleted and members cannot be removed
-- Correction status: OPEN
+- Correction status: PARTLY CORRECTED IN DEVELOPMENT
 - Original finding: BACKEND IMPLEMENTED: UI NOT COMPLETED
 - Existing: No delete button exists. No route removes a member or changes a role.
 - Cause: Never built.
 - Correction needed: Add both, with confirmation.
 - Evidence: app.js; server.js
 - Confidence: Confirmed in source
+- FILES CHANGED: supabase/migrations/20261227120000_roles_and_team.sql; server.js; public/app.js
+- WHAT CHANGED AND WHY: Change a role, remove a person, leave a workspace. The last owner is protected.
+- TEST: stage2-access, stage2-server, stage2-ui
+- RESULT: Pass
+- STILL NEEDED: Delete buttons for records are still missing
 
 ### WSM-038: Invitation faults
-- Correction status: OPEN
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Original finding: IMPLEMENTED BUT DEFECTIVE
 - Existing: The "member" role always fails to join. Admins can create more admins. Two people using a code at once could both join.
 - Cause: Role list mismatch; the use count is updated after joining.
 - Correction needed: Reuse the atomic invitation work in pull request #2 after testing.
 - Evidence: Local test 17; server.js
 - Confidence: Confirmed by local test
+- FILES CHANGED: supabase/migrations/20261227120000_roles_and_team.sql; server.js; public/app.js
+- WHAT CHANGED AND WHY: One code admits one person. Only owners invite administrators. "member" is gone. Invitations can be listed and cancelled.
+- TEST: stage2-access, stage2-server, dev/concurrency.sh
+- RESULT: Pass, including 40 people using one code at once
+- STILL NEEDED: Your approval to back up and migrate production, then release
 
 ### WSM-039: Four offered currencies are rejected
 - Correction status: OPEN
@@ -508,22 +559,32 @@ Tests: 59 run, 59 passed (27 server, 16 isolation, 8 browser, 1 production match
 - STILL NEEDED: Release approval
 
 ### WSM-042: Refunds and disputes are ignored
-- Correction status: OPEN
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Original finding: NOT IMPLEMENTED
 - Existing: A refunded customer keeps access.
 - Cause: Only successful charges are handled.
 - Correction needed: Handle refund and dispute events.
 - Evidence: server.js
 - Confidence: Confirmed in source
+- FILES CHANGED: supabase/migrations/20261227100000_workspace_billing.sql; server.js
+- WHAT CHANGED AND WHY: Refunds shorten or end access. Disputes pause it, then restore or end it. Repeated notices count once.
+- TEST: stage2-billing-db, stage2-server
+- RESULT: Pass, simulated Paystack messages
+- STILL NEEDED: A real Paystack test-mode refund and dispute
 
 ### WSM-043: A paid plan covers the person, not the workspace
-- Correction status: OPEN
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Original finding: IMPLEMENTED BUT DEFECTIVE
 - Existing: A colleague invited to a paid workspace is held to Free limits.
 - Cause: The plan is looked up by the user making the request.
 - Correction needed: Use the workspace owner's plan.
 - Evidence: server.js
 - Confidence: Confirmed in source
+- FILES CHANGED: supabase/migrations/20261227100000_workspace_billing.sql; server.js; public/app.js
+- WHAT CHANGED AND WHY: Plans belong to the workspace and cover everyone in it. The extra-workspaces add-on stays with the person.
+- TEST: stage2-billing-db, stage2-server
+- RESULT: Pass
+- STILL NEEDED: Your approval to back up and migrate production, then release
 
 ### WSM-044: Wallet limits are 100 times too high
 - Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
@@ -540,13 +601,18 @@ Tests: 59 run, 59 passed (27 server, 16 isolation, 8 browser, 1 production match
 - STILL NEEDED: None
 
 ### WSM-048: Plan limits can be bypassed
-- Correction status: OPEN
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Original finding: SECURITY OR PERFORMANCE RISK
 - Existing: Limits exist only in the server. A user can write to the database directly with the public key.
 - Cause: No database limit.
 - Correction needed: Enforce limits in the database.
 - Evidence: server.js; insert rules
 - Confidence: Confirmed in source
+- FILES CHANGED: supabase/migrations/20261227110000_plan_limits_and_ai_usage.sql; server.js
+- WHAT CHANGED AND WHY: The database refuses records over the limit, even when called directly. Existing records are never removed.
+- TEST: stage2-access, dev/concurrency.sh
+- RESULT: Pass, including 40 inserts at once
+- STILL NEEDED: Your approval to back up and migrate production, then release
 
 ### WSM-049: Customer text goes to an outside AI service without notice
 - Correction status: PARTLY CORRECTED IN DEVELOPMENT
@@ -579,20 +645,25 @@ Tests: 59 run, 59 passed (27 server, 16 isolation, 8 browser, 1 production match
 - Correction needed: Replace with tests that run the server, database and browser. 59 added so far.
 - Evidence: 6 test files read
 - Confidence: Confirmed in source
-- FILES CHANGED: tests/dev/, dev/
-- WHAT CHANGED AND WHY: 59 tests run the real server, database and pages.
-- TEST: npm run test:dev
-- RESULT: 59 of 59 pass
-- STILL NEEDED: Old tests to be reviewed; at least one asserts the reversed "no plan gates" rule
+- FILES CHANGED: tests/dev; package.json
+- WHAT CHANGED AND WHY: 162 tests run the real server, database rules and pages. npm test now runs these.
+- TEST: Full run
+- RESULT: 162 of 162 pass
+- STILL NEEDED: 13 older test files only search the source for phrases, and many contradict the app. Retire them
 
 ### WSM-056: Signed-out visitors hold full table permissions
-- Correction status: OPEN
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Original finding: SECURITY OR PERFORMANCE RISK
 - Existing: Row-level security is the only barrier on 12 tables. It works today, but one mistaken rule would expose data.
 - Cause: Supabase default grants.
 - Correction needed: Remove visitor permissions that are not needed.
 - Evidence: Live grants; tests confirm visitors read nothing
 - Confidence: Confirmed on live system
+- FILES CHANGED: supabase/migrations/20261227120000_roles_and_team.sql
+- WHAT CHANGED AND WHY: Signed-out visitors hold no table permissions. Users hold only those the app uses.
+- TEST: stage2-access
+- RESULT: Pass
+- STILL NEEDED: Your approval to back up and migrate production, then release
 
 ---
 
@@ -657,3 +728,32 @@ Tests: 59 run, 59 passed (27 server, 16 isolation, 8 browser, 1 production match
 - Evidence: Repository list and package.json
 - Confidence: Confirmed in source
 
+# FOUND DURING STAGE 2
+
+### WSM-058: Error logs could blank out payment references
+- Severity: MEDIUM. Introduced by my Stage 1 change; never live
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- Existing: The privacy filter sometimes took part of a reference for a phone number.
+- FILES CHANGED: lib/log.js
+- WHAT CHANGED AND WHY: IDs and references are kept whole, so a stuck payment can be traced. Phone numbers are still hidden.
+- TEST: stage1 (3,000 random references)
+- RESULT: Pass
+- STILL NEEDED: Release approval
+
+### WSM-059: Some buttons are shown to roles that cannot use them
+- Severity: LOW
+- Correction status: OPEN
+- Existing: A salesperson sees Add product, for example. The database refuses it with a clear message and nothing changes.
+- Correction needed: Hide buttons by role.
+
+### WSM-060: Plan checks are slow to fail during a database outage
+- Severity: LOW
+- Correction status: OPEN
+- Existing: The database library retries for about 7 seconds before the user sees "please try again".
+- Correction needed: Shorter retry.
+
+### WSM-061: An unused second price list remains in the code
+- Severity: LOW
+- Correction status: OPEN
+- Existing: billing-pricing.js is no longer used by the server; only an old test reads it.
+- Correction needed: Remove it together with the old tests.
