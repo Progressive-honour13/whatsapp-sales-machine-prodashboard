@@ -1,0 +1,41 @@
+# Production backup and billing migration
+
+NOTHING HERE HAS BEEN RUN ON PRODUCTION. You run it, in your own terminal, after approving it. Never paste a password into a chat, a file or GitHub.
+
+## Part 1: Back up (read-only, safe to run now)
+You need a computer with PostgreSQL 17 client tools (pg_dump --version must say 17 or higher) and this repository's `dev` folder. On Windows, use WSL or Git Bash.
+
+1. In Supabase, open your project, press Connect, and copy the Session pooler address. It contains [YOUR-PASSWORD] as a placeholder. If you do not know the password, resetting it is safe for WSM Pro (the app uses keys, not this password), but it breaks any other tool that uses it.
+2. In your terminal, type this and press Enter. Then paste the address with your real password and press Enter. Nothing is shown on screen:
+   `read -rs DATABASE_URL && export DATABASE_URL`
+3. Run: `bash dev/backup.sh ~/wsm-backup-1`
+4. You should see "Backup written to". Expect these row counts in counts.txt, or more if customers have been active: workspaces 5, workspace_members 6, contacts 10, products 14, tasks 2, message_templates 2, opportunities 2.
+5. Close the terminal, which forgets the password.
+6. The folder holds customer data. Keep one encrypted copy off this computer. Never upload it to GitHub.
+
+## Part 2: Prove the backup restores
+A backup that has not been restored is not a backup. Use an empty PostgreSQL 17 on your own computer:
+1. `createdb wsm_check && psql -d wsm_check -f dev/supabase-shim.sql`
+2. `bash dev/restore-check.sh ~/wsm-backup-1 postgresql:///wsm_check`
+3. It must end with: RESTORE VERIFIED: every table matches
+
+If sign-in accounts fail to restore because Supabase has more columns than the test copy, stop and tell Claude the message. It contains no password.
+
+## Part 3: Billing migration (needs separate approval)
+Order matters. Run each file only if the one before it succeeded. Each file is all-or-nothing.
+1. supabase/migrations/20261227100000_workspace_billing.sql
+2. supabase/migrations/20261227110000_plan_limits_and_ai_usage.sql
+3. supabase/migrations/20261227120000_roles_and_team.sql
+4. Release the new server straight afterwards. Between steps 3 and 4 the old server still works, but team roles already apply.
+
+Before step 1, confirm production still matches the baseline: run dev/fingerprint.sql (read-only) and compare it with tests/dev/production-parity.test.js. If any line differs, stop.
+
+What people will notice: sales, support and other roles can no longer delete records; auditors become read-only; owners see their whole team. Workspaces over a limit keep everything but cannot add more.
+
+## Part 4: Undo
+Run the matching files in supabase/rollback in REVERSE order (120000, 110000, 100000), then roll Render back to the previous deploy. Tested: this returns exactly today's structure. The last file refuses to run once a payment is recorded, so payment records cannot be erased by accident. After that point, fix forward or restore the backup.
+
+## Part 5: Opening checkout (needs separate approval)
+1. Use Paystack TEST keys on a separate test site first, and complete one test purchase and one test refund.
+2. In Paystack, set the webhook address to https://YOUR-SITE/api/webhooks/paystack
+3. Set WSM_CHECKOUT_ENABLED to true.
