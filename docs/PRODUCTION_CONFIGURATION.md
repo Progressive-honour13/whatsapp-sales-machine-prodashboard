@@ -1,4 +1,4 @@
-# Production configuration for the Stage 1 release
+# Production configuration
 
 Nothing here has been applied. Apply it only with an approved release. Changing any setting in Render restarts the live service.
 
@@ -20,11 +20,5 @@ There is no setting that reopens the wallet. That needs a code change.
 API_KEY, COHERE_API_KEY, GEMINI_API_KEY, GEMINI_MODEL, OPENAI_API_KEY, PAYSTACK_PUBLIC_KEY, WHATSAPP_BUSINESS_ACCOUNT_ID.
 Remove them with the release, and cancel any key you do not use elsewhere.
 
-## Release steps
-1. Take a backup with dev/backup.sh and prove it with dev/restore-check.sh.
-2. Delete public/server.js from the branch.
-3. Merge only after your approval. Stage 1 needs no database change.
-4. Check: sign in, open Plans (naira prices, purchases closed), /server.js returns 404.
-
-## Rollback
-Render, Deploys, previous deploy, Rollback. No database change to undo.
+## Release
+Follow docs/BACKUP_AND_MIGRATION_RUNBOOK.md. This version needs the three billing migrations first. Without them the app stays safe but plans, AI drafting and team management answer "please try again shortly".
