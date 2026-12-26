@@ -3,14 +3,16 @@ import {PGlite} from '@electric-sql/pglite';
 import fs from 'node:fs';
 const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 export const uid=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
+// The one correct order. A test fails if a migration file is missing from this list.
+export const MIGRATIONS=['20261227100000_workspace_billing','20261227110000_plan_limits_and_ai_usage','20261227120000_roles_and_team'].map(m=>`supabase/migrations/${m}.sql`);
 export async function openDb({migrations=[]}={}){
  const db=new PGlite();
  await db.exec(read('dev/supabase-shim.sql'));await db.exec(read('supabase/baseline/production-2026-12-26.sql'));
  for(const m of migrations)await db.exec(read(m));
  // Run one statement as a signed-in user, the way Supabase does.
  db.as=async(user,sql,params=[],role='authenticated')=>{
-  await db.query(`select set_config('request.jwt.claim.sub',$1,false)`,[user||'']);await db.exec(`set role ${role}`);
-  try{return await db.query(sql,params)}finally{await db.exec('reset role');await db.query(`select set_config('request.jwt.claim.sub','',false)`)}
+  await db.query(`select set_config('request.jwt.claim.sub',$1,false),set_config('request.jwt.claim.role',$2,false)`,[user||'',role]);await db.exec(`set role ${role}`);
+  try{return await db.query(sql,params)}finally{await db.exec('reset role');await db.query(`select set_config('request.jwt.claim.sub','',false),set_config('request.jwt.claim.role','',false)`)}
  };
  return db;
 }
@@ -18,7 +20,7 @@ export const fingerprint=async db=>Object.fromEntries((await db.query(read('dev/
 // Two synthetic companies. A: 1 owner, 2 sales, 3 auditor. B: 4 owner. 5 belongs to nobody.
 export async function seed(db){
  const A=uid(101),B=uid(102);
- for(let i=1;i<=5;i++)await db.query('insert into auth.users values($1,$2)',[uid(i),`user${i}@example.test`]);
+ for(let i=1;i<=5;i++)await db.query('insert into auth.users(id,email) values($1,$2)',[uid(i),`user${i}@example.test`]);
  await db.query(`insert into workspaces(id,name) values($1,'Company A'),($2,'Company B')`,[A,B]);
  await db.query(`insert into workspace_members(workspace_id,user_id,role) values($1,$3,'owner'),($1,$4,'sales'),($1,$5,'auditor'),($2,$6,'owner')`,[A,B,uid(1),uid(2),uid(3),uid(4)]);
  for(const [u,w,t] of [[1,A,'A'],[4,B,'B']]){
