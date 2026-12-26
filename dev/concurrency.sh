@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Usage: PGHOST=.. PGPORT=.. PGUSER=.. dev/concurrency.sh  (a disposable local PostgreSQL with the shim, baseline and migrations applied)
+# Fires truly parallel connections at the same workspace and checks that nothing is counted twice.
+set -euo pipefail
+W=00000000-0000-4000-8000-000000000101; U=00000000-0000-4000-8000-000000000001
+q(){ psql -XqAt -v ON_ERROR_STOP=1 -c "$1"; }
+svc="select set_config('request.jwt.claim.role','service_role',false);set role service_role;"
+q "insert into auth.users(id,email) select ('00000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,n||'@example.test' from generate_series(1,60) n; insert into workspaces(id,name) values('$W','Race'); insert into workspace_members values('$W','$U','owner')"
+par(){ for i in $(seq 1 "$1"); do psql -XqAt -c "$2" >/dev/null 2>&1 & done; wait; }
+ok(){ [ "$2" = "$3" ] && echo "PASS $1: $2" || { echo "FAIL $1: got $2, expected $3"; exit 1; }; }
+par 40 "$svc select wsm_ai_reserve('$W','$U')"
+ok "40 drafts at once on a 10-draft allowance" "$(q "select count(*) from wsm_ai_drafts")" 10
+par 40 "select set_config('request.jwt.claim.sub','$U',false);set role authenticated;insert into message_templates(workspace_id,name,body) values('$W','x','y')"
+ok "40 templates at once on a limit of 10" "$(q "select count(*) from message_templates")" 10
+q "$svc select wsm_create_order('$W','$U','growth_monthly','race-ref-0001')" >/dev/null
+par 30 "$svc select wsm_activate_order('race-ref-0001',1500000,'NGN')"
+ok "the same payment reported 30 times at once" "$(q "select count(*)||'/'||count(*) filter(where ends_at<now()+interval '32 days') from wsm_subscription_periods")" 1/1
+par 30 "$svc select wsm_apply_refund('same-refund','race-ref-0001',500000)"
+ok "the same refund reported 30 times at once" "$(q "select refunded_kobo from wsm_billing_orders where reference='race-ref-0001'")" 500000
+for i in 1 2 3 4 5 6 7 8; do q "$svc select wsm_create_order('$W','$U','enterprise_annual','race-up-000$i')" >/dev/null; done
+paid=$(q "select 1000000+sum(amount_kobo) from wsm_billing_orders where reference like 'race-up-%'")
+for i in 1 2 3 4 5 6 7 8; do a=$(q "select amount_kobo from wsm_billing_orders where reference='race-up-000$i'"); psql -XqAt -c "$svc select wsm_activate_order('race-up-000$i',$a,'NGN')" >/dev/null 2>&1 & done; wait
+v=$(q "select sum(value_kobo) from wsm_subscription_periods where status='active'")
+[ $((v-paid)) -lt 20000 ] && [ $((paid-v)) -lt 20000 ] && echo "PASS 8 upgrades at once share one credit: value $v for $paid paid" || { echo "FAIL credit: value $v, paid $paid"; exit 1; }
+q "$svc select wsm_create_invite('$W','$U','sales','race-invite')" >/dev/null
+for n in $(seq 2 41); do psql -XqAt -c "$svc select wsm_redeem_invite('race-invite',('00000000-0000-4000-8000-'||lpad('$n',12,'0'))::uuid)" >/dev/null 2>&1 & done; wait
+ok "40 people using one invitation at once (owner + 1)" "$(q "select count(*) from workspace_members")" 2
