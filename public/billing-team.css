@@ -1,0 +1,7 @@
+/* Usage panel, order confirmation and team management (Stage 2). */
+.usage-row{margin:14px 0;font-size:13px}.usage-row .progress{margin-top:6px}.usage-row small{display:block;margin-top:5px;color:var(--muted)}
+#usagePanel table{width:auto;min-width:0}#usagePanel td{padding:6px 18px 6px 0}
+.confirm-dialog{width:min(480px,calc(100vw - 32px));max-width:none;padding:0}.confirm-dialog .legal-body{max-height:60vh;overflow:auto}
+.quote-table{width:100%;min-width:0;border-collapse:collapse;margin:12px 0;font-size:14px}.quote-table td{padding:9px 0;border-bottom:1px solid var(--line);white-space:normal}.quote-table td:last-child{padding-left:14px;text-align:right;white-space:nowrap}
+.team-members-panel .team-member-row{flex:1 1 100%;flex-wrap:wrap}.team-members-panel .team-member-row>span:nth-child(2){display:grid;gap:3px;flex:1 1 180px;min-width:0;overflow-wrap:anywhere}.team-members-panel .team-member-row .field{display:flex;align-items:center;gap:8px;margin:0}.team-members-panel .team-member-row .select{width:auto}
+.team-members-panel table{min-width:0;width:100%}.team-members-panel td{padding:8px 10px 8px 0;white-space:normal;vertical-align:top}.team-members-panel details{margin:0 0 18px}.team-members-panel summary{cursor:pointer;font-weight:700;padding:6px 0}
