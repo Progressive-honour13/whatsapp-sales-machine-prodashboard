@@ -1,13 +1,13 @@
 {
   "name": "whatsapp-sales-machine-pro",
-  "version": "0.10.0-dev",
+  "version": "0.12.0-dev",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
     "test": "node --test tests/dev/*.test.js",
-    "check": "node --check server.js && node --check app.js && node --check public/app.js",
+    "check": "node --check server.js && node --check public/app.js && node --check public/workspace.js && node --check public/i18n.js && node --check lib/features.js",
     "test:dev": "node --test tests/dev/*.test.js"
   },
   "engines": {

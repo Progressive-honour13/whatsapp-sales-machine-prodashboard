@@ -8,6 +8,7 @@ import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { log, requestLog } from './lib/log.js';
 import { rateLimit, clientIp, byUser } from './lib/rate-limit.js';
+import { registerFeatures, currencyCode, extraSchemas } from './lib/features.js';
 
 const app=express(), root=path.dirname(fileURLToPath(import.meta.url));
 const PORT=Number(process.env.PORT||3000);
@@ -24,7 +25,13 @@ app.use(express.json({limit:'200kb',verify:(req,_res,buf)=>{req.rawBody=Buffer.f
 app.use('/api',(_req,res,next)=>{res.set('Cache-Control','no-store, no-cache, must-revalidate, private');res.set('Pragma','no-cache');res.set('Expires','0');next();});
 const configured=Boolean(process.env.SUPABASE_URL&&process.env.SUPABASE_ANON_KEY);
 const billingAdminConfigured=Boolean(process.env.SUPABASE_URL&&process.env.SUPABASE_SERVICE_ROLE_KEY);
-const adminDb=billingAdminConfigured?createClient(process.env.SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}):null;
+// WSM-060: one quick retry for reads, then an honest error. The library's own retries kept people waiting 7 seconds.
+const quickFetch=async(url,init={})=>{const go=()=>fetch(url,{...init,signal:init.signal||AbortSignal.timeout(20000)});let response;
+ try{response=await go();}catch(err){if((init.method||'GET')!=='GET')throw err;response=null;}
+ if((!response||response.status>=500)&&(init.method||'GET')==='GET'){await new Promise(done=>setTimeout(done,300));response=await go();}
+ // Stop the library from repeating what was already repeated here.
+ return response.status===503||response.status===520?new Response(await response.text(),{status:500,headers:response.headers}):response;};
+const adminDb=billingAdminConfigured?createClient(process.env.SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY,{global:{fetch:quickFetch},auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}):null;
 const safe=(res,status,code,message)=>{res.locals.errorCode=code;return res.status(status).json({error:{code,message}});};
 const on=name=>String(process.env[name]||'').trim().toLowerCase()==='true';
 const idList=name=>new Set(String(process.env[name]||'').split(',').map(x=>x.trim()).filter(Boolean));
@@ -40,31 +47,38 @@ const limits={
  workspaces:rateLimit({name:'workspace requests',max:5,windowMs:600000,key:byUser})
 };
 const schemas={
- contacts:z.object({name:z.string().trim().min(1).max(160),phone_e164:z.string().max(30).optional().nullable(),email:z.string().email().optional().or(z.literal('')).nullable(),contact_type:z.string().max(80).default('individual'),organisation:z.string().max(180).optional().nullable(),department:z.string().max(120).optional().nullable(),source:z.string().max(100).optional().nullable(),stage:z.string().max(80).default('new_lead'),estimated_value:z.coerce.number().min(0).default(0),currency:z.string().length(3).default('NGN'),consent_status:z.enum(['unknown','opted_in','opted_out','not_required']).default('unknown'),consent_source:z.string().max(200).optional().nullable(),notes:z.string().max(5000).optional().nullable()}),
- tasks:z.object({title:z.string().trim().min(1).max(220),details:z.string().max(5000).optional().nullable(),category:z.string().max(80).default('sales'),priority:z.enum(['low','medium','high','urgent']).default('medium'),status:z.enum(['open','in_progress','done','cancelled']).default('open'),due_at:z.string().datetime({offset:true}).optional().nullable(),contact_id:z.string().uuid().optional().nullable()}),
- products:z.object({name:z.string().trim().min(1).max(220),category:z.string().max(100).optional().nullable(),sku:z.string().max(100).optional().nullable(),description:z.string().max(5000).optional().nullable(),price:z.coerce.number().min(0).default(0),currency:z.string().length(3).default('NGN'),checkout_url:z.string().url().max(2000).optional().or(z.literal('')).nullable(),status:z.enum(['active','draft','archived']).default('active')}),
- message_templates:z.object({name:z.string().trim().min(1).max(180),category:z.string().max(100).optional().nullable(),language:z.string().max(20).default('en'),body:z.string().trim().min(1).max(10000),approval_status:z.enum(['draft','submitted','approved','rejected']).default('draft')}),
- opportunities:z.object({title:z.string().trim().min(1).max(220),contact_id:z.string().uuid().optional().nullable(),product_id:z.string().uuid().optional().nullable(),stage:z.enum(['new_lead','interested','qualified','proposal','follow_up','won','lost']).default('new_lead'),estimated_value:z.coerce.number().min(0).default(0),probability:z.coerce.number().int().min(0).max(100).default(10),expected_close_date:z.string().date().optional().nullable(),source:z.string().max(100).optional().nullable(),notes:z.string().max(5000).optional().nullable()})
+ contacts:z.object({name:z.string().trim().min(1).max(160),phone_e164:z.string().max(30).optional().nullable(),email:z.string().email().optional().or(z.literal('')).nullable(),contact_type:z.string().max(80).default('individual'),organisation:z.string().max(180).optional().nullable(),department:z.string().max(120).optional().nullable(),source:z.string().max(100).optional().nullable(),stage:z.string().max(80).default('new_lead'),estimated_value:z.coerce.number().min(0).default(0),currency:currencyCode.default('NGN'),consent_status:z.enum(['unknown','opted_in','opted_out','not_required']).default('unknown'),consent_source:z.string().max(200).optional().nullable(),notes:z.string().max(5000).optional().nullable()}),
+ tasks:z.object({title:z.string().trim().min(1).max(220),details:z.string().max(5000).optional().nullable(),category:z.string().max(80).default('sales'),priority:z.enum(['low','medium','high','urgent']).default('medium'),status:z.enum(['open','in_progress','done','cancelled']).default('open'),due_at:z.string().datetime({offset:true}).optional().nullable(),contact_id:z.string().uuid().optional().nullable(),assigned_to:z.string().uuid().optional().nullable(),remind_at:z.string().datetime({offset:true}).optional().nullable()}),
+ products:z.object({name:z.string().trim().min(1).max(220),category:z.string().max(100).optional().nullable(),sku:z.string().max(100).optional().nullable(),description:z.string().max(5000).optional().nullable(),price:z.coerce.number().min(0).default(0),currency:currencyCode.default('NGN'),checkout_url:z.string().url().max(2000).optional().or(z.literal('')).nullable(),status:z.enum(['active','draft','archived']).default('active'),track_stock:z.boolean().default(false),reorder_level:z.coerce.number().min(0).default(0),show_in_store:z.boolean().default(false)}),
+ message_templates:z.object({name:z.string().trim().min(1).max(180),category:z.string().max(100).optional().nullable(),language:z.string().max(20).default('en'),body:z.string().trim().min(1).max(10000),approval_status:z.enum(['draft','submitted','approved','rejected']).default('draft'),provider_template_name:z.string().trim().regex(/^[a-z0-9_]{1,512}$/,'Use the exact template name from WhatsApp').optional().or(z.literal('')).nullable()}),
+ opportunities:z.object({title:z.string().trim().min(1).max(220),contact_id:z.string().uuid().optional().nullable(),product_id:z.string().uuid().optional().nullable(),stage:z.enum(['new_lead','interested','qualified','proposal','follow_up','won','lost']).default('new_lead'),estimated_value:z.coerce.number().min(0).default(0),probability:z.coerce.number().int().min(0).max(100).default(10),expected_close_date:z.string().date().optional().nullable(),source:z.string().max(100).optional().nullable(),notes:z.string().max(5000).optional().nullable(),currency:currencyCode.optional().nullable(),lost_reason:z.string().max(300).optional().nullable(),owner_user_id:z.string().uuid().optional().nullable()}),
+ ...extraSchemas
 };
+// These tables record when a row last changed.
+const STAMPED=new Set(['products','message_templates']);
 const tables=new Set(Object.keys(schemas));
 function decodeURIComponentSafe(v){try{return decodeURIComponent(v)}catch{return '/.invalid'}}
-app.get('/api/health',(_req,res)=>res.json({ok:true,name:'WhatsApp Sales Machine Pro',version:'0.10.0-dev',backend:configured?'supabase-configured':'supabase-needs-configuration'}));
+app.get('/api/health',(_req,res)=>res.json({ok:true,name:'WhatsApp Sales Machine Pro',version:'0.12.0-dev',backend:configured?'supabase-configured':'supabase-needs-configuration'}));
+const NO_SESSION={persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},verified=new Map();
+const tokenClaims=token=>{try{return JSON.parse(Buffer.from(token.split('.')[1],'base64url').toString())}catch{return {}}};
 async function auth(req,res,next){
  if(!configured)return safe(res,503,'BACKEND_NOT_CONFIGURED','Configure Supabase URL and anon key using SETUP.md.');
  const token=(req.headers.authorization||'').startsWith('Bearer ')?req.headers.authorization.slice(7):'';
  if(!token)return safe(res,401,'AUTH_REQUIRED','Please sign in to continue.');
  try{
-  // Validate the caller token with a clean Auth client, separate from the
-  // database client that forwards the verified JWT for row-level security.
-  const authClient=createClient(process.env.SUPABASE_URL,process.env.SUPABASE_ANON_KEY,{
-   auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}
-  });
-  const {data,error}=await authClient.auth.getUser(token);
-  if(error||!data?.user)return safe(res,401,'INVALID_SESSION','Your sign-in could not be verified. Refresh the page and sign in again.');
-  const db=createClient(process.env.SUPABASE_URL,process.env.SUPABASE_ANON_KEY,{
-   global:{headers:{Authorization:`Bearer ${token}`}},
-   auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}
-  });
+  // A token that Supabase confirmed is trusted for one minute, which removes a remote call from almost every request.
+  // The database still checks the token itself on every query.
+  const key=crypto.createHash('sha256').update(token).digest('hex'),seen=verified.get(key);let data;
+  if(seen&&seen.until>Date.now())data={user:seen.user};
+  else{
+   const result=await createClient(process.env.SUPABASE_URL,process.env.SUPABASE_ANON_KEY,{auth:NO_SESSION}).auth.getUser(token);
+   if(result.error||!result.data?.user){
+    if(result.error&&(result.error.name==='AuthRetryableFetchError'||Number(result.error.status)>=500))throw result.error;
+    return safe(res,401,'INVALID_SESSION','Your sign-in could not be verified. Refresh the page and sign in again.');}
+   data=result.data;if(verified.size>5000)verified.clear();verified.set(key,{user:data.user,until:Math.min(Date.now()+60000,(tokenClaims(token).exp||0)*1000)});
+  }
+  const db=createClient(process.env.SUPABASE_URL,process.env.SUPABASE_ANON_KEY,{global:{headers:{Authorization:`Bearer ${token}`},fetch:quickFetch},auth:NO_SESSION});
+  req.token=token;req.tokenKey=key;
   req.user=data.user;
   req.db=db;
   return next();
@@ -78,7 +92,7 @@ app.get('/api/config-status',auth,async(req,res)=>{
  const providers=configuredAIProviders(),checkout=await checkoutState();
  // Ordinary users learn only what they can use, never which systems or keys are set up.
  const body={aiConfigured:Object.values(providers).some(Boolean),whatsappConfigured:whatsappSendingOn(),paystackConfigured:checkout.open,tinyFishConfigured:Boolean(process.env.TINYFISH_API_KEY?.trim())};
- if(isPlatformAdmin(req))body.platform={supabase:configured,billingAdmin:billingAdminConfigured,paystackKey:Boolean(process.env.PAYSTACK_SECRET_KEY),checkoutEnabled:on('WSM_CHECKOUT_ENABLED'),billingTables:checkout.healthy,whatsappKeys:Boolean(process.env.WHATSAPP_ACCESS_TOKEN&&process.env.WHATSAPP_PHONE_NUMBER_ID),whatsappSendingEnabled:on('WSM_WHATSAPP_SENDING_ENABLED'),whatsappWebhook:Boolean(process.env.WHATSAPP_VERIFY_TOKEN&&process.env.META_APP_SECRET),aiProviders:providers,elevenLabs:Boolean(process.env.ELEVENLABS_API_KEY),testMode:WSM_TEST_MODE};
+ if(isPlatformAdmin(req))body.platform={supabase:configured,billingAdmin:billingAdminConfigured,paystackKey:Boolean(process.env.PAYSTACK_SECRET_KEY),checkoutEnabled:on('WSM_CHECKOUT_ENABLED'),billingTables:checkout.healthy,whatsappKeys:/^[0-9a-f]{64}$/i.test(process.env.WSM_CHANNEL_KEY||''),whatsappSendingEnabled:on('WSM_WHATSAPP_SENDING_ENABLED'),whatsappWebhook:Boolean(process.env.WHATSAPP_VERIFY_TOKEN&&process.env.META_APP_SECRET),aiProviders:providers,elevenLabs:Boolean(process.env.ELEVENLABS_API_KEY),testMode:WSM_TEST_MODE};
  res.json(body);
 });
 // Prices, plans, limits and AI allowances live in the database only, so the page, the checkout and the rules cannot disagree.
@@ -166,16 +180,20 @@ app.post('/api/integrations/tinyfish/fetch',auth,limits.research,requirePlan(3),
  }catch(err){return safe(res,504,'TINYFISH_FETCH_TIMEOUT','TinyFish Fetch did not respond in time. Please retry.');}
 });
 app.use('/api/data',auth,requireWorkspace);
+const features=registerFeatures({schemas,app,auth,requireWorkspace,requirePlan,requirePlatformAdmin,limits,rateLimit,byUser,clientIp,safe,rpc,adminDb,log,on,saveFailed,notChanged,providerJson:(...a)=>providerJson(...a),whatsappSendingOn,isPlatformAdmin,validZone,tokenClaims,forgetToken:key=>verified.delete(key),quickFetch});
+function validZone(zone){try{new Intl.DateTimeFormat('en',{timeZone:zone});return zone.length<=60}catch{return false}}
 app.post('/api/workspaces',auth,limits.workspaces,async(req,res)=>{
  const name=String(req.body?.name||'').trim();
  const business_type=String(req.body?.business_type||'general');
  const currency=String(req.body?.currency||'NGN').toUpperCase();
  if(name.length<2||name.length>100)return safe(res,422,'INVALID_WORKSPACE_NAME','Enter a workspace name between 2 and 100 characters.');
  if(!['general','retail','services','education','freelance'].includes(business_type))return safe(res,422,'INVALID_BUSINESS_TYPE','Choose a valid business type.');
- if(!['NGN','USD','GBP','EUR','CAD','AUD'].includes(currency))return safe(res,422,'INVALID_CURRENCY','Choose a supported workspace currency.');
+ const country=String(req.body?.country||'NG').toUpperCase(),timezone=String(req.body?.timezone||'Africa/Lagos');
+ if(!/^[A-Z]{2}$/.test(country)||!validZone(timezone))return safe(res,422,'INVALID_REGION','Choose a valid country and time zone.');
+ if(!currencyCode.safeParse(currency).success)return safe(res,422,'INVALID_CURRENCY','Choose a supported workspace currency.');
  try{
-  const {data,error}=await req.db.rpc('create_workspace_for_current_user',{workspace_name:name,workspace_business_type:business_type,workspace_currency:currency});
-  if(error){log('error','workspace_creation_rpc_failed',{requestId:req.id,error:error.message});if(String(error.message||'').includes('FREE_WORKSPACE_LIMIT'))return safe(res,402,'FREE_WORKSPACE_LIMIT','Your two free owned workspaces are in use. Purchase the additional-workspace plan to create more.');return safe(res,400,'WORKSPACE_CREATE_FAILED','Could not create the workspace. Confirm the workspace migration and membership permissions, then retry.');}
+  const {data,error}=await req.db.rpc('create_workspace_for_current_user',{workspace_name:name,workspace_business_type:business_type,workspace_currency:currency,workspace_country:country,workspace_timezone:timezone});
+  if(error){log('error','workspace_creation_rpc_failed',{requestId:req.id,error:error.message});if(String(error.message||'').includes('FREE_WORKSPACE_LIMIT'))return safe(res,402,'FREE_WORKSPACE_LIMIT','Your two free owned workspaces are in use. Purchase the additional-workspace plan to create more.');return safe(res,400,'WORKSPACE_CREATE_FAILED','Could not create the workspace. Please try again.');}
   const workspaceId=typeof data==='string'?data:data?.workspace_id||data?.id;
   if(!workspaceId)return safe(res,500,'WORKSPACE_CREATE_UNCONFIRMED','The server could not confirm workspace creation. Refresh before trying again.');
   return res.status(201).json({workspace_id:workspaceId,name,business_type,currency});
@@ -206,9 +224,10 @@ app.post('/api/workspaces/join',auth,limits.invites,async(req,res)=>{
  return teamResult(req,res,()=>rpc('wsm_redeem_invite',{p_hash:tokenHash,p_user:req.user.id}),r=>res.json({joined:true,already_member:Boolean(r.already_member),workspace_id:r.workspace_id,role:r.role}));
 });
 app.get('/api/me',auth,async(req,res)=>{
- const {data,error}=await req.db.from('workspace_members').select('workspace_id,role,workspaces(id,name,business_type,currency)').eq('user_id',req.user.id);
+ const {data,error}=await req.db.from('workspace_members').select('workspace_id,role,workspaces(id,name,business_type,currency,country,timezone,phone,address,store_slug,store_enabled,store_intro)').eq('user_id',req.user.id);
  if(error)return safe(res,400,'PROFILE_LOOKUP_FAILED','Could not load workspace membership.');
- res.json({user:{id:req.user.id,email:req.user.email,avatar_url:req.user.user_metadata?.avatar_url||null},memberships:data||[],workspace_limit:2});
+ const {data:preferences}=await req.db.from('user_preferences').select('language,locale,timezone,currency,notify_assigned,notify_due').eq('user_id',req.user.id).maybeSingle();
+ res.json({user:{id:req.user.id,email:req.user.email,name:req.user.user_metadata?.full_name||null,avatar_url:req.user.user_metadata?.avatar_url||null},preferences:preferences||null,memberships:data||[],workspace_limit:2,platformAdmin:isPlatformAdmin(req)});
 });
 // Wallet is closed by owner decision (26 December 2026) until legal and regulatory requirements are established.
 // There is deliberately no setting that reopens it.
@@ -355,47 +374,11 @@ app.post('/api/webhooks/whatsapp',(req,res)=>{
  if(!safeTextEqual(signature,expected))return safe(res,401,'INVALID_WEBHOOK_SIGNATURE','WhatsApp webhook signature could not be verified.');
  const payload=req.body||{};
  if(payload.object!=='whatsapp_business_account')return res.status(200).json({received:true,ignored:true});
- const entries=Array.isArray(payload.entry)?payload.entry:[];
- let messageEvents=0,statusEvents=0;
- for(const entry of entries){
-  const changes=Array.isArray(entry?.changes)?entry.changes:[];
-  for(const change of changes){
-   if(change?.field!=='messages')continue;
-   const value=change?.value||{};
-   messageEvents+=Array.isArray(value.messages)?value.messages.length:0;
-   statusEvents+=Array.isArray(value.statuses)?value.statuses.length:0;
-  }
- }
- // Acknowledge promptly to Meta. This initial endpoint verifies and receives
- // events; it does not yet save message content to the WSM Pro inbox/database.
- return res.status(200).json({received:true,entries:entries.length,messageEvents,statusEvents});
+ return features.receiveWhatsapp(req,res,payload);
 });
 
-// The platform has ONE WhatsApp number. Until each workspace can connect its own, sending is off unless it is
-// switched on AND the workspace is named in WSM_WHATSAPP_WORKSPACE_IDS (workspaces run by the number's owner).
-function whatsappSendingOn(){return on('WSM_WHATSAPP_SENDING_ENABLED')&&idList('WSM_WHATSAPP_WORKSPACE_IDS').size>0&&Boolean(process.env.WHATSAPP_ACCESS_TOKEN&&process.env.WHATSAPP_PHONE_NUMBER_ID);}
-async function requireWhatsappWorkspace(req,res,next){
- if(!whatsappSendingOn())return safe(res,503,'WHATSAPP_SENDING_DISABLED','Sending through the WhatsApp API is not available yet. You can still open a chat with a normal WhatsApp link.');
- const workspaceId=String(req.headers['x-workspace-id']||'');
- if(!idList('WSM_WHATSAPP_WORKSPACE_IDS').has(workspaceId))return safe(res,403,'WHATSAPP_NOT_CONNECTED','This workspace has not connected its own WhatsApp number.');
- const {data,error}=await req.db.from('workspace_members').select('role').eq('user_id',req.user.id).eq('workspace_id',workspaceId).maybeSingle();
- if(error||!data)return safe(res,403,'WORKSPACE_ACCESS_DENIED','You do not have access to the selected workspace.');
- if(!['owner','admin','manager','sales','support'].includes(data.role))return safe(res,403,'WHATSAPP_ROLE_REQUIRED','Your role cannot send WhatsApp messages.');
- req.activeWorkspaceId=workspaceId;next();
-}
-app.post('/api/integrations/whatsapp/send',auth,limits.whatsapp,requireWhatsappWorkspace,requirePlan(2),async(req,res)=>{
- const contactId=String(req.body?.contactId||'');const text=String(req.body?.text||'').trim();
- if(!/^[0-9a-f-]{36}$/i.test(contactId)||!text||text.length>1000)return safe(res,422,'INVALID_MESSAGE','Choose a saved contact and enter a message of 1–1000 characters.');
- const {data:contact,error}=await req.db.from('contacts').select('id,name,phone_e164,consent_status').eq('workspace_id',req.activeWorkspaceId).eq('id',contactId).maybeSingle();
- if(error||!contact)return safe(res,404,'CONTACT_NOT_FOUND','Contact not found or access denied.');
- if(contact.consent_status!=='opted_in')return safe(res,403,'CONSENT_REQUIRED','WhatsApp messages can only be sent from this screen to contacts marked opted_in. Confirm valid consent before updating that status.');
- const phone=String(contact.phone_e164||'').replace(/[^0-9]/g,'');if(phone.length<8||phone.length>15)return safe(res,422,'INVALID_PHONE','The contact needs a valid international phone number.');
- try{
-  const version=process.env.WHATSAPP_GRAPH_VERSION||'v22.0';
-  const result=await providerJson(`https://graph.facebook.com/${version}/${encodeURIComponent(process.env.WHATSAPP_PHONE_NUMBER_ID)}/messages`,{method:'POST',headers:{Authorization:`Bearer ${process.env.WHATSAPP_ACCESS_TOKEN}`,'Content-Type':'application/json'},body:JSON.stringify({messaging_product:'whatsapp',recipient_type:'individual',to:phone,type:'text',text:{preview_url:false,body:text}})});
-  res.json({sent:true,contactName:contact.name,messageId:result.messages?.[0]?.id||null,status:'accepted_by_whatsapp_api',note:'API acceptance is not a guarantee of delivery. Respect WhatsApp policy, opt-in, templates and customer-service windows.'});
- }catch(err){log('error','whatsapp_send_failed',{requestId:req.id,error:err});safe(res,502,'WHATSAPP_SEND_FAILED','WhatsApp did not accept the message. Check token permissions, phone-number ID and messaging limits.');}
-});
+// Each workspace sends from its own connected number. This switch, off by default, turns sending on for the whole platform.
+function whatsappSendingOn(){return on('WSM_WHATSAPP_SENDING_ENABLED')&&/^[0-9a-f]{64}$/i.test(process.env.WSM_CHANNEL_KEY||'');}
 const WSM_AI_SYSTEM_PROMPT='You are the WSM PRO business assistant. Help with sales, customer service, marketing, education administration, business writing, planning and general questions. Be accurate, practical and clear. Do not invent facts, claim messages were sent, or claim payments occurred. Ask for missing information when necessary. Avoid unnecessary sensitive personal data.';
 function llm7Endpoint(){
  const raw=(process.env.LLM7_BASE_URL||'https://api.llm7.io/v1').trim();
@@ -545,21 +528,13 @@ function saveFailed(req,res,error,what){
  const limit=/PLAN_LIMIT_REACHED:(\w+):(\d+)/.exec(error.message||'');
  if(limit)return res.status(402).json({error:{code:'PLAN_RECORD_LIMIT_REACHED',message:`This workspace's plan allows ${Number(limit[2]).toLocaleString('en')} ${limit[1].replaceAll('_',' ')}. Everything already saved stays available. Upgrade to add more.`,limit:Number(limit[2])}});
  if(error.code==='42501')return safe(res,403,'ROLE_NOT_ALLOWED',`Your role in this workspace cannot ${what}.`);
- if(error.code==='23514'&&/not in this workspace/.test(error.message||''))return safe(res,422,'LINK_NOT_ALLOWED',error.message);
+ if(error.code==='23514'&&/not in this workspace|not supported/.test(error.message||''))return safe(res,422,'LINK_NOT_ALLOWED',error.message);
  log('error','save_failed',{requestId:req.id,error:error.code||error.message});return safe(res,400,'SAVE_FAILED','The record could not be saved. Check the details and try again.');
 }
 async function notChanged(req,res,table,id,what){
  const {data}=await req.db.from(table).select('id').eq('workspace_id',req.activeWorkspaceId).eq('id',id).maybeSingle();
  return data?safe(res,403,'ROLE_NOT_ALLOWED',`Your role in this workspace cannot ${what}.`):safe(res,404,'NOT_FOUND','Record not found.');
 }
-app.get('/api/data/:table',async(req,res)=>{
- const t=req.params.table;if(!tables.has(t))return safe(res,404,'UNKNOWN_RESOURCE','Resource not available.');
- const limit=Math.min(Math.max(Number(req.query.limit||100),1),500);let q=req.db.from(t).select('*').eq('workspace_id',req.activeWorkspaceId).order('created_at',{ascending:false}).limit(limit);
- const search=String(req.query.search||'').trim().replace(/[%_,]/g,'').slice(0,100);
- if(search){const col=t==='tasks'?'title':t==='opportunities'?'title':'name';q=q.ilike(col,`%${search}%`);}
- const {data,error}=await q;if(error)return safe(res,400,'QUERY_FAILED','Could not load records. Check schema and membership.');
- res.json({data:data||[]});
-});
 app.post('/api/data/:table',async(req,res)=>{
  const t=req.params.table;if(!tables.has(t))return safe(res,404,'UNKNOWN_RESOURCE','Resource not available.');
  const parsed=schemas[t].safeParse(req.body);if(!parsed.success)return res.status(422).json({error:{code:'VALIDATION_FAILED',message:'Review the submitted fields.',fields:parsed.error.flatten()}});
@@ -574,7 +549,7 @@ app.patch('/api/data/:table/:id',async(req,res)=>{
  // Change only the fields that were sent. Validation defaults must never overwrite saved values.
  const changes=Object.fromEntries(Object.entries(parsed.data).filter(([k])=>Object.hasOwn(req.body||{},k)));
  if(!Object.keys(changes).length)return safe(res,400,'EMPTY_UPDATE','Provide a field to update.');
- const {data,error}=await req.db.from(t).update({...changes,updated_at:new Date().toISOString()}).eq('workspace_id',req.activeWorkspaceId).eq('id',req.params.id).select('*').maybeSingle();
+ const {data,error}=await req.db.from(t).update({...changes,...(STAMPED.has(t)?{updated_at:new Date().toISOString()}:{})}).eq('workspace_id',req.activeWorkspaceId).eq('id',req.params.id).select('*').maybeSingle();
  if(error)return saveFailed(req,res,error,`change ${t.replaceAll('_',' ')}`);
  if(!data)return notChanged(req,res,t,req.params.id,`change ${t.replaceAll('_',' ')}`);
  res.json({data});
