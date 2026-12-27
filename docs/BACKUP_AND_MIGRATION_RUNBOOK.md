@@ -33,7 +33,8 @@ Order matters. Run each file only if the one before it succeeded. Each file is a
 8. supabase/migrations/20261228140000_read_speed.sql
 9. supabase/migrations/20261228150000_bulk_capture_assignment.sql
 10. supabase/migrations/20261229100000_public_site.sql
-11. Release the new server straight afterwards. Today's live server was tested on the upgraded database: reading, adding, editing, team pages and new workspaces all work. From step 3, team roles already apply.
+11. supabase/migrations/20261230100000_commerce.sql
+12. Release the new server straight afterwards. Today's live server was tested on the upgraded database: reading, adding, editing, team pages and new workspaces all work. From step 3, team roles already apply.
 
 Before step 1, confirm production still matches the baseline: run dev/fingerprint.sql (read-only) and compare it with tests/dev/production-parity.test.js. If any line differs, stop.
 
@@ -41,7 +42,7 @@ What people will notice: sales, support and other roles can no longer delete rec
 
 ## Part 4: Undo
 First roll Render back to the previous deploy. That alone is usually enough, because the old server works on the new database.
-To undo the database too, run the matching files in supabase/rollback in REVERSE order, starting with 20261229100000. Tested: this returns exactly today's structure. The files for the public website, notes, orders, documents, tickets and team posts refuse to run once customers have used those features, so their work cannot be erased by accident. The last file refuses to run once a payment is recorded, so payment records cannot be erased by accident. After that point, fix forward or restore the backup.
+To undo the database too, run the matching files in supabase/rollback in REVERSE order, starting with 20261230100000. Tested: this returns exactly today's structure. The files for website sales, the public website, notes, orders, documents, tickets and team posts refuse to run once customers have used those features, so their work cannot be erased by accident. The last file refuses to run once a payment is recorded, so payment records cannot be erased by accident. After that point, fix forward or restore the backup.
 
 ## Part 5: Opening checkout (needs separate approval)
 1. Use Paystack TEST keys on a separate test site first, and complete one test purchase and one test refund.

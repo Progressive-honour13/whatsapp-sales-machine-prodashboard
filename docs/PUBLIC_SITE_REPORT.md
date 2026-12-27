@@ -2,6 +2,8 @@
 
 27 December 2026. Version 0.14.0-dev on dev/global-saas. Nothing is live.
 
+UPDATE: version 0.15.0-dev adds website sales and an eleventh database file. See docs/COMMERCE_REPORT.md. Where the two differ, that report is newer.
+
 **The website is built and tested in development. It is not ready to publish until you have read the articles and legal pages, and the earlier release steps are done.**
 
 ## 1. Architecture

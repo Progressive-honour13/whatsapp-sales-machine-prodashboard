@@ -1,16 +1,16 @@
 # WSM Pro: Correction Register
 
 Updated: 27 December 2026, after Stage 11
-Totals: 74 issues
-- Corrected in development, tested, NOT live: 62
+Totals: 77 issues
+- Corrected in development, tested, NOT live: 65
 - Partly corrected in development: 4
 - Not applicable, with justification: 3
 - Open: 5 (all wait for an owner decision or a production step)
 
 NOTHING IS LIVE. Production still has every original fault. No item is "corrected and verified" until it is released, checked in production and independently reviewed.
 
-Tests: 308 run, 308 passed, 1 screenshot helper skipped. They cover the server, the database rules, billing (including a separate audit that follows the money), customer isolation, every page in Chrome, all pages at four screen sizes, and the main pages in WebKit, the engine inside Safari. A final audit reads the code itself: 76 protected server addresses, every button and every menu link.
-Also on a real PostgreSQL server: 17 checks with 15 to 40 connections at once, all passed; speed with 100,000 contacts; and a backup restored with all 52 tables matching.
+Tests: 336 run, 336 passed, 1 screenshot helper skipped. They cover the server, the database rules, billing (including a separate audit that follows the money), customer isolation, every page in Chrome, all pages at four screen sizes, and the main pages in WebKit, the engine inside Safari. A final audit reads the code itself: 76 protected server addresses, every button and every menu link.
+Also on a real PostgreSQL server: 22 checks with 15 to 40 connections at once, all passed; speed with 100,000 contacts; and a backup restored with all 73 tables matching.
 
 # Limits of this evidence
 - Paystack, sign-in, WhatsApp and AI were simulated. No real provider was contacted, in test mode or otherwise
@@ -961,3 +961,30 @@ WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tes
 - TEST: public-site
 - RESULT: Pass
 - STILL NEEDED: A Nigerian lawyer should read them before launch
+
+### WSM-075: Orders did not record whether the money was real or a test
+- Severity: HIGH
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: 20261230100000_commerce.sql, server.js
+- WHAT CHANGED AND WHY: Paystack says for each payment whether it was live or a test. This is now stored, and every payment and refund goes into one book that cannot be edited. Test money never counts as collected.
+- TEST: stage13-commerce
+- RESULT: Pass
+- STILL NEEDED: Release approval
+
+### WSM-076: A buyer without a workspace saw no confirmation after paying
+- Severity: MEDIUM
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: public/app.js
+- WHAT CHANGED AND WHY: The payment is confirmed before the workspace check, and the person lands on what they bought.
+- TEST: stage13-commerce (browser)
+- RESULT: Pass
+- STILL NEEDED: Release approval
+
+### WSM-077: Text beside some checkboxes broke apart around its link
+- Severity: LOW
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: lib/site.js, public/commerce.js
+- WHAT CHANGED AND WHY: The sentence and its link stay together.
+- TEST: Screens reviewed at four sizes
+- RESULT: Pass
+- STILL NEEDED: Release approval

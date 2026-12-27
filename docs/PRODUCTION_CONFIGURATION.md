@@ -9,6 +9,8 @@ Nothing here has been applied. Apply it only with an approved release. Changing 
 - WSM_CHANNEL_KEY: leave unset until WhatsApp opens. Then set 64 characters made with `openssl rand -hex 32`, and keep a copy in your password manager. It encrypts each customer's own WhatsApp token. If it is lost, every customer must reconnect.
 - WSM_SITE_INDEXING: leave unset on every test site. Set to true on the live site only when the articles have been read and published. Until then search engines are told to stay out.
 - WSM_ADS_ENABLED: leave unset. Set to true only when you have approved campaigns.
+- WSM_CHECKOUT_ENABLED now covers website sales too. While it is empty, nothing can be bought anywhere. After it is on, each kind of website sale also needs its own switch under Revenue, Settings.
+- PAYSTACK_SECRET_KEY decides whether money is real. Use the sk_test_ key on every test site. Payments made with it are shown as simulated.
 - GOOGLE_SITE_VERIFICATION: the code from Google Search Console, if you use the HTML tag method.
 - APP_ORIGIN must be the public address, for example https://your-domain. It is used in the site map, sharing links and referral links.
 
@@ -25,7 +27,7 @@ API_KEY, COHERE_API_KEY, GEMINI_API_KEY, GEMINI_MODEL, OPENAI_API_KEY, PAYSTACK_
 Remove them with the release, and cancel any key you do not use elsewhere.
 
 ## Release
-Follow docs/BACKUP_AND_MIGRATION_RUNBOOK.md. This version needs all ten database files first. Without them most pages answer "please try again shortly".
+Follow docs/BACKUP_AND_MIGRATION_RUNBOOK.md. This version needs all eleven database files first. Without them most pages answer "please try again shortly".
 
 ## Supabase, Authentication, URL Configuration
 Add your site address followed by /app to the allowed redirect addresses. Password-reset and sign-up links open there. Keep the plain site address too. Not checked on production.
