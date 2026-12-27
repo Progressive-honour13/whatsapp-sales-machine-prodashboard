@@ -8,7 +8,7 @@ import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { log, requestLog } from './lib/log.js';
 import { rateLimit, clientIp, byUser } from './lib/rate-limit.js';
-import {registerSite} from './lib/site.js';import {registerSiteApi} from './lib/site-api.js';
+import {registerSite} from './lib/site.js';import {registerSiteApi} from './lib/site-api.js';import {registerCommerce} from './lib/commerce.js';
 import { registerFeatures, currencyCode, extraSchemas } from './lib/features.js';
 
 const app=express(), root=path.dirname(fileURLToPath(import.meta.url));
@@ -59,7 +59,7 @@ const schemas={
 const STAMPED=new Set(['products','message_templates']);
 const tables=new Set(Object.keys(schemas));
 function decodeURIComponentSafe(v){try{return decodeURIComponent(v)}catch{return '/.invalid'}}
-app.get('/api/health',(_req,res)=>res.json({ok:true,name:'WhatsApp Sales Machine Pro',version:'0.14.0-dev',backend:configured?'supabase-configured':'supabase-needs-configuration'}));
+app.get('/api/health',(_req,res)=>res.json({ok:true,name:'WhatsApp Sales Machine Pro',version:'0.15.0-dev',backend:configured?'supabase-configured':'supabase-needs-configuration'}));
 const NO_SESSION={persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},verified=new Map();
 const tokenClaims=token=>{try{return JSON.parse(Buffer.from(token.split('.')[1],'base64url').toString())}catch{return {}}};
 async function auth(req,res,next){
@@ -257,18 +257,27 @@ async function verifyPaystackAndActivate(reference,req=null){
  const tx=(await askPaystack(reference)).data||{},meta=tx.metadata||{};
  if(String(tx.reference||'')!==reference)throw billingFail(409,'REFERENCE_MISMATCH','Paystack returned a different payment.');
  if(tx.status!=='success')throw billingFail(409,'PAYMENT_NOT_SUCCESSFUL','Paystack has not confirmed this payment.');
- const amount=Number(tx.amount),currency=String(tx.currency||'').toUpperCase(),paidAt=tx.paid_at||new Date().toISOString();let result;
+ const amount=Number(tx.amount),currency=String(tx.currency||'').toUpperCase(),paidAt=tx.paid_at||new Date().toISOString(),live=tx.domain==='live';let result; // Only Paystack's own word makes money real.
  try{
-  if(order)result=await rpc('wsm_activate_order',{p_reference:reference,p_amount_kobo:amount,p_currency:currency,p_paid_at:paidAt});
+  if(order)result=await rpc('wsm_activate_order',{p_reference:reference,p_amount_kobo:amount,p_currency:currency,p_paid_at:paidAt,p_live:live});
   else{ // A payment from before orders existed: the buyer and product are in Paystack's own record.
    const userId=String(meta.user_id||'');if(!UUID.test(userId)||!meta.product_code)throw billingFail(404,'PAYMENT_NOT_OURS','We have no purchase with this reference.');
    if(req&&userId!==req.user.id)throw billingFail(403,'PAYMENT_ACCOUNT_MISMATCH','This payment does not belong to your account.');
    const email=String(meta.customer_email||'').toLowerCase();if(!email||String(tx.customer?.email||'').toLowerCase()!==email)throw billingFail(409,'PAYMENT_EMAIL_MISMATCH',IN_REVIEW);
-   result=await rpc('wsm_adopt_legacy_payment',{p_reference:reference,p_user:userId,p_product:String(meta.product_code),p_amount_kobo:amount,p_currency:currency,p_created:tx.created_at||paidAt,p_paid:paidAt});
+   result=await rpc('wsm_adopt_legacy_payment',{p_reference:reference,p_user:userId,p_product:String(meta.product_code),p_amount_kobo:amount,p_currency:currency,p_created:tx.created_at||paidAt,p_paid:paidAt,p_live:live});
   }
  }catch(err){if(err.code)throw err;log('error','paid_but_not_activated',{action:'activate this payment by reference',error:err.reason||err,reference});throw billingFail(503,'ENTITLEMENT_ACTIVATION_FAILED',PAID_NOT_ACTIVE);}
+ if(result.line&&result.line!=='saas')site.forget();
  if(!result.activated){log('error','payment_needs_review',{action:'refund or activate this payment by hand',reference,code:result.code||result.status,reason:result.reason});throw billingFail(409,result.code||'ORDER_IN_REVIEW',result.status==='refunded'?'This payment was refunded.':IN_REVIEW);}
- return {verified:true,activated:true,alreadyProcessed:Boolean(result.already_processed),reference,productCode:result.product_code,productName:String(result.product_code||'').replaceAll('_',' '),startsAt:result.starts_at||null,expiresAt:result.expires_at||null};
+ return {verified:true,activated:true,alreadyProcessed:Boolean(result.already_processed),reference,productCode:result.product_code,productName:result.title||String(result.product_code||'').replaceAll('_',' '),line:result.line||'saas',live,startsAt:result.starts_at||null,expiresAt:result.expires_at||null};
+}
+// Opens Paystack's page for an order that is already written down. Subscriptions and website purchases both use it.
+async function startPaystack({req,res,email,order}){
+ const origin=appOrigin();if(!origin||(!/^https:\/\//i.test(origin)&&process.env.NODE_ENV==='production')){log('error','app_origin_missing',{requestId:req.id});safe(res,503,'CHECKOUT_CLOSED',CHECKOUT_CLOSED);return null;}
+ try{
+  const result=await providerJson('https://api.paystack.co/transaction/initialize',{method:'POST',signal:AbortSignal.timeout(20000),headers:{Authorization:`Bearer ${process.env.PAYSTACK_SECRET_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({email,amount:order.chargeKobo,currency:'NGN',reference:order.reference,callback_url:`${origin}/app?payment=complete`,metadata:{order_id:order.orderId,product_name:order.label,product:'WhatsApp Sales Machine Pro'}})});
+  if(!result.data?.authorization_url||result.data?.reference!==order.reference)throw new Error('unexpected Paystack response');return result.data.authorization_url;
+ }catch(err){log('error','paystack_initialize_failed',{requestId:req.id,error:err});safe(res,502,'PAYSTACK_INITIALIZE_FAILED','Checkout could not be opened. You were not charged. Please try again shortly.');return null;}
 }
 app.get('/api/billing/status',auth,async(req,res)=>{
  const workspaceId=String(req.headers['x-workspace-id']||'');let role=null,overview={tier:0,orders:[],scheduled:[]},catalog=[];
@@ -310,11 +319,7 @@ app.post('/api/billing/initialize',auth,limits.billing,async(req,res,next)=>(awa
   try{const done=await rpc('wsm_activate_order',{p_reference:reference,p_amount_kobo:0,p_currency:'NGN',p_paid_at:new Date().toISOString()});if(!done.activated)throw new Error(done.code);return res.json({activated:true,reference,productCode:product,productName:order.label,amount:0,currency:'NGN',startsAt:done.starts_at,expiresAt:done.expires_at});}
   catch(err){log('error','credit_activation_failed',{requestId:req.id,error:err.reason||err,reference});return safe(res,503,'ENTITLEMENT_ACTIVATION_FAILED','The change could not be completed. You were not charged. Please try again shortly.');}
  }
- try{
-  const result=await providerJson('https://api.paystack.co/transaction/initialize',{method:'POST',signal:AbortSignal.timeout(20000),headers:{Authorization:`Bearer ${process.env.PAYSTACK_SECRET_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({email,amount:order.chargeKobo,currency:'NGN',reference,callback_url:`${origin}/app?payment=complete`,metadata:{order_id:order.orderId,product_name:order.label,product:'WhatsApp Sales Machine Pro'}})});
-  if(!result.data?.authorization_url||result.data?.reference!==reference)throw new Error('unexpected Paystack response');
-  res.json({authorizationUrl:result.data.authorization_url,reference,productCode:product,productName:order.label,amount:order.chargeKobo,currency:'NGN',renewal:'manual'});
- }catch(err){log('error','paystack_initialize_failed',{requestId:req.id,error:err});return safe(res,502,'PAYSTACK_INITIALIZE_FAILED','Checkout could not be opened. You were not charged. Please try again shortly.');}
+ const url=await startPaystack({req,res,email,order});if(url)res.json({authorizationUrl:url,reference,productCode:product,productName:order.label,amount:order.chargeKobo,currency:'NGN',renewal:'manual'});
 });
 app.post('/api/billing/verify',auth,limits.billing,async(req,res)=>{
  try{return res.json(await verifyPaystackAndActivate(String(req.body?.reference||''),req));}
@@ -341,13 +346,13 @@ app.post('/api/webhooks/paystack',async(req,res)=>{
   if(type==='refund.processed'){
    const amount=Number(d.amount),key=`refund:${d.refund_reference||d.id||`${reference}:${amount}`}`;
    const r=await rpc('wsm_apply_refund',{p_event_key:key,p_reference:reference,p_amount_kobo:Number.isFinite(amount)?Math.round(amount):0});
-   if(r.code)log('error','refund_not_applied',{requestId:req.id,reference,code:r.code});return done(r);
+   if(r.code)log('error','refund_not_applied',{requestId:req.id,reference,code:r.code});site.forget();return done(r);
   }
   if(type==='charge.dispute.create'||type==='charge.dispute.resolve'){
    const how=String(d.resolution||''),action=type==='charge.dispute.create'?'open':/accepted/.test(how)?'lost':how==='declined'?'won':null;
    if(!action){log('error','dispute_needs_review',{requestId:req.id,action:'settle this dispute by hand',reference,resolution:how});return done({review:true});}
    const amount=Number(d.refund_amount);const r=await rpc('wsm_apply_dispute',{p_event_key:`dispute:${d.id||reference}:${action}`,p_reference:reference,p_action:action,p_amount_kobo:amount>0?Math.round(amount):null});
-   log(r.code?'error':'info','dispute_update',{requestId:req.id,reference,state:action,code:r.code});return done(r);
+   log(r.code?'error':'info','dispute_update',{requestId:req.id,reference,state:action,code:r.code});site.forget();return done(r);
   }
   return done({ignored:true});
  }catch(err){log('error','paystack_webhook_failed',{requestId:req.id,event:type,error:err.reason||err});return safe(res,err.status&&err.status>=500?err.status:503,err.code||'WEBHOOK_RETRY','Please send this again.');}
@@ -563,7 +568,8 @@ app.delete('/api/data/:table/:id',async(req,res)=>{
  res.json({ok:true});
 });
 const site=registerSite({app,rpc,adminDb,log,on,rateLimit,clientIp,appOrigin,safe,plansOpen:()=>on('WSM_CHECKOUT_ENABLED')});
-registerSiteApi({app,auth,requirePlatformAdmin,rpc,adminDb,log,safe,rateLimit,byUser,clientIp,site,appOrigin});
+const kit=registerSiteApi({app,auth,requirePlatformAdmin,rpc,adminDb,log,safe,rateLimit,byUser,clientIp,site,appOrigin});
+registerCommerce({app,auth,requirePlatformAdmin,rpc,adminDb,log,safe,rateLimit,byUser,site,appOrigin,checkoutState,startPaystack,kit});
 app.use('/api',(_req,res)=>safe(res,404,'API_ROUTE_NOT_FOUND','API route does not exist.'));
 // Server code and project files are never public, even if one is copied into /public by mistake.
 app.use((req,res,next)=>/^\/(server|billing-pricing)\.js$|^\/(lib|tests|dev|supabase|database|docs|node_modules)(\/|$)|(^|\/)\.(?!well-known\/)|\.(sql|md|env|log|sh|map|dump)$|^\/package(-lock)?\.json$/i.test(decodeURIComponentSafe(req.path))?res.status(404).type('text/plain').send('Not found'):next());
