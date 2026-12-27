@@ -18,7 +18,7 @@ export async function startSupabase(db){
   if(state.down)return [503,{message:'database unavailable',code:'53300'}];
   const role=service?'service_role':user?'authenticated':'anon',run=(sql,p)=>db.as(user?.id||'',sql,p,role);
   const rpc=url.pathname.match(/^\/rest\/v1\/rpc\/(\w+)$/);
-  if(rpc){const a=JSON.parse(body||'{}'),k=Object.keys(a);const r=await run(`select ${q(rpc[1])}(${k.map((x,i)=>`${q(x)}=>$${i+1}`).join(',')}) v`,k.map(x=>x==='p_ids'?a[x]:a[x]&&typeof a[x]==='object'?JSON.stringify(a[x]):a[x]));return [200,r.rows[0].v];}
+  if(rpc){const a=JSON.parse(body||'{}'),k=Object.keys(a);const r=await run(`select ${q(rpc[1])}(${k.map((x,i)=>`${q(x)}=>$${i+1}`).join(',')}) v`,k.map(x=>['p_ids','p_kinds'].includes(x)?a[x]:a[x]&&typeof a[x]==='object'?JSON.stringify(a[x]):a[x]));return [200,r.rows[0].v];}
   const t=url.pathname.match(/^\/rest\/v1\/(\w+)$/)[1],params=[],where=[],bind=v=>{params.push(v);return `$${params.length}`};
   let select=url.searchParams.get('select')||'*',order='',limit='';
   for(const [k,v] of url.searchParams){if(['select','columns','on_conflict'].includes(k))continue;if(k==='order'){const [c,d]=v.split('.');order=` order by ${q(c)} ${d==='desc'?'desc':'asc'}`;continue}if(k==='limit'){limit+=` limit ${Number(v)}`;continue}if(k==='offset'){limit+=` offset ${Number(v)}`;continue}

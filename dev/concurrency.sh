@@ -47,3 +47,9 @@ ok "the same send button pressed 20 times prepares one message" "$(q "select cou
 q "update workspaces set store_slug='race-shop',store_enabled=true where id='$W'"
 par 30 "$svc select wsm_capture_enquiry('race-shop','Chidi','+2348030000009',null,'Hello',true)"
 ok "one person pressing Send 30 times on the shop form is one contact" "$(q "select count(*) from contacts where phone_e164 like '%8030000009'")" 1
+# Public website
+par 40 "$svc select site_count('[{\"metric\":\"view\",\"key\":\"/\",\"n\":3},{\"metric\":\"tool\",\"key\":\"a\",\"n\":1}]')"
+ok "page counts saved 40 times at once" "$(q "select n from site_counts where metric='view'")" 120
+q "insert into site_referrers(user_id,code) values('$U','abcdefgh')"
+for n in $(seq 45 59); do psql -XqAt -c "$svc select site_welcome(('00000000-0000-4000-8000-'||lpad('$n',12,'0'))::uuid,'abcdefgh','one-network')" >/dev/null 2>&1 & done; wait
+ok "15 new accounts from one network at once: 2 count, 13 wait for a check" "$(q "select count(*) filter(where status='counted')||'/'||count(*) filter(where status='held') from site_signups")" 2/13

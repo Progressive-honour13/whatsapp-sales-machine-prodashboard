@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 export const uid=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 // The one correct order. A test fails if a migration file is missing from this list.
-export const MIGRATIONS=['20261227100000_workspace_billing','20261227110000_plan_limits_and_ai_usage','20261227120000_roles_and_team','20261228100000_crm_core','20261228110000_operations','20261228120000_whatsapp_inbox','20261228130000_account_and_academy','20261228140000_read_speed','20261228150000_bulk_capture_assignment'].map(m=>`supabase/migrations/${m}.sql`);
+export const MIGRATIONS=['20261227100000_workspace_billing','20261227110000_plan_limits_and_ai_usage','20261227120000_roles_and_team','20261228100000_crm_core','20261228110000_operations','20261228120000_whatsapp_inbox','20261228130000_account_and_academy','20261228140000_read_speed','20261228150000_bulk_capture_assignment','20261229100000_public_site'].map(m=>`supabase/migrations/${m}.sql`);
 export async function openDb({migrations=[]}={}){
  const db=new PGlite();
  await db.exec(read('dev/supabase-shim.sql'));await db.exec(read('supabase/baseline/production-2026-12-26.sql'));
