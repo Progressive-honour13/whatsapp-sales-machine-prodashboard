@@ -44,3 +44,6 @@ ok "30 different first messages from one new customer at once" "$(q "select (sel
 C=$(q "select id from contacts where phone_e164 like '%8030000001'"); q "update contacts set consent_status='opted_in' where id='$C'"
 par 20 "$svc select wsm_prepare_whatsapp('$W','$U','$C','Reply',null,'same-click')"
 ok "the same send button pressed 20 times prepares one message" "$(q "select count(*) from messages where direction='outbound'")" 1
+q "update workspaces set store_slug='race-shop',store_enabled=true where id='$W'"
+par 30 "$svc select wsm_capture_enquiry('race-shop','Chidi','+2348030000009',null,'Hello',true)"
+ok "one person pressing Send 30 times on the shop form is one contact" "$(q "select count(*) from contacts where phone_e164 like '%8030000009'")" 1
