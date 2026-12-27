@@ -1,0 +1,36 @@
+/* Pages in workspace.js. Colours come from styles.css, so light and dark both work. */
+.cell-note{display:block;color:var(--muted);font-size:12px;overflow-wrap:anywhere}.text-link{border:0;background:none;padding:6px 2px;min-height:32px;color:var(--green,#0a8f5a);font:inherit;font-weight:700;text-align:left;cursor:pointer;overflow-wrap:anywhere}.text-link.danger,.btn.danger{color:#c0392b}.text-link:focus-visible,.inbox-row:focus-visible,.picker-option:focus-visible{outline:3px solid #2f80ed;outline-offset:2px}
+.list-tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}.list-tools .search{flex:1 1 220px;min-width:0}.list-tools .select{flex:0 1 190px;width:auto}
+.pager{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:14px}.section-title{margin:26px 0 12px;font-size:18px}
+.check-row{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}.check-row input,.form-grid input[type=checkbox]{width:20px;height:20px;flex:none}.check-row{min-width:0;overflow-wrap:anywhere;flex-wrap:nowrap}.page-heading>*{min-width:0;max-width:100%}.page-heading h1,.page-heading p,#viewRoot .card{overflow-wrap:anywhere;min-width:0}.field-wide{grid-column:1/-1}
+.details{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:12px 0}.details dt{color:var(--muted)}.details dd{margin:0;overflow-wrap:anywhere}
+.picker{position:relative}.picker input[type=search]{width:100%}.picker-list{display:grid;gap:2px}.picker-list:not(:empty){margin-top:4px;border:1px solid var(--line);border-radius:10px;padding:4px;max-height:220px;overflow:auto;background:var(--card,Canvas)}.picker-option{border:0;background:none;color:inherit;font:inherit;text-align:left;padding:10px;border-radius:7px;cursor:pointer}.picker-option:hover,.picker-option:focus{background:rgba(47,128,237,.14)}
+.order-item{display:grid;grid-template-columns:minmax(0,1fr) 84px 110px 40px;gap:8px;margin:10px 0;align-items:start}.order-item input{width:100%;min-width:0}
+.inbox-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 6px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.inbox-copy{flex:1;min-width:0;display:grid}.inbox-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.chat{display:grid;gap:10px;max-height:55vh;overflow:auto;padding:6px;margin-bottom:14px}.bubble{max-width:82%;padding:10px 14px;border-radius:14px;border:1px solid var(--line);overflow-wrap:anywhere}.bubble p{margin:0 0 4px;white-space:pre-wrap}.bubble.outbound{justify-self:end;background:rgba(18,170,105,.13)}.bubble small{display:block;color:var(--muted)}
+.ticket-reply{border-inline-start:3px solid var(--line);padding:4px 14px;margin:14px 0}.ticket-reply.reply{border-color:#12aa69}.ticket-reply p{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0}
+.lesson{max-width:760px;line-height:1.65}.lesson fieldset{border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0;min-width:0}.lesson legend{font-weight:700;padding:0 6px}.why:empty{display:none}
+.ai-summary{white-space:pre-wrap;margin-top:14px}.danger-zone{margin-top:22px;border-color:#c0392b}.nav-count{margin-inline-start:auto;background:#c0392b;color:#fff;border-radius:99px;font-size:11px;font-weight:700;padding:2px 7px}
+.kanban-col{min-width:0}.kanban-sum{margin:0 0 10px;font-size:12px}.deal h3,.dash-task-copy strong,.dash-task-copy small{overflow-wrap:anywhere}.dash-task-copy{min-width:0;flex:1}
+.doc-dialog{width:min(760px,calc(100vw - 24px));max-width:none;max-height:90vh;overflow:auto;border:0;border-radius:14px;padding:0;background:#fff;color:#111}.doc{padding:26px}.doc-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px}.doc h1{margin:0}.doc table{width:100%;min-width:0;border-collapse:collapse;margin:18px 0}.doc th,.doc td{padding:8px;border-bottom:1px solid #ccc;text-align:left;white-space:normal;color:#111;background:none}
+/* Buttons people must hit precisely stay still. */
+.app-shell :is(.text-link,form .btn,form button,.pager .btn,.table-wrap button,.dash-task-row button,.toolbar .btn,.inbox-row,.picker-option):not(:disabled),dialog button:not(:disabled),.feature-motion-surface .card form .btn.primary{animation:none!important}
+#appShell .btn,#appShell .select{min-height:40px}
+@media(max-width:640px){.order-item{grid-template-columns:1fr 1fr 40px}.order-item .picker{grid-column:1/-1}.list-tools .select{flex:1 1 45%}.bubble{max-width:94%}.dash-task-row{flex-wrap:wrap}.page-heading{flex-wrap:wrap}}
+@media print{body:has(.doc-dialog[open])>*:not(.doc-dialog){display:none!important}.doc-dialog{position:static;width:auto;max-height:none;overflow:visible}.no-print{display:none!important}}
+.page-heading>.btn+.btn{margin-inline-start:0}.page-heading{gap:10px}.page-heading>div:first-child{margin-inline-end:auto}
+#viewRoot>.card+.card,#viewRoot>.card+section,#viewRoot>.grid+.card,#viewRoot>.card+.grid,#viewRoot>.notice+.card,#viewRoot>form{margin-top:16px}
+.bar-label{display:flex;justify-content:space-between;gap:12px}
+.deal,.deal p{overflow-wrap:anywhere}.deal-bottom{flex-wrap:wrap;gap:8px}.deal-bottom .select{max-width:100%}
+.table-wrap td:first-child{min-width:150px;max-width:340px;white-space:normal;overflow-wrap:anywhere}
+#viewRoot textarea,.order-item input,#viewRoot .search{width:100%;max-width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:transparent;color:inherit}#viewRoot textarea{display:block;margin-bottom:10px;resize:vertical;min-height:80px}.list-tools .search{width:auto}
+.form-message:empty{display:none}
+@media(max-width:640px){.toolbar.list-tools{flex-direction:row}.list-tools .search{flex:1 1 100%;height:auto}}
+/* The dashboard had no dark look of its own, so its text could not be read. */
+:root[data-theme=dark] :is(.dash-panel,.dash-metric,.dash-quick-action){background:#17243a;border-color:var(--line);color:var(--ink)}
+:root[data-theme=dark] :is(.dash-welcome h1,.dash-panel h2,.dash-metric strong,.dash-metric span,.dash-quick-action strong,.dash-task-copy strong,.dash-activity-copy strong,.dash-empty strong){color:var(--ink)}
+:root[data-theme=dark] :is(.dash-metric small,.dash-task-copy small,.dash-activity-copy span,.dash-activity-copy small,.dash-welcome p){color:var(--muted)}:root[data-theme=dark] .progress{background:#2a3a52}
+:root[data-theme=dark] :is(.settings-mini-card,.provider-row,.picker-list){background:#101b2b;color:var(--ink)}
+/* Grey text dark enough to read. */
+:root:not([data-theme=dark]){--muted:#5b687c}:root:not([data-theme=dark]) :is(.subtle,.dash-activity-copy small,.dash-task-copy small,.dash-metric small,.stat-note,.page-heading p){color:#56647a}
+:root[data-theme=dark] :is(tbody tr,tbody tr:hover,tbody tr:nth-child(even),tbody tr:nth-child(odd)) td{background:transparent}:root[data-theme=dark] tbody tr:is(:hover,:nth-child(even)),:root[data-theme=dark] tbody tr{background:transparent}

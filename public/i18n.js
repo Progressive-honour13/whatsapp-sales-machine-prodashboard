@@ -1,0 +1,213 @@
+// Interface translations: menus, page titles, buttons, form labels and statuses. Longer help text stays in English.
+// One line each: English|Français|Español|Deutsch|Português|العربية
+const ROWS=`Dashboard|Tableau de bord|Panel|Dashboard|Painel|لوحة التحكم
+Getting started|Bien démarrer|Primeros pasos|Erste Schritte|Começar|البدء
+WSM Pro Academy|Académie WSM Pro|Academia WSM Pro|WSM Pro Akademie|Academia WSM Pro|أكاديمية WSM Pro
+Contacts & leads|Contacts et prospects|Contactos y clientes potenciales|Kontakte und Leads|Contactos e potenciais clientes|جهات الاتصال والعملاء المحتملون
+Leads & contacts|Prospects et contacts|Clientes potenciales y contactos|Leads und Kontakte|Potenciais clientes e contactos|العملاء المحتملون وجهات الاتصال
+Find leads|Trouver des prospects|Buscar clientes potenciales|Leads finden|Encontrar potenciais clientes|البحث عن عملاء محتملين
+Sales pipeline|Pipeline commercial|Embudo de ventas|Vertriebspipeline|Funil de vendas|مسار المبيعات
+Find opportunities|Trouver des opportunités|Buscar oportunidades|Verkaufschancen finden|Encontrar oportunidades|البحث عن فرص
+Tasks & follow-ups|Tâches et suivis|Tareas y seguimientos|Aufgaben und Nachfassen|Tarefas e acompanhamentos|المهام والمتابعات
+Message templates|Modèles de messages|Plantillas de mensajes|Nachrichtenvorlagen|Modelos de mensagens|قوالب الرسائل
+Inbox|Boîte de réception|Bandeja de entrada|Posteingang|Caixa de entrada|صندوق الوارد
+Customer support|Service client|Atención al cliente|Kundendienst|Apoio ao cliente|دعم العملاء
+Task notifications|Notifications de tâches|Avisos de tareas|Aufgabenhinweise|Avisos de tarefas|إشعارات المهام
+Search & filtering|Recherche et filtres|Búsqueda y filtros|Suche und Filter|Pesquisa e filtros|البحث والتصفية
+Products & services|Produits et services|Productos y servicios|Produkte und Dienstleistungen|Produtos e serviços|المنتجات والخدمات
+Orders management|Gestion des commandes|Gestión de pedidos|Auftragsverwaltung|Gestão de encomendas|إدارة الطلبات
+Inventory management|Gestion des stocks|Gestión de inventario|Lagerverwaltung|Gestão de inventário|إدارة المخزون
+E-commerce management|Gestion de la boutique|Gestión de la tienda|Shop-Verwaltung|Gestão da loja|إدارة المتجر
+Document generation|Création de documents|Creación de documentos|Dokumente erstellen|Criação de documentos|إنشاء المستندات
+Education workspace|Espace éducation|Espacio educativo|Bildungsbereich|Espaço educativo|مساحة التعليم
+AI sales assistant|Assistant commercial IA|Asistente de ventas con IA|KI-Verkaufsassistent|Assistente de vendas com IA|مساعد المبيعات الذكي
+AI customer support|Service client avec IA|Atención al cliente con IA|KI-Kundendienst|Apoio ao cliente com IA|دعم العملاء بالذكاء الاصطناعي
+Sales automation|Automatisation des ventes|Automatización de ventas|Vertriebsautomatisierung|Automatização de vendas|أتمتة المبيعات
+Reports & analytics|Rapports et analyses|Informes y análisis|Berichte und Analysen|Relatórios e análises|التقارير والتحليلات
+Reports & sales performance|Rapports et performances|Informes y rendimiento|Berichte und Vertriebsleistung|Relatórios e desempenho|التقارير وأداء المبيعات
+AI business intelligence|Analyse d’activité|Inteligencia de negocio|Geschäftsanalyse|Inteligência de negócio|تحليلات الأعمال
+Team & collaboration|Équipe et collaboration|Equipo y colaboración|Team und Zusammenarbeit|Equipa e colaboração|الفريق والتعاون
+Team & roles|Équipe et rôles|Equipo y roles|Team und Rollen|Equipa e funções|الفريق والأدوار
+Team & permissions|Équipe et autorisations|Equipo y permisos|Team und Berechtigungen|Equipa e permissões|الفريق والصلاحيات
+Multiple workspaces|Plusieurs espaces de travail|Varios espacios de trabajo|Mehrere Arbeitsbereiche|Vários espaços de trabalho|مساحات عمل متعددة
+Join Workspace|Rejoindre un espace|Unirse a un espacio|Arbeitsbereich beitreten|Entrar num espaço|الانضمام إلى مساحة عمل
+WhatsApp & integrations|WhatsApp et intégrations|WhatsApp e integraciones|WhatsApp und Integrationen|WhatsApp e integrações|واتساب والتكاملات
+Connections & integrations|Connexions et intégrations|Conexiones e integraciones|Verbindungen und Integrationen|Ligações e integrações|الاتصالات والتكاملات
+Security & privacy|Sécurité et confidentialité|Seguridad y privacidad|Sicherheit und Datenschutz|Segurança e privacidade|الأمان والخصوصية
+Backup & monitoring|Sauvegarde et surveillance|Copias y supervisión|Sicherung und Überwachung|Cópias e monitorização|النسخ الاحتياطي والمراقبة
+Owner administration|Administration|Administración|Verwaltung|Administração|إدارة المالك
+Settings|Paramètres|Configuración|Einstellungen|Definições|الإعدادات
+Plans & Upgrade|Offres et mise à niveau|Planes y mejora|Tarife und Upgrade|Planos e atualização|الخطط والترقية
+DASHBOARD & LEARNING|TABLEAU DE BORD ET FORMATION|PANEL Y APRENDIZAJE|ÜBERSICHT UND LERNEN|PAINEL E APRENDIZAGEM|لوحة التحكم والتعلّم
+CUSTOMER & SALES|CLIENTS ET VENTES|CLIENTES Y VENTAS|KUNDEN UND VERTRIEB|CLIENTES E VENDAS|العملاء والمبيعات
+PRODUCTS & OPERATIONS|PRODUITS ET OPÉRATIONS|PRODUCTOS Y OPERACIONES|PRODUKTE UND BETRIEB|PRODUTOS E OPERAÇÕES|المنتجات والعمليات
+AI, AUTOMATION & INSIGHTS|IA, AUTOMATISATION ET ANALYSES|IA, AUTOMATIZACIÓN Y ANÁLISIS|KI, AUTOMATISIERUNG UND ANALYSEN|IA, AUTOMATIZAÇÃO E ANÁLISES|الذكاء الاصطناعي والأتمتة
+TEAM & WORKSPACES|ÉQUIPE ET ESPACES|EQUIPO Y ESPACIOS|TEAM UND ARBEITSBEREICHE|EQUIPA E ESPAÇOS|الفريق ومساحات العمل
+CONNECTIONS & ADMINISTRATION|CONNEXIONS ET ADMINISTRATION|CONEXIONES Y ADMINISTRACIÓN|VERBINDUNGEN UND VERWALTUNG|LIGAÇÕES E ADMINISTRAÇÃO|الاتصالات والإدارة
++ Add contact|+ Ajouter un contact|+ Añadir contacto|+ Kontakt hinzufügen|+ Adicionar contacto|+ إضافة جهة اتصال
++ Add opportunity|+ Ajouter une opportunité|+ Añadir oportunidad|+ Verkaufschance hinzufügen|+ Adicionar oportunidade|+ إضافة فرصة
++ Add task|+ Ajouter une tâche|+ Añadir tarea|+ Aufgabe hinzufügen|+ Adicionar tarefa|+ إضافة مهمة
++ Add product|+ Ajouter un produit|+ Añadir producto|+ Produkt hinzufügen|+ Adicionar produto|+ إضافة منتج
++ Add template|+ Ajouter un modèle|+ Añadir plantilla|+ Vorlage hinzufügen|+ Adicionar modelo|+ إضافة قالب
++ Create order|+ Créer une commande|+ Crear pedido|+ Auftrag anlegen|+ Criar encomenda|+ إنشاء طلب
++ Open a ticket|+ Ouvrir un ticket|+ Abrir un ticket|+ Ticket öffnen|+ Abrir um pedido|+ فتح تذكرة
++ Add automation|+ Ajouter une automatisation|+ Añadir automatización|+ Automatisierung hinzufügen|+ Adicionar automatização|+ إضافة أتمتة
++ Add|+ Ajouter|+ Añadir|+ Hinzufügen|+ Adicionar|+ إضافة
++ Add item|+ Ajouter un article|+ Añadir artículo|+ Position hinzufügen|+ Adicionar artigo|+ إضافة عنصر
+Add contact|Ajouter un contact|Añadir contacto|Kontakt hinzufügen|Adicionar contacto|إضافة جهة اتصال
+Add opportunity|Ajouter une opportunité|Añadir oportunidad|Verkaufschance hinzufügen|Adicionar oportunidade|إضافة فرصة
+Add task|Ajouter une tâche|Añadir tarea|Aufgabe hinzufügen|Adicionar tarefa|إضافة مهمة
+Add product|Ajouter un produit|Añadir producto|Produkt hinzufügen|Adicionar produto|إضافة منتج
+Add template|Ajouter un modèle|Añadir plantilla|Vorlage hinzufügen|Adicionar modelo|إضافة قالب
+Create order|Créer une commande|Crear pedido|Auftrag anlegen|Criar encomenda|إنشاء طلب
+Import contacts|Importer des contacts|Importar contactos|Kontakte importieren|Importar contactos|استيراد جهات الاتصال
+Export contacts|Exporter les contacts|Exportar contactos|Kontakte exportieren|Exportar contactos|تصدير جهات الاتصال
+Find duplicates|Trouver les doublons|Buscar duplicados|Duplikate finden|Encontrar duplicados|البحث عن المكرر
+Save|Enregistrer|Guardar|Speichern|Guardar|حفظ
+Cancel|Annuler|Cancelar|Abbrechen|Cancelar|إلغاء
+Close|Fermer|Cerrar|Schließen|Fechar|إغلاق
+Delete|Supprimer|Eliminar|Löschen|Eliminar|حذف
+Edit|Modifier|Editar|Bearbeiten|Editar|تعديل
+Open|Ouvrir|Abrir|Öffnen|Abrir|فتح
+Next|Suivant|Siguiente|Weiter|Seguinte|التالي
+Previous|Précédent|Anterior|Zurück|Anterior|السابق
+Send|Envoyer|Enviar|Senden|Enviar|إرسال
+Copy|Copier|Copiar|Kopieren|Copiar|نسخ
+Copy message|Copier le message|Copiar mensaje|Nachricht kopieren|Copiar mensagem|نسخ الرسالة
+Mark done|Marquer comme fait|Marcar como hecha|Als erledigt markieren|Marcar como feita|وضع علامة تم
+← Back to list|← Retour à la liste|← Volver a la lista|← Zurück zur Liste|← Voltar à lista|العودة إلى القائمة
+Add note|Ajouter une note|Añadir nota|Notiz hinzufügen|Adicionar nota|إضافة ملاحظة
+Loading…|Chargement…|Cargando…|Wird geladen…|A carregar…|جارٍ التحميل…
+Sign in|Se connecter|Iniciar sesión|Anmelden|Iniciar sessão|تسجيل الدخول
+Create an account|Créer un compte|Crear una cuenta|Konto erstellen|Criar conta|إنشاء حساب
+Create your account|Créez votre compte|Crea tu cuenta|Konto erstellen|Crie a sua conta|أنشئ حسابك
+Create account|Créer le compte|Crear cuenta|Konto erstellen|Criar conta|إنشاء الحساب
+Forgot password?|Mot de passe oublié ?|¿Olvidaste tu contraseña?|Passwort vergessen?|Esqueceu a palavra-passe?|هل نسيت كلمة المرور؟
+Welcome back|Bon retour|Bienvenido de nuevo|Willkommen zurück|Bem-vindo de volta|مرحبًا بعودتك
+Sign in to access your workspace.|Connectez-vous pour accéder à votre espace.|Inicia sesión para acceder a tu espacio.|Melden Sie sich an, um Ihren Arbeitsbereich zu öffnen.|Inicie sessão para aceder ao seu espaço.|سجّل الدخول للوصول إلى مساحة عملك.
+Choose a new password|Choisissez un nouveau mot de passe|Elige una nueva contraseña|Neues Passwort wählen|Escolha uma nova palavra-passe|اختر كلمة مرور جديدة
+Contacts|Contacts|Contactos|Kontakte|Contactos|جهات الاتصال
+Contact|Contact|Contacto|Kontakt|Contacto|جهة الاتصال
+Customer|Client|Cliente|Kunde|Cliente|العميل
+Opportunities|Opportunités|Oportunidades|Verkaufschancen|Oportunidades|الفرص
+Opportunity|Opportunité|Oportunidad|Verkaufschance|Oportunidade|الفرصة
+Tasks|Tâches|Tareas|Aufgaben|Tarefas|المهام
+Task|Tâche|Tarea|Aufgabe|Tarefa|المهمة
+Orders|Commandes|Pedidos|Aufträge|Encomendas|الطلبات
+Order|Commande|Pedido|Auftrag|Encomenda|الطلب
+Products|Produits|Productos|Produkte|Produtos|المنتجات
+Product|Produit|Producto|Produkt|Produto|المنتج
+Documents|Documents|Documentos|Dokumente|Documentos|المستندات
+Notes|Notes|Notas|Notizen|Notas|ملاحظات
+Details|Détails|Detalles|Details|Detalhes|التفاصيل
+History|Historique|Historial|Verlauf|Histórico|السجل
+Items|Articles|Artículos|Positionen|Artigos|العناصر
+Item|Article|Artículo|Position|Artigo|العنصر
+Name|Nom|Nombre|Name|Nome|الاسم
+Full name|Nom complet|Nombre completo|Vollständiger Name|Nome completo|الاسم الكامل
+WhatsApp or phone|WhatsApp ou téléphone|WhatsApp o teléfono|WhatsApp oder Telefon|WhatsApp ou telefone|واتساب أو الهاتف
+Phone|Téléphone|Teléfono|Telefon|Telefone|الهاتف
+Email|E-mail|Correo electrónico|E-Mail|E-mail|البريد الإلكتروني
+Email address|Adresse e-mail|Correo electrónico|E-Mail-Adresse|Endereço de e-mail|عنوان البريد الإلكتروني
+Company or institution|Entreprise ou établissement|Empresa o institución|Firma oder Einrichtung|Empresa ou instituição|الشركة أو المؤسسة
+Department|Service|Departamento|Abteilung|Departamento|القسم
+Stage|Étape|Etapa|Phase|Fase|المرحلة
+Status|Statut|Estado|Status|Estado|الحالة
+Priority|Priorité|Prioridad|Priorität|Prioridade|الأولوية
+Type|Type|Tipo|Typ|Tipo|النوع
+Category|Catégorie|Categoría|Kategorie|Categoria|الفئة
+Currency|Devise|Moneda|Währung|Moeda|العملة
+Default currency|Devise par défaut|Moneda predeterminada|Standardwährung|Moeda predefinida|العملة الافتراضية
+Country|Pays|País|Land|País|البلد
+Time zone|Fuseau horaire|Zona horaria|Zeitzone|Fuso horário|المنطقة الزمنية
+Price|Prix|Precio|Preis|Preço|السعر
+Quantity|Quantité|Cantidad|Menge|Quantidade|الكمية
+Total|Total|Total|Summe|Total|المجموع
+Discount|Remise|Descuento|Rabatt|Desconto|الخصم
+Tax|Taxe|Impuesto|Steuer|Imposto|الضريبة
+Value|Valeur|Valor|Wert|Valor|القيمة
+Potential value|Valeur potentielle|Valor potencial|Möglicher Wert|Valor potencial|القيمة المحتملة
+Description|Description|Descripción|Beschreibung|Descrição|الوصف
+Message|Message|Mensaje|Nachricht|Mensagem|الرسالة
+Reason|Motif|Motivo|Grund|Motivo|السبب
+Due|Échéance|Vencimiento|Fällig|Prazo|الاستحقاق
+Assigned to|Attribué à|Asignado a|Zugewiesen an|Atribuído a|مُسند إلى
+Payment|Paiement|Pago|Zahlung|Pagamento|الدفع
+Progress|Avancement|Progreso|Fortschritt|Progresso|التقدم
+Stock|Stock|Existencias|Bestand|Stock|المخزون
+In stock|En stock|En existencias|Auf Lager|Em stock|متوفر
+Created|Créé|Creado|Erstellt|Criado|تاريخ الإنشاء
+Last contact|Dernier contact|Último contacto|Letzter Kontakt|Último contacto|آخر تواصل
+New lead|Nouveau prospect|Nuevo cliente potencial|Neuer Lead|Novo potencial cliente|عميل محتمل جديد
+Interested|Intéressé|Interesado|Interessiert|Interessado|مهتم
+Qualified|Qualifié|Calificado|Qualifiziert|Qualificado|مؤهل
+Proposal|Proposition|Propuesta|Angebot|Proposta|عرض
+Follow-up|Suivi|Seguimiento|Nachfassen|Acompanhamento|متابعة
+Won|Gagné|Ganada|Gewonnen|Ganha|تم الكسب
+Lost|Perdu|Perdida|Verloren|Perdida|خسارة
+In progress|En cours|En curso|In Arbeit|Em curso|قيد التنفيذ
+Done|Terminé|Hecho|Erledigt|Feito|تم
+Cancelled|Annulé|Cancelado|Storniert|Cancelado|ملغى
+Low|Basse|Baja|Niedrig|Baixa|منخفضة
+Medium|Moyenne|Media|Mittel|Média|متوسطة
+High|Haute|Alta|Hoch|Alta|عالية
+Urgent|Urgente|Urgente|Dringend|Urgente|عاجلة
+Paid|Payé|Pagado|Bezahlt|Pago|مدفوع
+Not paid|Non payé|No pagado|Nicht bezahlt|Não pago|غير مدفوع
+Refunded|Remboursé|Reembolsado|Erstattet|Reembolsado|مُسترد
+Processing|En traitement|En proceso|In Bearbeitung|Em processamento|قيد المعالجة
+Shipped|Expédié|Enviado|Versendet|Enviado|تم الشحن
+Completed|Terminée|Completado|Abgeschlossen|Concluído|مكتمل
+Resolved|Résolu|Resuelto|Gelöst|Resolvido|تم الحل
+Active|Actif|Activo|Aktiv|Ativo|نشط
+Draft|Brouillon|Borrador|Entwurf|Rascunho|مسودة
+Archived|Archivé|Archivado|Archiviert|Arquivado|مؤرشف
+Opted in|A donné son accord|Aceptó recibir mensajes|Zugestimmt|Aceitou receber mensagens|وافق على الرسائل
+Opted out|A refusé|Rechazó los mensajes|Abgemeldet|Recusou mensagens|رفض الرسائل
+Not recorded|Non renseigné|Sin registrar|Nicht erfasst|Não registado|غير مسجل
+Sent|Envoyé|Enviado|Gesendet|Enviada|أُرسلت
+Delivered|Remis|Entregado|Zugestellt|Entregue|تم التسليم
+Read|Lu|Leído|Gelesen|Lida|مقروءة
+All stages|Toutes les étapes|Todas las etapas|Alle Phasen|Todas as fases|كل المراحل
+Any status|Tous les statuts|Cualquier estado|Jeder Status|Qualquer estado|أي حالة
+All tasks|Toutes les tâches|Todas las tareas|Alle Aufgaben|Todas as tarefas|كل المهام
+Still to do|À faire|Pendientes|Noch offen|Por fazer|لم تُنجز بعد
+Overdue|En retard|Vencidas|Überfällig|Em atraso|متأخرة
+Due in 7 days|Dans les 7 jours|En 7 días|In 7 Tagen fällig|Nos próximos 7 dias|خلال 7 أيام
+Quick actions|Actions rapides|Acciones rápidas|Schnellaktionen|Ações rápidas|إجراءات سريعة
+Newest records|Derniers ajouts|Registros más recientes|Neueste Einträge|Registos mais recentes|أحدث السجلات
+Next tasks|Prochaines tâches|Próximas tareas|Nächste Aufgaben|Próximas tarefas|المهام القادمة
+Tasks to do|Tâches à faire|Tareas pendientes|Offene Aufgaben|Tarefas por fazer|مهام للإنجاز
+Open opportunities|Opportunités en cours|Oportunidades abiertas|Offene Verkaufschancen|Oportunidades em aberto|الفرص المفتوحة
+Paid orders|Commandes payées|Pedidos pagados|Bezahlte Aufträge|Encomendas pagas|الطلبات المدفوعة
+Business details|Coordonnées de l’entreprise|Datos del negocio|Firmendaten|Dados da empresa|بيانات النشاط
+Save business details|Enregistrer les coordonnées|Guardar los datos|Firmendaten speichern|Guardar os dados|حفظ البيانات
+Change password|Changer le mot de passe|Cambiar contraseña|Passwort ändern|Alterar palavra-passe|تغيير كلمة المرور
+Password|Mot de passe|Contraseña|Passwort|Palavra-passe|كلمة المرور
+Interface language|Langue de l’interface|Idioma de la interfaz|Sprache der Oberfläche|Idioma da interface|لغة الواجهة
+Save language & region|Enregistrer langue et région|Guardar idioma y región|Sprache und Region speichern|Guardar idioma e região|حفظ اللغة والمنطقة
+Start lesson|Commencer la leçon|Empezar la lección|Lektion starten|Começar a lição|ابدأ الدرس
+Check answers|Vérifier les réponses|Comprobar respuestas|Antworten prüfen|Verificar respostas|تحقق من الإجابات
+Exercise|Exercice|Ejercicio|Übung|Exercício|تمرين
+Print or save as PDF|Imprimer ou enregistrer en PDF|Imprimir o guardar en PDF|Drucken oder als PDF speichern|Imprimir ou guardar em PDF|طباعة أو حفظ PDF
+Issue invoice|Émettre une facture|Emitir factura|Rechnung ausstellen|Emitir fatura|إصدار فاتورة
+Issue quotation|Émettre un devis|Emitir presupuesto|Angebot ausstellen|Emitir orçamento|إصدار عرض سعر
+Issue receipt|Émettre un reçu|Emitir recibo|Quittung ausstellen|Emitir recibo|إصدار إيصال
+Invoice|Facture|Factura|Rechnung|Fatura|فاتورة
+Quotation|Devis|Presupuesto|Angebot|Orçamento|عرض سعر
+Receipt|Reçu|Recibo|Quittung|Recibo|إيصال
+Nobody|Personne|Nadie|Niemand|Ninguém|لا أحد
+You|Vous|Tú|Sie|Você|أنت`;
+const CODES=['fr','es','de','pt','ar'];
+export const DICT=Object.fromEntries(CODES.map(c=>[c,new Map()]));
+for(const line of ROWS.split('\n')){const [en,...t]=line.split('|');CODES.forEach((c,i)=>DICT[c].set(en,t[i]))}
+// Older menu wording that means the same thing.
+const SAME={'Find Leads':'Find leads','Find Opportunities':'Find opportunities','WSM Pro Academy & videos':'WSM Pro Academy','Plans & upgrade':'Plans & Upgrade'};
+const originals=new WeakMap();
+// Replaces whole pieces of interface text. Places that show customer data are skipped, so a contact called “Open” keeps their name.
+export function translate(root,language){
+ if(!root)return;const d=DICT[language],walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
+ const put=(key,get,set)=>{const store=originals.get(key)||{},now=get(),name=set.name||'t';const base=store[name]&&store[name].shown===now?store[name].base:now;const t=base.trim(),hit=d?.get(SAME[t]||t),shown=hit?base.replace(t,hit):base;if(shown!==now)set(shown);if(hit||store[name])originals.set(key,{...store,[name]:{base,shown}})};
+ while(n=walk.nextNode()){if(!n.nodeValue.trim()||n.parentElement?.closest('[data-keep],textarea,script,style,td strong,.dash-task-copy,.dash-activity-copy span,.deal,.bubble,.inbox-copy,.picker-list,.lesson,.doc'))continue;put(n,()=>n.nodeValue,function t(v){n.nodeValue=v})}
+ for(const el of root.querySelectorAll('[placeholder],[aria-label]'))for(const a of ['placeholder','aria-label'])if(el.hasAttribute(a))put(el,()=>el.getAttribute(a),a==='placeholder'?function p(v){el.setAttribute(a,v)}:function l(v){el.setAttribute(a,v)});
+}
