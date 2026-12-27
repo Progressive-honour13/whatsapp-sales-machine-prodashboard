@@ -21,7 +21,7 @@ API_KEY, COHERE_API_KEY, GEMINI_API_KEY, GEMINI_MODEL, OPENAI_API_KEY, PAYSTACK_
 Remove them with the release, and cancel any key you do not use elsewhere.
 
 ## Release
-Follow docs/BACKUP_AND_MIGRATION_RUNBOOK.md. This version needs all eight database files first. Without them most pages answer "please try again shortly".
+Follow docs/BACKUP_AND_MIGRATION_RUNBOOK.md. This version needs all nine database files first. Without them most pages answer "please try again shortly".
 
 ## Supabase, Authentication, URL Configuration
 Add your site address, ending in a slash, to the allowed redirect addresses. Password-reset links open there. Not checked on production.

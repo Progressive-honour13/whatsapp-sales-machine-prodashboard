@@ -1,69 +1,67 @@
 # WSM Pro: final development report
 
-27 December 2026. Version 0.12.0-dev, branch dev/global-saas.
+27 December 2026. Version 0.13.0-dev on dev/global-saas.
 
-**Verdict: the development work is finished and tested. It is NOT ready to go live until the steps in section 14 are done by you.**
+## 1. Summary
+The development work is finished and tested. **It is not ready to go live yet.** What is left needs you or a real outside service: a production backup, a trial on a test site, finished legal text, and real tests with Paystack, WhatsApp and email. See sections 25 and 26.
 
-Stages 0 to 2 are on GitHub. Stages 3 to 11 are committed in Claude's workspace only and still have to be copied to GitHub.
+## 2. Repository
+Progressive-honour13/whatsapp-sales-machine-prodashboard, branch dev/global-saas. Every file was read back from GitHub after committing and matched.
 
-## 1. What was built
-- Contacts, opportunities, tasks, products and templates: paged lists, search, filters, edit, delete, duplicate check, merge, notes and history
-- Orders with stock, quotations, invoices, receipts and a public shop page
-- Support tickets, automatic follow-up tasks, notifications, reports and business insights
-- WhatsApp inbox where each business connects its own number
-- Academy: 12 written lessons with exercises and quizzes. No videos
-- Five translated languages, saved time zones and currencies
-- Password recovery, sign-out of other devices, exports, workspace and account deletion
+## 3. Stage by stage
+- Stage 0, baseline and safety: implemented, tested
+- Stage 1, urgent risks: implemented, tested
+- Stage 2, billing, limits and roles: implemented, tested, payments simulated
+- Stage 3, team and security: implemented, tested
+- Stage 4, CRM and sales: implemented, tested
+- Stage 5, international: implemented, tested. Longer text stays in English
+- Stage 6, WhatsApp and AI: implemented, SIMULATED only
+- Stage 7, dashboard, Academy and other pages: implemented, tested
+- Stage 8, billing check: tested, payments simulated
+- Stage 9, privacy and accounts: implemented, tested. The emailed reset link was simulated
+- Stage 10, full testing: done, within the limits in section 8
+- Stage 11, final audit: done by the same assistant that wrote the code, so not by an outsider
 
-## 2. Stage by stage
-- Stage 0, baseline and safety: complete
-- Stage 1, urgent risks: complete
-- Stage 2, billing, limits, roles: complete
-- Stage 3, team and security: complete. Buttons now follow each role, as the database already did
-- Stage 4, CRM and sales: complete. The 300-record limit is gone
-- Stage 5, international: complete, with one limit: longer help text, lessons and the plans page stay in English
-- Stage 6, WhatsApp and AI: complete against simulated providers. No real message was sent
-- Stage 7, remaining pages: complete. No placeholder pages remain
-- Stage 8, billing check: complete. 40 simulated customers made random purchases, waits and refunds. None received more than they paid for
-- Stage 9, account and privacy: complete. The policy texts are drafts for you to finish
-- Stage 10, full testing: complete, within the limits in section 5
-- Stage 11, release review: complete. Done by the same assistant that wrote the code, not by an outsider
+## 4. Features
+- Contacts, opportunities, tasks, products, templates: paging, search, sorting, filters, bulk changes, duplicates and merging, notes, history, import and export
+- Orders, stock, quotations, invoices, receipts, a public shop page with an enquiry form that captures leads
+- Support tickets, automatic follow-up tasks, notifications, reports, forecast
+- WhatsApp inbox per business: assignment, delivery status, opt-out, connection check
+- AI drafts: replies, ticket answers, next sales step, written summary
+- Academy: 12 written lessons with quizzes and saved progress. No videos
+- Team roles, invitations, ownership handover, activity record
+- Profile, saved language, time zone and currency, help page, password recovery, exports, deletion
 
-## 3 and 4. Defects
-The full list is docs/CORRECTION_REGISTER.md: 71 issues.
-- Corrected in development and tested, not live: 59
-- Partly corrected: 4
-- Not applicable: 3
-- Open: 5
+## 5. Corrected defects
+60 of 72 are corrected and tested in development, and none are live. Details: docs/CORRECTION_REGISTER.md.
 
-Ten were found during these stages. The most serious: products added to an order at price 0, STOP messages missed when followed by a full stop, and a password box that could not be reached when deleting a workspace. All ten are fixed.
+## 6. Outstanding defects
+Partly corrected, 4:
+- WSM-027: no production backup exists. The procedure is ready
+- WSM-035: older database files in the repository need tidying
+- WSM-049: AI provider terms are not confirmed
+- WSM-053: 13 older test files only search the source and contradict the app
 
-## 5. What remains, and what is not proven
-Waiting for you:
-- No production backup exists yet (WSM-027)
-- Demo products still await your approval to archive (WSM-013)
-- Two older Render apps are still public (WSM-052)
-- Unused keys are still stored in Render (WSM-055)
-- 13 old test files, billing-pricing.js and the root app.js are unused and need your agreement to delete (WSM-053, 057, 061)
-- AI provider terms are not confirmed (WSM-049)
-- Older database files in the repository still need tidying (WSM-035)
+Open, 5, all waiting for your decision or a production step:
+- WSM-013: 12 demo products in production
+- WSM-052: two older Render apps are still public
+- WSM-055: 7 unused keys in Render
+- WSM-057 and WSM-061: unused root app.js and billing-pricing.js
 
-Not proven, because the real service was never used:
-- A real Paystack test purchase, refund and dispute
-- A real WhatsApp number and Meta's approval
-- A real password-reset email
-- Real AI answers from the new screens
+Not applicable, 3: WSM-010, WSM-034, WSM-047.
 
-Not tested: Firefox, real phones, screen readers, and speed on Render and Supabase. Translations have not been read by native speakers. There is no email or phone notification, and no automatic backup.
+## 7. Automated tests
+279 passed, 0 failed, 1 screenshot helper skipped. A further 15 checks with 20 to 40 connections at once passed on real PostgreSQL.
 
-## 6. Test results
-- 261 automated checks run, 261 passed, 1 screenshot helper skipped
-- 15 checks with 20 to 40 connections at once on real PostgreSQL, all passed. Example: 40 orders for the last 10 items gave exactly 10 orders
-- One unbroken customer journey from workspace set-up to closing the account, including a database outage
-- Today's live server was run on the upgraded database: the 16 everyday actions tried all worked
-- Known security flaws in installed packages: 0
+## 8. Evidence and limits
+Run `npm test` to repeat the tests. Limits:
+- Paystack, WhatsApp, AI and email were simulated. No real provider was contacted
+- Browsers: Chrome in full, WebKit (the engine inside Safari) for the main pages. Not tested: Firefox, real phones, screen readers
+- Speed was measured on a test computer, not on Render or Supabase
+- The screen-size tests need a local copy of the live stylesheet and are skipped without it
+- An earlier report said 15 connection checks when there were 14. There are now 15
 
-## 7. Database files, in order
+## 9. Database files, in order
 1. 20261227100000_workspace_billing
 2. 20261227110000_plan_limits_and_ai_usage
 3. 20261227120000_roles_and_team
@@ -72,66 +70,77 @@ Not tested: Firefox, real phones, screen readers, and speed on Render and Supaba
 6. 20261228120000_whatsapp_inbox
 7. 20261228130000_account_and_academy
 8. 20261228140000_read_speed
+9. 20261228150000_bulk_capture_assignment
 
-Each has an undo file. Undoing all eight was tested and returns exactly today's structure.
+Undoing all nine returns exactly today's production structure (tested). Today's live server ran on the upgraded database: 16 everyday actions, all worked.
 
-## 8. Security and separation between customers
-- Every table has row security. Signed-out visitors have no rights on any table or function
-- Only five kinds of address work without sign-in: the health check, the Paystack and WhatsApp notices, the public shop page and the web pages themselves
-- Paystack and WhatsApp notices must carry a valid signature
-- One business cannot read, change or link to another's records. This was tested in the database, on the server and on the pages
-- WhatsApp tokens are encrypted and never shown
-- Text that tries to run as code was shown as plain text on every page
-- Remaining risk: no outside security review has been done
+## 10. Security
+- 76 protected server addresses were each tried without sign-in, with a forged token and from another company. All held
+- All tables have row security. Visitors have no rights on any table or function
+- Paystack and WhatsApp notices need a valid signature. WhatsApp tokens are encrypted and never shown
+- Text that tries to run as code is shown as text on every page
+- Dangerous actions need the password again
+- Known flaws in installed packages: 0
+- Still needed: an outside security review
 
-## 9. Speed and screen sizes
-With 100,000 contacts, the largest plan, on a test computer:
-- First page of contacts: 24 ms
-- Dashboard totals: 0.6 seconds
-- Search everything: 1.2 seconds, down from 7.8
-- Very last page of contacts: 0.9 seconds
+## 11. Separation between businesses
+Tested in the database, the server and the pages with people in several workspaces: reading, changing, linking, bulk changes, search, exports and guessed record IDs. No leak was found.
 
-Every page fits at 1366, 820, 375 and 320 pixels wide in Chrome. Pages were also checked in dark look, in Arabic, and in WebKit, the engine inside Safari. On the free Render plan the site still sleeps and takes over 20 seconds to wake.
+## 12. Billing
+Monthly and annual plans, early renewal, expiry, upgrades with credit, scheduled downgrades, full and partial refunds, disputes, repeated notices and wrong amounts are covered. A separate check followed 40 simulated customers through random purchases and refunds, and none received more than they paid for. Checkout is closed. Prices are in naira only, and the page says so.
 
-## 10. Commits
-On GitHub: Stages 0 and 1 (28 commits, 08df9f7 to 4943a23) and Stage 2 (45 commits, 1b773a1 to c10191a).
-Not on GitHub yet, in Claude's workspace:
-- cb9ba30 Stages 3-4: CRM core, duplicates, notes, paging and search in the database (WSM-012,014,019,037,039,045)
-- 86f05b6 Stage 4: orders, stock, documents, support, automation, shop and reports (WSM-008,070)
-- 440e3ad Stage 6: per-workspace WhatsApp inbox, delivery status and opt-out (WSM-041,051,062)
-- 30f40ba Stages 7 and 9: Academy lessons, account and workspace deletion (WSM-015,018,063)
-- 6c4dc60 Stage 10: read speed for large workspaces (WSM-020,071)
-- 8caf316 Stages 3-9: server routes for all new features (WSM-060)
-- 2333e90 Stages 3-9: working pages, five translations, password recovery, role-aware buttons (WSM-007,008,021-023,036,059,065-069)
-- d5257e2 Development database, simulated providers, browser helper, concurrency and performance scripts
-- e5d6c49 Stages 3-10: tests for pages, server, database, billing audit, journey, screens and WebKit
-- 70dbb8e Stage 11: defect register, runbook, production settings and README
-These numbers will change when the files are copied to GitHub.
+## 13. WhatsApp
+SIMULATED. Incoming messages used to be discarded and are now saved. A real number, Meta's approval and one real conversation are still needed.
 
-## 11 to 13. What was not touched
-- Main branch: not changed by this work. Last checked at the start of these stages, at commit 9ebf16d. It could not be checked again at the end, because the browser was not connected
-- Production Supabase: nothing was run on it
-- Render: nothing was deployed or changed
-- Pull request #2: not merged
-- No payment, purchase or paid service
+## 14. AI
+SIMULATED. Monthly limits per workspace are 10, 100, 500, 2,000 and 10,000, enforced in the database even when many people press at once. Ticket replies and next steps leave out the customer's name and phone. A conversation draft does send recent message text.
 
-## 14. Is it ready for production?
-Not yet. These must come first:
-1. Copy Stages 3 to 11 to GitHub and check them there
-2. You make a production backup and prove it restores
-3. You try it on a separate test site
-4. You finish the terms and privacy text with your business name, contact and country, ideally with a lawyer
-5. One real Paystack test purchase and refund, before checkout opens
-Checkout and WhatsApp can stay closed for the first release.
+## 15. CRM
+The 300-record limit is gone. Tested on the pages with 1,250 contacts and in the database with 100,000.
 
-## 15. Exact release steps, each needing your approval
-1. Back up production: docs/BACKUP_AND_MIGRATION_RUNBOOK.md, parts 1 and 2
-2. Choose a quiet hour and tell your users
-3. Confirm production still matches the baseline (runbook part 3)
-4. Run the eight database files in order. Stop at the first error
-5. In Render, set WSM_PLATFORM_ADMIN_USER_IDS. Leave the checkout and WhatsApp switches empty
-6. In Supabase, allow your site address for password-reset links
-7. Open a new pull request from dev/global-saas to main, review it and merge it. Render then deploys by itself. Do not use pull request #2
-8. Check /api/health shows the new version. Sign in, add and delete a test contact, reset a password, and sign in as a non-owner
-9. If anything is wrong, roll Render back to the previous deploy. The old version was tested on the new database
-10. Later and separately: open checkout, then WhatsApp
+## 16. Academy and dashboard
+All 34 menu pages open and work, and no placeholder page remains. Every button in the code has a handler.
+
+## 17. International use
+Languages: English, French, Spanish, German, Portuguese and Arabic for menus, titles, buttons and labels. No native speaker has checked them. Times were tested in six zones, on both sides of daylight-saving changes.
+
+## 18. Screen sizes
+Every page fits at 1366, 820, 375 and 320 pixels. Nine main pages were also checked in Arabic with the dark look.
+
+## 19. Speed with 100,000 contacts
+First page 28 ms, dashboard 0.7 s, search everything 1.0 s, last page 0.7 s. The free Render plan still sleeps and wakes slowly.
+
+## 20. Commits
+- Stages 0 and 1: 28 commits, 08df9f7 to 4943a23
+- Stage 2: 45 commits, 1b773a1 to c10191a
+- Stages 3 to 11: ef5deeb, 79a3def, 7697d13, 39fb5a7, a69de40, 4e0d7ea, 150b3a2, 1487905
+- This mandate: af5f402, 71e26dc, aeda29f, b9b4f81, 2358830, 32b840d, cd091ce, then the commit holding this report
+
+## 21 to 24. Confirmations
+Checked on 27 December 2026:
+- Main: not modified. Latest commit is still 9ebf16d, from 21 November
+- Production Supabase: not modified. It still has 15 tables, 8 functions and 43 access rules, and none of the new tables
+- Production migrations: none applied
+- Render: not deployed. The live app reports 0.9.49
+- Pull request #2 is still a draft and unmerged. Nothing was bought
+
+## 25. Needs you or outside access
+1. Production backup, and proof that it restores
+2. A separate test site
+3. Business name, contact, country and retention periods in the terms and privacy text
+4. One real Paystack test purchase, refund and dispute
+5. Meta approval and a real WhatsApp number
+6. Your site address allowed in Supabase for reset links, and one real reset email
+7. Confirmation of the AI provider's terms
+8. Decisions on the demo products, older Render apps, unused keys and unused files
+
+## 26. Recommendation
+Do not release yet. Do items 1 to 3 and 6, then release with checkout and WhatsApp closed. Open checkout after item 4 and WhatsApp after item 5.
+
+Release steps, each needing your approval:
+1. Back up (docs/BACKUP_AND_MIGRATION_RUNBOOK.md, parts 1 and 2)
+2. Confirm production still matches the baseline, then run the nine files in order. Stop at the first error
+3. In Render, set WSM_PLATFORM_ADMIN_USER_IDS. Leave the checkout and WhatsApp switches empty
+4. Open a new pull request from dev/global-saas to main, review and merge it. Render deploys by itself. Do not use pull request #2
+5. Check /api/health, sign in, add and delete a test contact, reset a password, and sign in as a non-owner
+6. If anything is wrong, roll Render back. The old version works on the new database

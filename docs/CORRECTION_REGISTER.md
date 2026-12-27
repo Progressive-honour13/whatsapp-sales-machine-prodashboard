@@ -1,16 +1,16 @@
 # WSM Pro: Correction Register
 
 Updated: 27 December 2026, after Stage 11
-Totals: 71 issues
-- Corrected in development, tested, NOT live: 59
+Totals: 72 issues
+- Corrected in development, tested, NOT live: 60
 - Partly corrected in development: 4
 - Not applicable, with justification: 3
 - Open: 5 (all wait for an owner decision or a production step)
 
 NOTHING IS LIVE. Production still has every original fault. No item is "corrected and verified" until it is released, checked in production and independently reviewed.
 
-Tests: 261 run, 261 passed, 1 screenshot helper skipped. They cover the server, the database rules, billing (including a separate audit that follows the money), customer isolation, every page in Chrome, all pages at four screen sizes, and the main pages in WebKit, the engine inside Safari.
-Also on a real PostgreSQL server: 15 checks with 20 to 40 connections at once, all passed; speed with 100,000 contacts; and a backup restored with all 37 tables matching.
+Tests: 279 run, 279 passed, 1 screenshot helper skipped. They cover the server, the database rules, billing (including a separate audit that follows the money), customer isolation, every page in Chrome, all pages at four screen sizes, and the main pages in WebKit, the engine inside Safari. A final audit reads the code itself: 76 protected server addresses, every button and every menu link.
+Also on a real PostgreSQL server: 15 checks with 20 to 40 connections at once, all passed; speed with 100,000 contacts; and a backup restored with all 38 tables matching.
 
 # Limits of this evidence
 - Paystack, sign-in, WhatsApp and AI were simulated. No real provider was contacted, in test mode or otherwise
@@ -932,5 +932,14 @@ WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tes
 - FILES CHANGED: 20261228140000_read_speed.sql
 - WHAT CHANGED AND WHY: Access is checked once per query, and links have indexes. Search everything went from 7.8 s to 1.2 s.
 - TEST: dev/performance.sh, tenant-isolation, stage2-access
+- RESULT: Pass
+- STILL NEEDED: Release approval
+
+### WSM-072: When a session ended, the page stayed open with an error and no way to sign in
+- Severity: MEDIUM
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: public/app.js
+- WHAT CHANGED AND WHY: The sign-in screen opens with an explanation, and signing in returns to the same page.
+- TEST: mandate-gaps
 - RESULT: Pass
 - STILL NEEDED: Release approval
