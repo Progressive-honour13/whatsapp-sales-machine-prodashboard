@@ -34,3 +34,4 @@
 /* Grey text dark enough to read. */
 :root:not([data-theme=dark]){--muted:#5b687c}:root:not([data-theme=dark]) :is(.subtle,.dash-activity-copy small,.dash-task-copy small,.dash-metric small,.stat-note,.page-heading p){color:#56647a}
 :root[data-theme=dark] :is(tbody tr,tbody tr:hover,tbody tr:nth-child(even),tbody tr:nth-child(odd)) td{background:transparent}:root[data-theme=dark] tbody tr:is(:hover,:nth-child(even)),:root[data-theme=dark] tbody tr{background:transparent}
+.bulk-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 0}.bulk-bar.hidden{display:none}.bulk-bar .select{width:auto}.table-wrap :is(th,td).pick{width:44px;min-width:44px}.pick input{width:20px;height:20px}.table-wrap td.pick+td{min-width:150px;max-width:340px;white-space:normal;overflow-wrap:anywhere}

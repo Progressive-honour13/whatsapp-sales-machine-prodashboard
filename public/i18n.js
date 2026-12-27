@@ -36,6 +36,13 @@ Connections & integrations|Connexions et intégrations|Conexiones e integracione
 Security & privacy|Sécurité et confidentialité|Seguridad y privacidad|Sicherheit und Datenschutz|Segurança e privacidade|الأمان والخصوصية
 Backup & monitoring|Sauvegarde et surveillance|Copias y supervisión|Sicherung und Überwachung|Cópias e monitorização|النسخ الاحتياطي والمراقبة
 Owner administration|Administration|Administración|Verwaltung|Administração|إدارة المالك
+Help|Aide|Ayuda|Hilfe|Ajuda|المساعدة
+Sort by|Trier par|Ordenar por|Sortieren nach|Ordenar por|ترتيب حسب
+Newest first|Plus récents|Más recientes|Neueste zuerst|Mais recentes|الأحدث أولًا
+Oldest first|Plus anciens|Más antiguos|Älteste zuerst|Mais antigos|الأقدم أولًا
+Name A–Z|Nom A–Z|Nombre A–Z|Name A–Z|Nome A–Z|الاسم أ–ي
+Highest value|Valeur la plus élevée|Mayor valor|Höchster Wert|Maior valor|الأعلى قيمة
+Due soonest|Échéance la plus proche|Vence antes|Zuerst fällig|Prazo mais próximo|الأقرب استحقاقًا
 Settings|Paramètres|Configuración|Einstellungen|Definições|الإعدادات
 Plans & Upgrade|Offres et mise à niveau|Planes y mejora|Tarife und Upgrade|Planos e atualização|الخطط والترقية
 DASHBOARD & LEARNING|TABLEAU DE BORD ET FORMATION|PANEL Y APRENDIZAJE|ÜBERSICHT UND LERNEN|PAINEL E APRENDIZAGEM|لوحة التحكم والتعلّم
