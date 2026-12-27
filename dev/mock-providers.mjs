@@ -5,8 +5,8 @@ globalThis.fetch=async(input,init={})=>{
  const url=String(input?.url||input);if(/^http:\/\/127\.0\.0\.1/.test(url))return real(input,init);
  let body;try{body=JSON.parse(init.body)}catch{}
  const s=state(),ok=(b,status=200)=>new Response(JSON.stringify(b),{status,headers:{'content-type':'application/json'}});
- fs.appendFileSync(process.env.MOCK_LOG,JSON.stringify({url,method:init.method||'GET',body:url.includes('paystack')?body:undefined})+'\n');
- if(url.includes('graph.facebook.com'))return ok({messages:[{id:'wamid.TEST'}]});
+ fs.appendFileSync(process.env.MOCK_LOG,JSON.stringify({url,method:init.method||'GET',body:/paystack|facebook|chat\/completions/.test(url)?body:undefined,auth:url.includes('facebook')?init.headers?.Authorization:undefined})+'\n');
+ if(url.includes('graph.facebook.com')){if(s.waSlow)throw Object.assign(new Error('timeout'),{name:'TimeoutError'});if(s.waDown)return ok({error:{message:'refused'}},400);return ok(/fields=/.test(url)?{display_phone_number:'+234 800 000 0000',verified_name:'Test'}:{messages:[{id:'wamid.'+Math.random().toString(36).slice(2)}]});}
  if(url.includes('paystack.co')&&s.paystackDown)return ok({status:false,message:'down'},503);
  if(url.includes('paystack.co/transaction/initialize')){started[body.reference]=body;return ok({status:true,data:{authorization_url:'https://checkout.example.test/'+body.reference,reference:body.reference}});}
  if(url.includes('paystack.co/transaction/verify/')){const ref=decodeURIComponent(url.split('/').pop()),o=started[ref],x=s.tx?.[ref];if(!o&&!x)return ok({status:false,message:'Transaction reference not found'},404);

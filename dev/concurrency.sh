@@ -25,3 +25,22 @@ v=$(q "select sum(value_kobo) from wsm_subscription_periods where status='active
 q "$svc select wsm_create_invite('$W','$U','sales','race-invite')" >/dev/null
 for n in $(seq 2 41); do psql -XqAt -c "$svc select wsm_redeem_invite('race-invite',('00000000-0000-4000-8000-'||lpad('$n',12,'0'))::uuid)" >/dev/null 2>&1 & done; wait
 ok "40 people using one invitation at once (owner + 1)" "$(q "select count(*) from workspace_members")" 2
+# Stage 4-7: orders, stock, documents, inbox and merging under the same pressure.
+O="select set_config('request.jwt.claim.sub','$U',false);"
+P=$(q "insert into products(workspace_id,name,price,currency,track_stock) values('$W','Last ten',100,'NGN',true) returning id"); q "$svc select wsm_adjust_stock('$W','$U','$P',10,'Opening')" >/dev/null
+par 40 "$svc select wsm_create_customer_order('$W','$U','{\"currency\":\"NGN\",\"items\":[{\"product_id\":\"$P\",\"name\":\"Last ten\",\"quantity\":1,\"unit_price\":100}]}')"
+ok "40 orders at once for the last 10 in stock" "$(q "select (select count(*) from orders)||' orders, '||trim_scale((select stock_quantity from products where id='$P'))||' left'")" "10 orders, 0 left"
+ok "order numbers have no gaps or repeats" "$(q "select count(distinct order_number)||'/'||max(order_number) from orders")" 10/10
+ok "the stock history adds up to the stock" "$(q "select trim_scale(sum(change)) from stock_movements where product_id='$P'")" 0
+R=$(q "select id from orders limit 1"); par 20 "$svc select wsm_issue_document('$W','$U','$R','invoice')"
+ok "20 invoices issued at once have different numbers" "$(q "select count(*)=count(distinct number) from wsm_documents")" t
+par 20 "$svc select wsm_update_customer_order('$W','$U','$R',null,'cancelled')"
+ok "the same order cancelled 20 times returns stock once" "$(q "select trim_scale(stock_quantity) from products where id='$P'")" 1
+q "insert into wsm_whatsapp_channels(workspace_id,phone_number_id,access_token_enc) values('$W','555000111222','x')" 2>/dev/null || q "insert into wsm_whatsapp_channels(workspace_id,phone_number_id,$(q "select column_name from information_schema.columns where table_name='wsm_whatsapp_channels' and column_name like '%token%' limit 1")) values('$W','555000111222','x')"
+par 30 "$svc select wsm_receive_whatsapp('555000111222','wamid.same','2348030000001','Ada','text','Hello',now())"
+ok "one WhatsApp message delivered 30 times at once" "$(q "select (select count(*) from messages)||' message, '||(select count(*) from contacts where phone_e164 like '%8030000001')||' contact, '||(select unread_count from conversations limit 1)||' unread'")" "1 message, 1 contact, 1 unread"
+for i in $(seq 1 30); do psql -XqAt -c "$svc select wsm_receive_whatsapp('555000111222','wamid.n$i','2348030000002','Bola','text','Hi $i',now())" >/dev/null 2>&1 & done; wait
+ok "30 different first messages from one new customer at once" "$(q "select (select count(*) from contacts where phone_e164 like '%8030000002')||' contact, '||(select count(*) from messages m join conversations c on c.id=m.conversation_id join contacts x on x.id=c.contact_id where x.phone_e164 like '%8030000002')||' messages'")" "1 contact, 30 messages"
+C=$(q "select id from contacts where phone_e164 like '%8030000001'"); q "update contacts set consent_status='opted_in' where id='$C'"
+par 20 "$svc select wsm_prepare_whatsapp('$W','$U','$C','Reply',null,'same-click')"
+ok "the same send button pressed 20 times prepares one message" "$(q "select count(*) from messages where direction='outbound'")" 1
