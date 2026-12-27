@@ -1,0 +1,5 @@
+begin;
+do $$ begin if exists(select 1 from public.site_articles) or exists(select 1 from public.site_subscribers) or exists(select 1 from public.site_enquiries) or exists(select 1 from public.site_businesses) or exists(select 1 from public.site_posts) or exists(select 1 from public.site_referrers) then raise exception 'The public website holds content. Fix forward instead.'; end if; end $$;
+drop function public.site_count(jsonb),public.site_stats(integer),public.site_read(text[],text,text,integer,integer),public.site_article(text),public.site_directory(text,text,text,integer,integer),public.site_community(uuid,text,text,uuid,integer,integer),public.site_welcome(uuid,text,text),public.site_admin_list(text,text,text,integer,integer),public.site_purge();
+drop table public.site_article_versions,public.site_articles,public.site_subscribers,public.site_campaigns,public.site_enquiries,public.site_replies,public.site_posts,public.site_reports,public.site_blocks,public.site_bans,public.site_businesses,public.site_signups,public.site_referrers,public.site_counts; drop function public.site_article_saved();
+commit;
