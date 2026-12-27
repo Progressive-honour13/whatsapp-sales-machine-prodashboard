@@ -2,6 +2,8 @@
 
 27 December 2026. Version 0.13.0-dev on dev/global-saas.
 
+UPDATE: version 0.14.0-dev adds the public website and a tenth database file. See docs/PUBLIC_SITE_REPORT.md. Where the two differ, that report is newer.
+
 ## 1. Summary
 The development work is finished and tested. **It is not ready to go live yet.** What is left needs you or a real outside service: a production backup, a trial on a test site, finished legal text, and real tests with Paystack, WhatsApp and email. See sections 25 and 26.
 

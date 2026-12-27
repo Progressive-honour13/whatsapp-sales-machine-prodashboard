@@ -7,6 +7,10 @@ Nothing here has been applied. Apply it only with an approved release. Changing 
 - WSM_CHECKOUT_ENABLED: leave unset. Set to true only after the Stage 2 billing migration is approved, applied and tested.
 - WSM_WHATSAPP_SENDING_ENABLED: leave unset. Sending stays off.
 - WSM_CHANNEL_KEY: leave unset until WhatsApp opens. Then set 64 characters made with `openssl rand -hex 32`, and keep a copy in your password manager. It encrypts each customer's own WhatsApp token. If it is lost, every customer must reconnect.
+- WSM_SITE_INDEXING: leave unset on every test site. Set to true on the live site only when the articles have been read and published. Until then search engines are told to stay out.
+- WSM_ADS_ENABLED: leave unset. Set to true only when you have approved campaigns.
+- GOOGLE_SITE_VERIFICATION: the code from Google Search Console, if you use the HTML tag method.
+- APP_ORIGIN must be the public address, for example https://your-domain. It is used in the site map, sharing links and referral links.
 
 There is no setting that reopens the wallet. That needs a code change.
 
@@ -21,7 +25,15 @@ API_KEY, COHERE_API_KEY, GEMINI_API_KEY, GEMINI_MODEL, OPENAI_API_KEY, PAYSTACK_
 Remove them with the release, and cancel any key you do not use elsewhere.
 
 ## Release
-Follow docs/BACKUP_AND_MIGRATION_RUNBOOK.md. This version needs all nine database files first. Without them most pages answer "please try again shortly".
+Follow docs/BACKUP_AND_MIGRATION_RUNBOOK.md. This version needs all ten database files first. Without them most pages answer "please try again shortly".
 
 ## Supabase, Authentication, URL Configuration
-Add your site address, ending in a slash, to the allowed redirect addresses. Password-reset links open there. Not checked on production.
+Add your site address followed by /app to the allowed redirect addresses. Password-reset and sign-up links open there. Keep the plain site address too. Not checked on production.
+
+## Google Search Console (free)
+1. Open search.google.com/search-console, choose Add property, then URL prefix, and enter the public address
+2. Choose HTML tag. Copy only the text inside content="..."
+3. Put it in Render as GOOGLE_SITE_VERIFICATION, wait for the restart, and press Verify
+4. Set WSM_SITE_INDEXING to true
+5. In Search Console, open Sitemaps and submit sitemap.xml
+6. After a few days, look at Pages for problems. New sites often take weeks to appear

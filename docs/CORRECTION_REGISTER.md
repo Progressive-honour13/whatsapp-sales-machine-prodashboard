@@ -1,16 +1,16 @@
 # WSM Pro: Correction Register
 
 Updated: 27 December 2026, after Stage 11
-Totals: 72 issues
-- Corrected in development, tested, NOT live: 60
+Totals: 74 issues
+- Corrected in development, tested, NOT live: 62
 - Partly corrected in development: 4
 - Not applicable, with justification: 3
 - Open: 5 (all wait for an owner decision or a production step)
 
 NOTHING IS LIVE. Production still has every original fault. No item is "corrected and verified" until it is released, checked in production and independently reviewed.
 
-Tests: 279 run, 279 passed, 1 screenshot helper skipped. They cover the server, the database rules, billing (including a separate audit that follows the money), customer isolation, every page in Chrome, all pages at four screen sizes, and the main pages in WebKit, the engine inside Safari. A final audit reads the code itself: 76 protected server addresses, every button and every menu link.
-Also on a real PostgreSQL server: 15 checks with 20 to 40 connections at once, all passed; speed with 100,000 contacts; and a backup restored with all 38 tables matching.
+Tests: 308 run, 308 passed, 1 screenshot helper skipped. They cover the server, the database rules, billing (including a separate audit that follows the money), customer isolation, every page in Chrome, all pages at four screen sizes, and the main pages in WebKit, the engine inside Safari. A final audit reads the code itself: 76 protected server addresses, every button and every menu link.
+Also on a real PostgreSQL server: 17 checks with 15 to 40 connections at once, all passed; speed with 100,000 contacts; and a backup restored with all 52 tables matching.
 
 # Limits of this evidence
 - Paystack, sign-in, WhatsApp and AI were simulated. No real provider was contacted, in test mode or otherwise
@@ -943,3 +943,21 @@ WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tes
 - TEST: mandate-gaps
 - RESULT: Pass
 - STILL NEEDED: Release approval
+
+### WSM-073: Many visitors on one public page at once overloaded the server
+- Severity: HIGH
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: lib/site.js, 20261229100000_public_site.sql
+- WHAT CHANGED AND WHY: Simultaneous visitors share one database request, an older copy is shown while a new one loads, and word counts are stored. Found by a load test before any commit.
+- TEST: public-site, dev/site-load.mjs (home page: 27 pages a second before, 970 after)
+- RESULT: Pass
+- STILL NEEDED: Release approval; speed on Render is not measured
+
+### WSM-074: The terms and privacy text was an unfinished draft
+- Severity: MEDIUM
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: lib/site-legal.js, public/app.js
+- WHAT CHANGED AND WHY: Ten public legal pages with the confirmed business details. The app links to them, so there is one copy.
+- TEST: public-site
+- RESULT: Pass
+- STILL NEEDED: A Nigerian lawyer should read them before launch
