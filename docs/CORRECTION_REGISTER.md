@@ -1,23 +1,26 @@
 # WSM Pro: Correction Register
 
-Updated: 26 December 2026, after Stage 2
-Totals: 61 issues (7 critical, 21 high, 24 medium, 9 low)
-- Corrected in development, tested, NOT live: 29
-- Partly corrected in development: 8
-- Not applicable, with justification: 1
-- Open: 23
+Updated: 27 December 2026, after Stage 11
+Totals: 71 issues
+- Corrected in development, tested, NOT live: 59
+- Partly corrected in development: 4
+- Not applicable, with justification: 3
+- Open: 5 (all wait for an owner decision or a production step)
 
 NOTHING IS LIVE. Production still has every original fault. No item is "corrected and verified" until it is released, checked in production and independently reviewed.
 
-Tests: 162 run, 162 passed (48 server, 16 browser, 35 billing rules, 35 roles and limits, 16 customer isolation, 4 migrations, 1 production match, 7 records of today's production faults).
-Also 6 parallel-connection checks on a real PostgreSQL server, all passed.
-The 20 Stage 2 server tests were also run on the Stage 1 server: 19 failed there, as they should.
+Tests: 261 run, 261 passed, 1 screenshot helper skipped. They cover the server, the database rules, billing (including a separate audit that follows the money), customer isolation, every page in Chrome, all pages at four screen sizes, and the main pages in WebKit, the engine inside Safari.
+Also on a real PostgreSQL server: 15 checks with 20 to 40 connections at once, all passed; speed with 100,000 contacts; and a backup restored with all 37 tables matching.
 
 # Limits of this evidence
 - Paystack, sign-in, WhatsApp and AI were simulated. No real provider was contacted, in test mode or otherwise
 - Message formats follow Paystack's published documentation. A real test-mode purchase, refund and dispute are still needed
 - Test databases: PostgreSQL 17.5 (main suite) and 16.16 (parallel checks, backup rehearsal). Production: 17.12
-- Page layout was checked with part of the real stylesheet, for the plans and team pages only
+- Browsers tested: Chrome and WebKitGTK. Not tested: Firefox, real iPhones and Android phones, screen readers
+- Page layout was checked with a copy of the live stylesheet that is 9 blank characters short of the original
+- Translations were written by Claude and have not been read by native speakers. They cover menus, titles, buttons, labels and statuses, not longer text
+- Speed was measured on a test computer, not on Render or Supabase
+- The review was done by the same assistant that wrote the code. An outside security review has not been done
 
 ---
 
@@ -168,22 +171,32 @@ The 20 Stage 2 server tests were also run on the Stage 1 server: 19 failed there
 - STILL NEEDED: The page itself is still a placeholder (WSM-008)
 
 ### WSM-007: Pages show the previous screen while loading
-- Correction status: OPEN
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Original finding: IMPLEMENTED BUT DEFECTIVE
 - Existing: The page title changes, but the old page stays until a slow check ends.
 - Cause: Page content is built only after server calls finish, with no guard against late responses.
 - Correction needed: Show a loading state at once and ignore out-of-date responses.
 - Evidence: Live walk-through; app.js line 337
 - Confidence: Confirmed in source
+- FILES CHANGED: public/app.js
+- WHAT CHANGED AND WHY: A page shows "Loading" at once under its own title, and a slow answer can no longer replace a newer page.
+- TEST: stage3-9-ui, stage10-journey
+- RESULT: Pass
+- STILL NEEDED: Release approval
 
 ### WSM-008: Nine pages are placeholders
-- Correction status: OPEN
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Original finding: UI ONLY: BACKEND NOT IMPLEMENTED
 - Existing: Getting started, Customer support, Task notifications, Orders, Inventory, E-commerce, Documents, Multiple workspaces, Security.
 - Cause: Generic template page with no data behind it.
 - Correction needed: Build in priority order; hide the rest until working.
 - Evidence: Live app; no matching server routes
 - Confidence: Confirmed in source
+- FILES CHANGED: public/workspace.js, lib/features.js, supabase/migrations/20261228110000_operations.sql
+- WHAT CHANGED AND WHY: Orders, inventory, documents, shop, support, notifications, automation, security, onboarding, workspaces, admin and insights are working pages with their own storage and rules.
+- TEST: stage3-9-ui, stage4-7-db, stage4-9-server
+- RESULT: Pass
+- STILL NEEDED: Release approval
 
 ### WSM-009: Paid features are open to everyone
 - Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
@@ -200,11 +213,11 @@ The 20 Stage 2 server tests were also run on the Stage 1 server: 19 failed there
 - STILL NEEDED: Your approval to back up and migrate production, then release
 
 ### WSM-010: Security pull request #2 is not merged
-- Correction status: OPEN
+- Correction status: NOT APPLICABLE, WITH JUSTIFICATION
 - Original finding: SECURITY OR PERFORMANCE RISK
 - Existing: 30 files, 73 commits, still a draft, with a conflict in public/app.js.
 - Cause: Never completed.
-- Correction needed: Reuse its sound parts. Do NOT merge as it stands (see WSM-046 and WSM-047).
+- Correction needed: None. Its purpose is now covered by the development branch. Do NOT merge it (see WSM-046 and WSM-047). Close it when you are ready.
 - Evidence: Pull request page and its role SQL. The other 29 files were not read line by line
 - Confidence: Confirmed in source
 
@@ -302,31 +315,46 @@ The 20 Stage 2 server tests were also run on the Stage 1 server: 19 failed there
 - STILL NEEDED: Older SQL files elsewhere in the repository still need tidying
 
 ### WSM-036: Password reset cannot be completed
-- Correction status: OPEN
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Original finding: PARTIALLY IMPLEMENTED
 - Existing: The reset email is sent, but the app has no screen for setting a new password.
 - Cause: No recovery handling exists in the code.
 - Correction needed: Add the new-password screen.
 - Evidence: Search of the full live app.js: 1 reset request, 0 recovery handlers
 - Confidence: Confirmed in source
+- FILES CHANGED: public/app.js
+- WHAT CHANGED AND WHY: The emailed link opens a "choose a new password" step before anything else, then signs out other devices. Expired links are explained.
+- TEST: stage3-9-ui
+- RESULT: Pass
+- STILL NEEDED: Release approval; the redirect address must be allowed in Supabase and one real email tested
 
 ### WSM-041: Incoming WhatsApp messages are discarded
-- Correction status: OPEN
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Original finding: PARTIALLY IMPLEMENTED
 - Existing: Replies, opt-outs and delivery reports are received, counted and dropped.
 - Cause: Storage not built.
 - Correction needed: Save to conversations and act on opt-outs.
 - Evidence: server.js
 - Confidence: Confirmed in source
+- FILES CHANGED: server.js, lib/features.js, 20261228120000_whatsapp_inbox.sql
+- WHAT CHANGED AND WHY: Messages are saved to the right workspace, shown in an Inbox, answered within WhatsApp rules, and tracked. STOP is respected. Each workspace connects its own number.
+- TEST: stage3-9-ui, stage4-9-server, dev/concurrency.sh
+- RESULT: Pass
+- STILL NEEDED: Release approval; Meta approval, a real number and one real conversation
 
 ### WSM-045: Only the newest 300 records are used
-- Correction status: OPEN
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Original finding: IMPLEMENTED BUT DEFECTIVE
 - Existing: Lists, search and totals stop at 300, while Basic sells 1,000 contacts.
 - Cause: Fixed limit, no paging.
 - Correction needed: Paging, server search and database totals.
 - Evidence: app.js line 158
 - Confidence: Confirmed in source
+- FILES CHANGED: 20261228100000_crm_core.sql, public/workspace.js, lib/features.js
+- WHAT CHANGED AND WHY: Lists are paged, searched, filtered and counted by the database. Every record can be reached.
+- TEST: stage3-9-ui (1,250 contacts), dev/performance.sh (100,000)
+- RESULT: Pass
+- STILL NEEDED: Release approval
 
 ### WSM-046: Pull request #2 would silently overwrite customer data
 - Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
@@ -343,16 +371,17 @@ The 20 Stage 2 server tests were also run on the Stage 1 server: 19 failed there
 - STILL NEEDED: Pull request #2 itself still has the fault
 
 ### WSM-047: Pull request #2 would lock staff out of the team space
-- Correction status: OPEN
+- Correction status: NOT APPLICABLE, WITH JUSTIFICATION
 - Original finding: IMPLEMENTED BUT DEFECTIVE
 - Existing: Sales, support, finance, educators and department heads could not read team posts.
 - Cause: The rule compares a table name with a role name.
 - Correction needed: Correct the rule.
 - Evidence: Local test of the copied rule for sales: denied
 - Confidence: Confirmed by local test
+- Justification: Pull request #2 will not be merged. The development branch keeps the team space open to staff.
 
 ### WSM-051: The server cannot save incoming messages or audit records
-- Correction status: PARTLY CORRECTED IN DEVELOPMENT
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Original finding: IMPLEMENTED BUT DEFECTIVE
 - Existing: The database refuses writes that are not made by a signed-in user, so the server itself is refused.
 - Cause: The workspace trigger demands a signed-in user on 10 tables, including messages and audit_events.
@@ -363,7 +392,7 @@ The 20 Stage 2 server tests were also run on the Stage 1 server: 19 failed there
 - WHAT CHANGED AND WHY: The server may now save messages and activity records. Billing and team changes are recorded.
 - TEST: stage2-access
 - RESULT: Pass
-- STILL NEEDED: Saving incoming WhatsApp messages is WSM-041
+- STILL NEEDED: Release approval
 
 ### WSM-054: Known security flaw in the validation library
 - Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
@@ -384,13 +413,18 @@ The 20 Stage 2 server tests were also run on the Stage 1 server: 19 failed there
 # MEDIUM
 
 ### WSM-012: Duplicate contacts are accepted
-- Correction status: OPEN
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Original finding: NOT IMPLEMENTED
 - Existing: Two contacts share one number.
 - Cause: No check, and phone numbers are stored in any format.
 - Correction needed: Convert to international format, warn, and offer a merge.
 - Evidence: Live app; server.js; schema.sql
 - Confidence: Confirmed in source
+- FILES CHANGED: public/workspace.js, lib/features.js, 20261228100000_crm_core.sql
+- WHAT CHANGED AND WHY: Numbers are compared in international form. A match is shown before saving, imports skip matches, and existing duplicates can be merged with their history.
+- TEST: stage3-9-ui, stage4-7-db
+- RESULT: Pass
+- STILL NEEDED: Release approval
 
 ### WSM-013: Demo products were added three times
 - Correction status: OPEN
@@ -402,41 +436,46 @@ The 20 Stage 2 server tests were also run on the Stage 1 server: 19 failed there
 - Confidence: Confirmed on live system
 
 ### WSM-014: Totals mix currencies
-- Correction status: PARTLY CORRECTED IN DEVELOPMENT
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Original finding: IMPLEMENTED BUT DEFECTIVE
 - Existing: The dashboard adds all opportunity values and labels the sum NGN. Reports labels it with the display currency.
 - Cause: No currency on opportunities; amounts are summed directly.
 - Correction needed: Add a currency to opportunities and total each currency separately.
 - Evidence: app.js lines 166, 187, 244
 - Confidence: Confirmed in source
-- FILES CHANGED: public/app.js
-- WHAT CHANGED AND WHY: Each currency is totalled separately.
-- TEST: tests/dev/stage1-ui.test.js
-- RESULT: Pass. Fails on old code
-- STILL NEEDED: Opportunities still need their own currency column (Stage 4)
+- FILES CHANGED: 20261228100000_crm_core.sql, public/workspace.js
+- WHAT CHANGED AND WHY: Opportunities now have their own currency. Every total is per currency.
+- TEST: stage1-ui, stage4-7-db
+- RESULT: Pass
+- STILL NEEDED: Release approval
 
 ### WSM-015: Academy has no lessons
-- Correction status: OPEN
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Original finding: PARTIALLY IMPLEMENTED
 - Existing: 12 outlines only.
 - Cause: Content never written.
 - Correction needed: Write 12 lessons, exercises and progress tracking.
 - Evidence: Live app
 - Confidence: Seen in live app; source cause not confirmed
+- FILES CHANGED: lib/academy.js, public/workspace.js
+- WHAT CHANGED AND WHY: Twelve written lessons with an exercise and a quiz marked by the server. Later lessons follow the plan. There are no videos, and the page no longer says so.
+- TEST: stage3-9-ui, stage4-9-server
+- RESULT: Pass
+- STILL NEEDED: Release approval
 
 ### WSM-016: Free plan limits disagree
-- Correction status: PARTLY CORRECTED IN DEVELOPMENT
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Original finding: IMPLEMENTED BUT DEFECTIVE
 - Existing: The server enforces 50/50/50/10/15; README says 100/100/25/20/25.
 - Cause: README is out of date.
 - Correction needed: Use one shared plan file for server, page and documentation.
 - Evidence: server.js; README
 - Confidence: Confirmed in source
-- FILES CHANGED: supabase/migrations/20261227110000_plan_limits_and_ai_usage.sql
-- WHAT CHANGED AND WHY: One limits table drives the database, server and usage page. The README still shows old numbers.
-- TEST: stage2-access (every plan, every record type)
+- FILES CHANGED: README.md
+- WHAT CHANGED AND WHY: One limits table drives the database, server and usage page. The README now repeats the same numbers.
+- TEST: stage2-access
 - RESULT: Pass
-- STILL NEEDED: README update
+- STILL NEEDED: Release approval
 
 ### WSM-017: System setup details are public
 - Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
@@ -453,31 +492,46 @@ The 20 Stage 2 server tests were also run on the Stage 1 server: 19 failed there
 - STILL NEEDED: Set WSM_PLATFORM_ADMIN_USER_IDS at release
 
 ### WSM-018: No account deletion or full data export
-- Correction status: OPEN
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Original finding: NOT IMPLEMENTED
 - Existing: No server route exists. Only contacts can be exported.
 - Cause: Never built.
 - Correction needed: Self-service export and deletion that keeps lawful payment records.
 - Evidence: server.js
 - Confidence: Confirmed in source
+- FILES CHANGED: lib/features.js, 20261228130000_account_and_academy.sql
+- WHAT CHANGED AND WHY: Download account data or the whole workspace; delete a workspace or account after a fresh password check. Payment records are kept.
+- TEST: stage3-9-ui, stage4-9-server, stage10-journey
+- RESULT: Pass
+- STILL NEEDED: Release approval; owner to decide retention periods
 
 ### WSM-019: No saved time zone
-- Correction status: OPEN
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Original finding: NOT IMPLEMENTED
 - Existing: Dates use the browser time zone. The user_preferences table exists in SQL files but not in production.
 - Cause: Migration not applied; no screen.
 - Correction needed: Saved time zone per user, used for due dates and reminders.
 - Evidence: app.js line 25; live table list
 - Confidence: Confirmed in source
+- FILES CHANGED: public/app.js, 20261228100000_crm_core.sql
+- WHAT CHANGED AND WHY: Time zone, language, format and currency are saved to the account and followed on every device. Due dates are read and shown in the chosen zone.
+- TEST: stage3-9-ui
+- RESULT: Pass
+- STILL NEEDED: Release approval
 
 ### WSM-020: Slow data loading
-- Correction status: OPEN
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Original finding: SECURITY OR PERFORMANCE RISK
 - Existing: 1.6 to 4.3 seconds a request.
 - Cause: Likely: every record request makes two extra remote checks (user, then membership), and five lists load separately.
 - Correction needed: Verify sign-in tokens locally and load lists together.
 - Evidence: server.js; live timings
 - Confidence: Seen in live app; source cause not confirmed
+- FILES CHANGED: public/app.js, lib/features.js, 20261228140000_read_speed.sql
+- WHAT CHANGED AND WHY: Pages ask only for what they show. With 100,000 contacts on a test computer: first page 24 ms, dashboard totals about 0.6 s, search everything about 1.2 s in the database.
+- TEST: dev/performance.sh
+- RESULT: Pass
+- STILL NEEDED: Release approval; production speed is not measured, and the free Render plan still sleeps
 
 ### WSM-030: Deleting a user erases payment records
 - Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
@@ -508,18 +562,18 @@ The 20 Stage 2 server tests were also run on the Stage 1 server: 19 failed there
 - STILL NEEDED: Your approval to back up and migrate production, then release. Existing production records were not checked for bad links
 
 ### WSM-037: Records cannot be deleted and members cannot be removed
-- Correction status: PARTLY CORRECTED IN DEVELOPMENT
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Original finding: BACKEND IMPLEMENTED: UI NOT COMPLETED
 - Existing: No delete button exists. No route removes a member or changes a role.
 - Cause: Never built.
 - Correction needed: Add both, with confirmation.
 - Evidence: app.js; server.js
 - Confidence: Confirmed in source
-- FILES CHANGED: supabase/migrations/20261227120000_roles_and_team.sql; server.js; public/app.js
-- WHAT CHANGED AND WHY: Change a role, remove a person, leave a workspace. The last owner is protected.
-- TEST: stage2-access, stage2-server, stage2-ui
+- FILES CHANGED: public/workspace.js, lib/features.js
+- WHAT CHANGED AND WHY: Records can be deleted by roles that are allowed to, after a confirmation. Members can be removed or can leave.
+- TEST: stage3-9-ui, stage2-ui, stage2-access
 - RESULT: Pass
-- STILL NEEDED: Delete buttons for records are still missing
+- STILL NEEDED: Release approval
 
 ### WSM-038: Invitation faults
 - Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
@@ -536,13 +590,18 @@ The 20 Stage 2 server tests were also run on the Stage 1 server: 19 failed there
 - STILL NEEDED: Your approval to back up and migrate production, then release
 
 ### WSM-039: Four offered currencies are rejected
-- Correction status: OPEN
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Original finding: IMPLEMENTED BUT DEFECTIVE
 - Existing: NZD, CHF, INR and ZAR can be picked for a workspace but the server refuses them.
 - Cause: Different lists in page, server and database.
 - Correction needed: One shared list.
 - Evidence: Live form; server.js; SQL
 - Confidence: Confirmed in source
+- FILES CHANGED: lib/currencies.js, 20261228100000_crm_core.sql
+- WHAT CHANGED AND WHY: One currency list is enforced by the database and used by the pages.
+- TEST: stage4-9-server, stage3-9-ui
+- RESULT: Pass
+- STILL NEEDED: Release approval
 
 ### WSM-040: Most production errors are not logged
 - Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
@@ -649,7 +708,7 @@ The 20 Stage 2 server tests were also run on the Stage 1 server: 19 failed there
 - WHAT CHANGED AND WHY: 162 tests run the real server, database rules and pages. npm test now runs these.
 - TEST: Full run
 - RESULT: 162 of 162 pass
-- STILL NEEDED: 13 older test files only search the source for phrases, and many contradict the app. Retire them
+- STILL NEEDED: Your decision: 13 older test files, billing-pricing.js and the root app.js are unused. They are kept until you agree to delete them
 
 ### WSM-056: Signed-out visitors hold full table permissions
 - Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
@@ -670,31 +729,46 @@ The 20 Stage 2 server tests were also run on the Stage 1 server: 19 failed there
 # LOW
 
 ### WSM-021: Internal wording is shown to customers
-- Correction status: OPEN
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Original finding: IMPLEMENTED BUT DEFECTIVE
 - Existing: "online_buyer", "Feature group B", public Implementation register.
 - Cause: Raw values printed.
 - Correction needed: Plain labels; register for owner only.
 - Evidence: Live app
 - Confidence: Seen in live app; source cause not confirmed
+- FILES CHANGED: public/app.js, public/workspace.js, public/index.html
+- WHAT CHANGED AND WHY: Plain labels everywhere. The internal implementation register page is removed from the app; this document replaces it.
+- TEST: stage3-9-ui
+- RESULT: Pass
+- STILL NEEDED: Release approval
 
 ### WSM-022: Search & filtering is listed twice in the in-app register
-- Correction status: OPEN
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Original finding: IMPLEMENTED BUT DEFECTIVE
 - Existing: Duplicate row.
 - Cause: Duplicate entry.
 - Correction needed: Remove it.
 - Evidence: Live app
 - Confidence: Seen in live app; source cause not confirmed
+- FILES CHANGED: public/app.js
+- WHAT CHANGED AND WHY: That in-app register page is removed.
+- TEST: stage3-9-ui
+- RESULT: Pass
+- STILL NEEDED: Release approval
 
 ### WSM-023: Getting started is marked Implemented but is a placeholder
-- Correction status: OPEN
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Original finding: IMPLEMENTED BUT DEFECTIVE
 - Existing: Wrong label.
 - Cause: Status typed by hand.
 - Correction needed: Build the page (WSM-008) and correct the label.
 - Evidence: app.js line 37
 - Confidence: Confirmed in source
+- FILES CHANGED: public/workspace.js
+- WHAT CHANGED AND WHY: Getting started ticks steps from real records.
+- TEST: stage3-9-ui, stage10-journey
+- RESULT: Pass
+- STILL NEEDED: Release approval
 
 ### WSM-050: Dependency versions are not locked
 - Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
@@ -742,18 +816,121 @@ The 20 Stage 2 server tests were also run on the Stage 1 server: 19 failed there
 
 ### WSM-059: Some buttons are shown to roles that cannot use them
 - Severity: LOW
-- Correction status: OPEN
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Existing: A salesperson sees Add product, for example. The database refuses it with a clear message and nothing changes.
 - Correction needed: Hide buttons by role.
+- FILES CHANGED: public/workspace.js
+- WHAT CHANGED AND WHY: Add, edit, delete and manage buttons follow the same permission table the database uses.
+- TEST: stage3-9-ui
+- RESULT: Pass
+- STILL NEEDED: Release approval
 
 ### WSM-060: Plan checks are slow to fail during a database outage
 - Severity: LOW
-- Correction status: OPEN
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
 - Existing: The database library retries for about 7 seconds before the user sees "please try again".
 - Correction needed: Shorter retry.
+- FILES CHANGED: server.js
+- WHAT CHANGED AND WHY: One quick retry replaces the 7-second wait.
+- TEST: stage1-ui, stage10-journey
+- RESULT: Pass
+- STILL NEEDED: Release approval
 
 ### WSM-061: An unused second price list remains in the code
 - Severity: LOW
 - Correction status: OPEN
 - Existing: billing-pricing.js is no longer used by the server; only an old test reads it.
 - Correction needed: Remove it together with the old tests.
+
+# FOUND AND CORRECTED DURING STAGES 3 TO 10
+WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tests before any commit.
+
+### WSM-062: STOP with a full stop or space was not recognised as an opt-out
+- Severity: HIGH
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: 20261228120000_whatsapp_inbox.sql
+- WHAT CHANGED AND WHY: Punctuation is ignored.
+- TEST: stage4-7-db
+- RESULT: Pass
+- STILL NEEDED: Release approval
+
+### WSM-063: People who had posted in a team space could not close their account
+- Severity: MEDIUM
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: 20261228130000_account_and_academy.sql
+- WHAT CHANGED AND WHY: Their posts stay, without a name.
+- TEST: stage4-7-db
+- RESULT: Pass
+- STILL NEEDED: Release approval
+
+### WSM-064: Searching "Person 0007" returned almost everyone
+- Severity: MEDIUM
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: 20261228100000_crm_core.sql
+- WHAT CHANGED AND WHY: Digits count as a phone number only when the whole search looks like one.
+- TEST: stage3-9-ui
+- RESULT: Pass
+- STILL NEEDED: Release approval
+
+### WSM-065: Choosing a product in an order left its price at 0
+- Severity: HIGH
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: public/workspace.js
+- WHAT CHANGED AND WHY: The price is filled in.
+- TEST: stage3-9-ui
+- RESULT: Pass
+- STILL NEEDED: Release approval
+
+### WSM-066: A contact file was imported twice at the same time
+- Severity: MEDIUM
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: public/app.js, public/workspace.js
+- WHAT CHANGED AND WHY: One listener instead of two.
+- TEST: stage3-9-ui
+- RESULT: Pass
+- STILL NEEDED: Release approval
+
+### WSM-067: The password box opened behind the delete form and could not be used
+- Severity: HIGH
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: public/app.js
+- WHAT CHANGED AND WHY: It opens inside the form that asked for it.
+- TEST: stage3-9-ui
+- RESULT: Pass
+- STILL NEEDED: Release approval
+
+### WSM-068: Buttons never stop moving, which makes them hard to press
+- Severity: LOW
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: public/workspace.css
+- WHAT CHANGED AND WHY: Buttons in forms, tables and dialogs stay still. The rest keep the moving style.
+- TEST: stage3-9-ui
+- RESULT: Pass
+- STILL NEEDED: Release approval
+
+### WSM-069: The dashboard could not be read in the dark look, and grey text was too faint
+- Severity: MEDIUM
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: public/workspace.css
+- WHAT CHANGED AND WHY: Dark colours added; grey text darkened to at least 3 to 1.
+- TEST: stage10-screens
+- RESULT: Pass
+- STILL NEEDED: Release approval
+
+### WSM-070: Automations used "order 1" instead of the customer name, and failed on older orders
+- Severity: MEDIUM
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: 20261228110000_operations.sql
+- WHAT CHANGED AND WHY: {name} is the customer.
+- TEST: stage10-journey
+- RESULT: Pass
+- STILL NEEDED: Release approval
+
+### WSM-071: Search and totals were very slow in the largest workspaces
+- Severity: MEDIUM
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: 20261228140000_read_speed.sql
+- WHAT CHANGED AND WHY: Access is checked once per query, and links have indexes. Search everything went from 7.8 s to 1.2 s.
+- TEST: dev/performance.sh, tenant-isolation, stage2-access
+- RESULT: Pass
+- STILL NEEDED: Release approval

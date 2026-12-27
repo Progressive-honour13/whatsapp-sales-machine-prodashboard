@@ -21,19 +21,25 @@ A backup that has not been restored is not a backup. Use an empty PostgreSQL 17 
 
 If sign-in accounts fail to restore because Supabase has more columns than the test copy, stop and tell Claude the message. It contains no password.
 
-## Part 3: Billing migration (needs separate approval)
+## Part 3: Database upgrade (needs separate approval)
 Order matters. Run each file only if the one before it succeeded. Each file is all-or-nothing.
 1. supabase/migrations/20261227100000_workspace_billing.sql
 2. supabase/migrations/20261227110000_plan_limits_and_ai_usage.sql
 3. supabase/migrations/20261227120000_roles_and_team.sql
-4. Release the new server straight afterwards. Between steps 3 and 4 the old server still works, but team roles already apply.
+4. supabase/migrations/20261228100000_crm_core.sql
+5. supabase/migrations/20261228110000_operations.sql
+6. supabase/migrations/20261228120000_whatsapp_inbox.sql
+7. supabase/migrations/20261228130000_account_and_academy.sql
+8. supabase/migrations/20261228140000_read_speed.sql
+9. Release the new server straight afterwards. Today's live server was tested on the upgraded database: reading, adding, editing, team pages and new workspaces all work. From step 3, team roles already apply.
 
 Before step 1, confirm production still matches the baseline: run dev/fingerprint.sql (read-only) and compare it with tests/dev/production-parity.test.js. If any line differs, stop.
 
-What people will notice: sales, support and other roles can no longer delete records; auditors become read-only; owners see their whole team. Workspaces over a limit keep everything but cannot add more.
+What people will notice: sales, support and other roles can no longer delete records; auditors become read-only; owners see their whole team. Workspaces over a limit keep everything but cannot add more. Existing workspaces start with country NG and time zone Africa/Lagos, which owners can change.
 
 ## Part 4: Undo
-Run the matching files in supabase/rollback in REVERSE order (120000, 110000, 100000), then roll Render back to the previous deploy. Tested: this returns exactly today's structure. The last file refuses to run once a payment is recorded, so payment records cannot be erased by accident. After that point, fix forward or restore the backup.
+First roll Render back to the previous deploy. That alone is usually enough, because the old server works on the new database.
+To undo the database too, run the matching files in supabase/rollback in REVERSE order, starting with 20261228140000. Tested: this returns exactly today's structure. The files for notes, orders, documents, tickets and team posts refuse to run once customers have used those features, so their work cannot be erased by accident. The last file refuses to run once a payment is recorded, so payment records cannot be erased by accident. After that point, fix forward or restore the backup.
 
 ## Part 5: Opening checkout (needs separate approval)
 1. Use Paystack TEST keys on a separate test site first, and complete one test purchase and one test refund.
