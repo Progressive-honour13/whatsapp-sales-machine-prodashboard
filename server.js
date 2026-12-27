@@ -58,7 +58,7 @@ const schemas={
 const STAMPED=new Set(['products','message_templates']);
 const tables=new Set(Object.keys(schemas));
 function decodeURIComponentSafe(v){try{return decodeURIComponent(v)}catch{return '/.invalid'}}
-app.get('/api/health',(_req,res)=>res.json({ok:true,name:'WhatsApp Sales Machine Pro',version:'0.12.0-dev',backend:configured?'supabase-configured':'supabase-needs-configuration'}));
+app.get('/api/health',(_req,res)=>res.json({ok:true,name:'WhatsApp Sales Machine Pro',version:'0.13.0-dev',backend:configured?'supabase-configured':'supabase-needs-configuration'}));
 const NO_SESSION={persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},verified=new Map();
 const tokenClaims=token=>{try{return JSON.parse(Buffer.from(token.split('.')[1],'base64url').toString())}catch{return {}}};
 async function auth(req,res,next){
