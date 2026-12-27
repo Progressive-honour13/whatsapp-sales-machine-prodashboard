@@ -1,6 +1,6 @@
 // The whole path: signed-in user -> our server -> simulated Paystack and AI -> the real database rules. No real payments.
-import test,{after} from 'node:test';import assert from 'node:assert/strict';import crypto from 'node:crypto';import {startRig,plan} from '../../dev/rig.mjs';import {uid} from '../../dev/db.mjs';
-const rigs=[],rig=async(o={})=>{const r=await startRig({env:{WSM_CHECKOUT_ENABLED:'true'},...o});rigs.push(r);return r};after(()=>Promise.all(rigs.map(r=>r.stop())));
+import test,{afterEach} from 'node:test';import assert from 'node:assert/strict';import crypto from 'node:crypto';import {startRig,plan} from '../../dev/rig.mjs';import {uid} from '../../dev/db.mjs';
+const rigs=[],rig=async(o={})=>{const r=await startRig({env:{WSM_CHECKOUT_ENABLED:'true'},...o});rigs.push(r);return r};afterEach(()=>Promise.all(rigs.splice(0).map(r=>r.stop())));
 const init=(r,p,u=1,extra={})=>r.call(u,'POST','/api/billing/initialize',{product_code:p,...extra}),status=(r,u=1)=>r.call(u,'GET','/api/billing/status').then(x=>x.json),verify=(r,ref,u=1)=>r.call(u,'POST','/api/billing/verify',{reference:ref});
 const charge=(r,ref,x={})=>r.hook('charge.success',{reference:ref,...x});
 test('buying: quote, checkout, Paystack confirms, plan opens for the whole workspace only',async()=>{const r=await rig();const q=(await r.call(1,'POST','/api/billing/quote',{product_code:'growth_monthly'})).json;assert.equal(q.chargeKobo,1500000);assert.equal(q.sources,undefined);
