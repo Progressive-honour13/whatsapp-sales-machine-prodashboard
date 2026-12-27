@@ -53,3 +53,21 @@ ok "page counts saved 40 times at once" "$(q "select n from site_counts where me
 q "insert into site_referrers(user_id,code) values('$U','abcdefgh')"
 for n in $(seq 45 59); do psql -XqAt -c "$svc select site_welcome(('00000000-0000-4000-8000-'||lpad('$n',12,'0'))::uuid,'abcdefgh','one-network')" >/dev/null 2>&1 & done; wait
 ok "15 new accounts from one network at once: 2 count, 13 wait for a check" "$(q "select count(*) filter(where status='counted')||'/'||count(*) filter(where status='held') from site_signups")" 2/13
+# Website sales
+q "update com_settings set value='{\"membership\":true,\"advertising\":true,\"directory\":true,\"academy\":true,\"product\":true,\"affiliate\":true}' where key='lines'; insert into com_offers(id,line,code,title,status,amount_kobo,duration_days,level,refund_days) values('00000000-0000-4000-8000-000000000901','membership','race','Race membership','active',350000,30,'premium',7)"
+O=00000000-0000-4000-8000-000000000901
+order(){ q "$svc select com_order('00000000-0000-4000-8000-$(printf %012d "$1")','$O',null,'$2',350000)->>'ok'" | tail -1; }
+[ "$(order 41 website-one)" = true ]
+par 30 "$svc select wsm_activate_order('website-one',350000,'NGN',now(),false)"
+ok "the same website payment reported 30 times at once opens one membership and is booked once" "$(q "select (select count(*) from com_grants where user_id='00000000-0000-4000-8000-000000000041')||'/'||(select count(*) from com_ledger l join wsm_billing_orders o on o.id=l.order_id where o.reference='website-one')")" 1/1
+for i in $(seq 42 58); do order $i "website-$i" >/dev/null; done
+for i in $(seq 42 58); do psql -XqAt -c "$svc select wsm_activate_order('website-$i',350000,'NGN',now(),false)" >/dev/null 2>&1 & done; wait
+ok "17 buyers paying at once get receipt numbers without gaps or repeats" "$(q "select count(distinct o.invoice_no)=count(*) and max(right(o.invoice_no,5)::int)=(select n from com_counters where series like 'TEST%') and count(*)=(select n from com_counters where series like 'TEST%') from wsm_billing_orders o where o.invoice_no is not null")" t
+par 20 "$svc select wsm_apply_refund('website-refund','website-one',350000)"
+ok "the same website refund reported 20 times is booked once" "$(q "select sum(l.amount_kobo) from com_ledger l join wsm_billing_orders o on o.id=l.order_id where o.reference='website-one'")" 0
+q "insert into com_products(id,slug,kind,title,category,min_rank) values('00000000-0000-4000-8000-000000000902','race-file','guide','Race file','sales',1); insert into com_files(product_id,name,mime,size,sha256,data) values('00000000-0000-4000-8000-000000000902','a.txt','text/plain',1,'x','a'); update com_products set status='published'; update com_tiers set downloads_per_month=5 where code='member'"
+par 30 "$svc select com_take('00000000-0000-4000-8000-000000000059','race-file')"
+ok "30 downloads at once on a limit of 5" "$(q "select count(*) from com_downloads where user_id='00000000-0000-4000-8000-000000000059'")" 5
+q "insert into com_commissions(id,affiliate_user_id,order_id,line,base_kobo,percent,amount_kobo,live,status,due_at) select gen_random_uuid(),'00000000-0000-4000-8000-000000000060',id,'membership',350000,20,70000,false,'approved',now() from wsm_billing_orders where reference='website-42'; insert into com_commission_entries(commission_id,kind,amount_kobo) select id,'earned',70000 from com_commissions"
+for i in $(seq 1 20); do psql -XqAt -c "$svc select com_payout('00000000-0000-4000-8000-000000000060',false,70000,'BANK-$i',null)" >/dev/null 2>&1 & done; wait
+ok "one payout recorded 20 times at once with different references" "$(q "select count(*)||'/'||sum(amount_kobo) from com_payouts")" 1/70000
