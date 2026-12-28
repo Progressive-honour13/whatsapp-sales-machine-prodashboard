@@ -4,11 +4,13 @@ import fs from 'node:fs';
 const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 export const uid=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 // The one correct order. A test fails if a migration file is missing from this list.
-export const MIGRATIONS=['20261227100000_workspace_billing','20261227110000_plan_limits_and_ai_usage','20261227120000_roles_and_team','20261228100000_crm_core','20261228110000_operations','20261228120000_whatsapp_inbox','20261228130000_account_and_academy','20261228140000_read_speed','20261228150000_bulk_capture_assignment','20261229100000_public_site','20261230100000_commerce','20261231100000_dashboards_and_reservations','20261231110000_crm_customisation','20261231120000_payments_quotations_reports','20261231130000_mail','20261231140000_true_history'].map(m=>`supabase/migrations/${m}.sql`);
-export async function openDb({migrations=[],folder,ready=false}={}){ // folder: keep the data on disk. ready: the folder already holds the finished structure.
+export const MIGRATIONS=['20261227100000_workspace_billing','20261227110000_plan_limits_and_ai_usage','20261227120000_roles_and_team','20261228100000_crm_core','20261228110000_operations','20261228120000_whatsapp_inbox','20261228130000_account_and_academy','20261228140000_read_speed','20261228150000_bulk_capture_assignment','20261229100000_public_site','20261230100000_commerce','20261231100000_dashboards_and_reservations','20261231110000_crm_customisation','20261231120000_payments_quotations_reports','20261231130000_mail','20261231140000_true_history','20270101100000_service_fee','20270101110000_academy_courses'].map(m=>`supabase/migrations/${m}.sql`);
+export async function openDb({migrations=[],folder,ready=false,fee=0}={}){ // folder: keep the data on disk. ready: the folder already holds the finished structure.
  const db=new PGlite(folder);
  if(!ready){await db.exec(read('dev/supabase-shim.sql'));await db.exec(read('supabase/baseline/production-2026-12-26.sql'));
- for(const m of migrations)await db.exec(read(m));}
+ for(const m of migrations)await db.exec(read(m));
+ // The older tests check prices, credit and refunds alone, so they run with the service fee at 0. fee:null keeps the real 20 percent, as the test site and the fee tests do.
+ if(fee!==null&&migrations.some(m=>m.includes('service_fee')))await db.query(`update com_settings set value=jsonb_build_object('percent',$1::numeric) where key='service_fee'`,[fee]);}
  // Run one statement as a signed-in user, the way Supabase does.
  db.as=async(user,sql,params=[],role='authenticated')=>{
   await db.query(`select set_config('request.jwt.claim.sub',$1,false),set_config('request.jwt.claim.role',$2,false)`,[user||'',role]);await db.exec(`set role ${role}`);

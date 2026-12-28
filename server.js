@@ -8,17 +8,17 @@ import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { log, requestLog } from './lib/log.js';
 import { rateLimit, clientIp, byUser } from './lib/rate-limit.js';
-import {registerSite} from './lib/site.js';import {registerSiteApi} from './lib/site-api.js';import {registerCommerce} from './lib/commerce.js';import {registerAdmin} from './lib/admin.js';import {registerMail} from './lib/mail.js';
+import {registerSite} from './lib/site.js';import {registerSiteApi} from './lib/site-api.js';import {registerCommerce} from './lib/commerce.js';import {registerAdmin} from './lib/admin.js';import {registerAcademy} from './lib/academy-api.js';import {registerMail} from './lib/mail.js';
 import { registerFeatures, currencyCode, extraSchemas } from './lib/features.js';
 
 const app=express(), root=path.dirname(fileURLToPath(import.meta.url));
-const PORT=Number(process.env.PORT||3000),VERSION='0.18.0-dev';
+const PORT=Number(process.env.PORT||3000),VERSION='0.19.0-dev';
 // Temporary owner-controlled verification mode. Enable only while testing; turn off before public launch.
 const WSM_TEST_MODE=String(process.env.WSM_TEST_MODE||'').toLowerCase()==='true';
 app.disable('x-powered-by');
 // The browser may talk to this site and to its own Supabase project, nowhere else.
 const supabaseOrigin=(()=>{try{return new URL(process.env.SUPABASE_URL).origin}catch{return 'https://*.supabase.co'}})();
-app.use(helmet({contentSecurityPolicy:{directives:{defaultSrc:["'self'"],scriptSrc:["'self'"],styleSrc:["'self'","'unsafe-inline'"],imgSrc:["'self'","data:","https:"],connectSrc:["'self'",supabaseOrigin],fontSrc:["'self'","https:","data:"],objectSrc:["'none'"],frameAncestors:["'none'"]}}}));
+app.use(helmet({contentSecurityPolicy:{directives:{defaultSrc:["'self'"],scriptSrc:["'self'"],styleSrc:["'self'","'unsafe-inline'"],imgSrc:["'self'","data:","https:"],connectSrc:["'self'",supabaseOrigin],fontSrc:["'self'","https:","data:"],mediaSrc:["'self'","https:"],frameSrc:["https://www.youtube-nocookie.com"],objectSrc:["'none'"],frameAncestors:["'none'"]}}}));
 app.use('/api',requestLog);
 // Signed webhooks from Paystack and Meta arrive from few addresses, so they get their own ceiling.
 const generalLimit=rateLimit({name:'requests',max:600,windowMs:60000,key:clientIp}),webhookLimit=rateLimit({name:'webhook calls',max:3000,windowMs:60000,key:clientIp});
@@ -78,6 +78,8 @@ async function auth(req,res,next){
    if(result.error||!result.data?.user){
     if(result.error&&(result.error.name==='AuthRetryableFetchError'||Number(result.error.status)>=500))throw result.error;
     return safe(res,401,'INVALID_SESSION','Your sign-in could not be verified. Refresh the page and sign in again.');}
+   // Every person proves their own address first. Supabase normally refuses the sign-in itself; this holds even if that setting is ever switched off by mistake.
+   if(!result.data.user.email_confirmed_at)return safe(res,403,'EMAIL_NOT_VERIFIED','Please confirm your email address first. Open the link in the email we sent you, or ask for a new one on the sign-in page.');
    data=result.data;if(verified.size>5000)verified.clear();verified.set(key,{user:data.user,until:Math.min(Date.now()+60000,(tokenClaims(token).exp||0)*1000)});
   }
   const db=createClient(process.env.SUPABASE_URL,process.env.SUPABASE_ANON_KEY,{global:{headers:{Authorization:`Bearer ${token}`},fetch:quickFetch},auth:NO_SESSION});
@@ -282,7 +284,7 @@ async function verifyPaystackAndActivate(reference,req=null){
 async function startPaystack({req,res,email,order}){
  const origin=appOrigin();if(!origin||(!/^https:\/\//i.test(origin)&&process.env.NODE_ENV==='production')){log('error','app_origin_missing',{requestId:req.id});safe(res,503,'CHECKOUT_CLOSED',CHECKOUT_CLOSED);return null;}
  try{
-  const result=await providerJson('https://api.paystack.co/transaction/initialize',{method:'POST',signal:AbortSignal.timeout(20000),headers:{Authorization:`Bearer ${process.env.PAYSTACK_SECRET_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({email,amount:order.chargeKobo,currency:'NGN',reference:order.reference,callback_url:`${origin}/app?payment=complete`,metadata:{order_id:order.orderId,product_name:order.label,product:'WhatsApp Sales Machine Pro'}})});
+  const result=await providerJson('https://api.paystack.co/transaction/initialize',{method:'POST',signal:AbortSignal.timeout(20000),headers:{Authorization:`Bearer ${process.env.PAYSTACK_SECRET_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({email,amount:order.totalKobo,currency:'NGN',reference:order.reference,callback_url:`${origin}/app?payment=complete`,metadata:{order_id:order.orderId,product_name:order.label,product:'WhatsApp Sales Machine Pro',price_kobo:order.chargeKobo,service_fee_percent:Number(order.feePercent),service_fee_kobo:order.feeKobo}})});
   if(!result.data?.authorization_url||result.data?.reference!==order.reference)throw new Error('unexpected Paystack response');return result.data.authorization_url;
  }catch(err){log('error','paystack_initialize_failed',{requestId:req.id,error:err});safe(res,502,'PAYSTACK_INITIALIZE_FAILED','Checkout could not be opened. You were not charged. Please try again shortly.');return null;}
 }
@@ -308,7 +310,7 @@ const quoteFail=(res,q)=>safe(res,q.code==='PRODUCT_NOT_AVAILABLE'?422:409,q.cod
 // Shows exactly what will be charged and what will happen, before anyone goes to Paystack.
 app.post('/api/billing/quote',auth,limits.billing,requireWorkspace,requireBillingRole,async(req,res)=>{
  try{const product=String(req.body?.product_code||'');
-  if(product.startsWith('workspace_')){const item=(await rpc('wsm_catalog',{})).find(x=>x.code===product);if(!item)return quoteFail(res,{code:'PRODUCT_NOT_AVAILABLE',message:'This plan is not available.'});return res.json({ok:true,productCode:product,label:item.label,kind:'addon',currency:'NGN',priceKobo:item.amount_kobo,creditKobo:0,chargeKobo:item.amount_kobo});}
+  if(product.startsWith('workspace_')){const item=(await rpc('wsm_catalog',{})).find(x=>x.code===product);if(!item)return quoteFail(res,{code:'PRODUCT_NOT_AVAILABLE',message:'This plan is not available.'});return res.json({ok:true,productCode:product,label:item.label,kind:'addon',currency:'NGN',priceKobo:item.amount_kobo,creditKobo:0,chargeKobo:item.amount_kobo,feePercent:Number(item.fee_percent),feeKobo:item.fee_kobo,totalKobo:item.amount_kobo+item.fee_kobo});}
   const q=await rpc('wsm_quote',{p_workspace:req.activeWorkspaceId,p_product:product});if(!q.ok)return quoteFail(res,q);delete q.sources;return res.json(q);}
  catch(err){log('error','quote_failed',{requestId:req.id,error:err.reason||err});return safe(res,503,'BILLING_UNAVAILABLE',PLAN_UNKNOWN);}
 });
@@ -318,7 +320,8 @@ app.post('/api/billing/initialize',auth,limits.billing,async(req,res,next)=>(awa
  const product=String(req.body?.product_code||''),reference=`wsm_${crypto.randomBytes(16).toString('hex')}`;let order;
  try{
   // The price may have moved since the page was opened. Nobody is charged an amount they did not see.
-  if(req.body?.expected_kobo!==undefined&&!product.startsWith('workspace_')){const q=await rpc('wsm_quote',{p_workspace:req.activeWorkspaceId,p_product:product});if(!q.ok)return quoteFail(res,q);if(Math.abs(Number(q.chargeKobo)-Number(req.body.expected_kobo))>10000)return safe(res,409,'PRICE_CHANGED','The price has changed since you opened this page. Please review it again.');}
+  // expected_kobo is the total on their screen, fee included. It is only compared; the amount is always worked out here.
+  if(req.body?.expected_kobo!==undefined){const addon=product.startsWith('workspace_')&&(await rpc('wsm_catalog',{})).find(x=>x.code===product),q=addon?{ok:true,totalKobo:addon.amount_kobo+addon.fee_kobo}:await rpc('wsm_quote',{p_workspace:req.activeWorkspaceId,p_product:product});if(!q.ok)return quoteFail(res,q);if(!(Math.abs(Number(q.totalKobo)-Number(req.body.expected_kobo))<=(addon?0:10000)))return safe(res,409,'PRICE_CHANGED','The price has changed since you opened this page. Please review it again.');}
   order=await rpc('wsm_create_order',{p_workspace:req.activeWorkspaceId,p_user:req.user.id,p_product:product,p_reference:reference});
  }catch(err){log('error','order_failed',{requestId:req.id,error:err.reason||err});return safe(res,503,'BILLING_UNAVAILABLE',PLAN_UNKNOWN);}
  if(!order.ok)return quoteFail(res,order);
@@ -326,7 +329,7 @@ app.post('/api/billing/initialize',auth,limits.billing,async(req,res,next)=>(awa
   try{const done=await rpc('wsm_activate_order',{p_reference:reference,p_amount_kobo:0,p_currency:'NGN',p_paid_at:new Date().toISOString()});if(!done.activated)throw new Error(done.code);return res.json({activated:true,reference,productCode:product,productName:order.label,amount:0,currency:'NGN',startsAt:done.starts_at,expiresAt:done.expires_at});}
   catch(err){log('error','credit_activation_failed',{requestId:req.id,error:err.reason||err,reference});return safe(res,503,'ENTITLEMENT_ACTIVATION_FAILED','The change could not be completed. You were not charged. Please try again shortly.');}
  }
- const url=await startPaystack({req,res,email,order});if(url)res.json({authorizationUrl:url,reference,productCode:product,productName:order.label,amount:order.chargeKobo,currency:'NGN',renewal:'manual'});
+ const url=await startPaystack({req,res,email,order});if(url)res.json({authorizationUrl:url,reference,productCode:product,productName:order.label,priceKobo:order.chargeKobo,feePercent:Number(order.feePercent),feeKobo:order.feeKobo,amount:order.totalKobo,currency:'NGN',renewal:'manual'});
 });
 app.post('/api/billing/verify',auth,limits.billing,async(req,res)=>{
  try{return res.json(await verifyPaystackAndActivate(String(req.body?.reference||''),req));}
@@ -577,6 +580,7 @@ app.delete('/api/data/:table/:id',async(req,res)=>{
 const site=registerSite({app,rpc,adminDb,log,on,rateLimit,clientIp,appOrigin,safe,plansOpen:()=>on('WSM_CHECKOUT_ENABLED')});
 const kit=registerSiteApi({app,auth,requirePlatformAdmin,rpc,adminDb,log,safe,rateLimit,byUser,clientIp,site,appOrigin});
 registerCommerce({app,auth,requirePlatformAdmin,rpc,adminDb,log,safe,rateLimit,byUser,site,appOrigin,checkoutState,startPaystack,kit});
+registerAcademy({app,auth,requireWorkspace,requirePlatformAdmin,rpc,adminDb,safe,rateLimit,byUser,kit,site});
 registerAdmin({mail,app,auth,requirePlatformAdmin,rpc,adminDb,checkoutState,site,kit,version:VERSION,admins:()=>idList('WSM_PLATFORM_ADMIN_USER_IDS').size});
 app.use('/api',(_req,res)=>safe(res,404,'API_ROUTE_NOT_FOUND','API route does not exist.'));
 // The browser signs in to the same Supabase project as this server. A fixed file here once pointed every copy of the app, a test site too, at the live project.

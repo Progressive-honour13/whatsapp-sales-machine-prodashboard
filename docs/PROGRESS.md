@@ -2,13 +2,15 @@
 
 Updated 28 December 2026. Read this first when work resumes.
 
-- Current stage: Stages 24 to 32 are finished in development (version 0.18.0-dev). Reports in docs/final-saas-readiness, starting with FINAL-SAAS-HANDOVER-REPORT.md. The production launch was not done and is not approved
+- Current stage: 28 December 2026, version 0.19.0-dev: WSM Service Fee, proof of email ownership, and the 12-course Academy, on staging only. Stages 24 to 32 are in docs/final-saas-readiness. The production launch was not done and is not approved
 - Completed: Stages 0 to 32, as far as possible without the owner's accounts
-- Latest full test run: 28 December 2026, docs/final-saas-readiness/FINAL-TEST-RESULTS.md
+- Latest full test run: 28 December 2026, 0.19.0-dev: 486 passed, 0 failed, 1 skipped (docs/final-saas-readiness/FINAL-TEST-RESULTS.md has the earlier run)
 - Failed tests: none
 - Known open points: docs/final-saas-readiness/FINAL-DEFECT-REGISTER.md
 - Blocked: real Supabase, Render, Paystack, WhatsApp, AI and email; production backup; Windows, Firefox and real phones
 - Staging website: prepared for a new free Render service on 28 December 2026. See docs/STAGING_ON_RENDER.md
+- Academy videos: 0 of 69. docs/academy/VIDEO-PRODUCTION-REGISTER.md and VIDEO-SCRIPTS.md
+- New database steps, never applied to production: 20270101100000_service_fee and 20270101110000_academy_courses. Change prices or orders only through the program: the database refuses to change the price or fee of an order
 - Next action: the owner does the 20 steps in docs/final-saas-readiness/STAGE31-OWNER-ACCEPTANCE-TESTING.md. Then the decisions in FINAL-OWNER-APPROVAL-REGISTER.md, in their order
 
 Practical notes:

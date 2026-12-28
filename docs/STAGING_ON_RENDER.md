@@ -30,6 +30,13 @@ It refuses to start if a real Supabase, Paystack, Meta or mail key is added to i
 
 Render supplies PORT and RENDER_EXTERNAL_URL. The service listens on 0.0.0.0 at that port.
 
+## What is new in 0.19.0-dev
+
+- WSM Service Fee of 20 percent on every plan and purchase paid online. The administrator can change it under Commercial settings
+- Every account must confirm its own email address. Links have a time limit and work once. The test mailbox has a button that makes a link too old
+- The Academy has 12 courses and 69 written lessons. No video exists yet, and the pages say so
+- Student progress is saved in the staging database, so it is lost whenever the free service sleeps or restarts
+
 ## Opening it
 
 1. In Render, open wsm-pro-staging, then Environment. Show STAGING_ACCESS_CODE and copy it
@@ -50,6 +57,6 @@ To shut everybody out, change the code in Render. The test passwords change with
 This is the closer rehearsal. It needs a separate, empty Supabase project. The free plan allows two active projects, and both places are used today.
 
 1. Make the project. Never use the live one
-2. Put in the baseline and then the 16 migrations in the order of dev/db.mjs
+2. Put in the baseline and then the 18 migrations in the order of dev/db.mjs
 3. Make another Render service with the build command npm ci and the start command npm start
 4. Add SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY and APP_ORIGIN in Render, never in GitHub. The other settings are in PRODUCTION_CONFIGURATION.md

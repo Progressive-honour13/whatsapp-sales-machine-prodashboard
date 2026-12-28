@@ -31,7 +31,7 @@ API_KEY, COHERE_API_KEY, GEMINI_API_KEY, GEMINI_MODEL, OPENAI_API_KEY, PAYSTACK_
 Remove them with the release, and cancel any key you do not use elsewhere.
 
 ## Release
-Follow docs/BACKUP_AND_MIGRATION_RUNBOOK.md. This version needs all sixteen database files first. Without them most pages answer "please try again shortly".
+Follow docs/BACKUP_AND_MIGRATION_RUNBOOK.md. This version needs all eighteen database files first. Without them most pages answer "please try again shortly".
 
 ## Supabase, Authentication, URL Configuration
 Add your site address followed by /app to the allowed redirect addresses. Password-reset and sign-up links open there. Keep the plain site address too. Not checked on production.
@@ -49,3 +49,14 @@ The browser now gets SUPABASE_URL and SUPABASE_ANON_KEY from the server at /conf
 4. Set WSM_SITE_INDEXING to true
 5. In Search Console, open Sitemaps and submit sitemap.xml
 6. After a few days, look at Pages for problems. New sites often take weeks to appear
+
+## Email ownership, from 0.19.0-dev
+
+1. In Supabase, open Authentication, Sign In / Providers, Email. Switch on Confirm email. Without it, addresses are not proven. The administration shows this under System health
+2. Email link time: 3600 seconds is right for password links. Supabase uses one setting for both kinds
+3. Under SMTP Settings, connect your mail service. A Gmail account may be used to try it. It sends the emails; it never confirms anybody else's address
+4. Test with an address that is not yours, on a phone, before the launch
+
+## WSM Service Fee
+
+The rate is in the database, 20 percent after the step 20270101100000_service_fee. The administrator changes it under Commercial settings. Ask your adviser how VAT applies to the fee.

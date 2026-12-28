@@ -3,9 +3,9 @@ import crypto from 'node:crypto';
 import {openDb,seed,uid,MIGRATIONS} from './db.mjs';import {startSupabase,token} from './fake-supabase.mjs';
 const port=()=>new Promise(r=>{const s=net.createServer().listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>r(p))})});
 export const dir=process.env.SERVER_DIR||path.resolve(new URL('..',import.meta.url).pathname);
-export async function startRig({env={},migrations=MIGRATIONS,before}={}){
- const db=await openDb({migrations}),ids=await seed(db);if(before)await before(db,ids);
- const sb=await startSupabase(db),p=await port(),mock=path.join(fs.mkdtempSync(path.join(os.tmpdir(),'wsm-')),'calls');fs.writeFileSync(mock,'');
+export async function startRig({env={},migrations=MIGRATIONS,before,fee,signIn}={}){
+ const db=await openDb({migrations,fee}),ids=await seed(db);if(before)await before(db,ids);
+ const sb=await startSupabase(db,signIn?{signIn:await signIn(db)}:{}),p=await port(),mock=path.join(fs.mkdtempSync(path.join(os.tmpdir(),'wsm-')),'calls');fs.writeFileSync(mock,'');
  const child=spawn(process.execPath,['--import',new URL('./mock-providers.mjs',import.meta.url).href,'server.js'],{cwd:dir,env:{PATH:process.env.PATH,PORT:p,NODE_ENV:'production',MOCK_LOG:mock,SUPABASE_URL:sb.url,SUPABASE_ANON_KEY:'local-anon-key',SUPABASE_SERVICE_ROLE_KEY:sb.service,PAYSTACK_SECRET_KEY:'local-paystack',WHATSAPP_ACCESS_TOKEN:'local-wa',WHATSAPP_PHONE_NUMBER_ID:'1',TINYFISH_API_KEY:'local-tf',WHATSAPP_VERIFY_TOKEN:'local-verify',META_APP_SECRET:'local-meta',WSM_CHANNEL_KEY:'ab'.repeat(32),APP_ORIGIN:`https://wsm.example.test`,...env}});
  let logs='';child.stdout.on('data',d=>logs+=d);child.stderr.on('data',d=>logs+=d);
  const base=`http://127.0.0.1:${p}`;for(let i=0;i<100;i++){try{await fetch(base+'/api/health');break}catch{await new Promise(r=>setTimeout(r,80))}}
@@ -19,4 +19,4 @@ export async function startRig({env={},migrations=MIGRATIONS,before}={}){
 // Give a workspace a plan through the real order and activation functions.
 let k=0;export const plan=async(db,workspace,user,product)=>{const reference=`seed_ref_${++k}_${Date.now()}`,as=(sql,a)=>db.as('',sql,a,'service_role');
  const o=(await as('select wsm_create_order(p_workspace=>$1,p_user=>$2,p_product=>$3,p_reference=>$4) v',[workspace,uid(user),product,reference])).rows[0].v;if(!o.ok)throw Error(JSON.stringify(o));
- const a=(await as('select wsm_activate_order(p_reference=>$1,p_amount_kobo=>$2,p_currency=>$3) v',[reference,o.chargeKobo,'NGN'])).rows[0].v;if(!a.activated)throw Error(JSON.stringify(a));return {...o,...a}};
+ const a=(await as('select wsm_activate_order(p_reference=>$1,p_amount_kobo=>$2,p_currency=>$3) v',[reference,o.totalKobo??o.chargeKobo,'NGN'])).rows[0].v;if(!a.activated)throw Error(JSON.stringify(a));return {...o,...a}};

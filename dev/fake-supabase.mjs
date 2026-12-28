@@ -6,12 +6,12 @@ export const token=(n,fresh)=>`eyJhbGciOiJub25lIn0.${Buffer.from(JSON.stringify(
 const SERVICE='local-service-key';const q=s=>'"'+s.replace(/"/g,'""')+'"';
 // signIn: a full local sign-in service (dev/test-site/sign-in.mjs) instead of the five fixed test users. port and secret: fixed values for a test site.
 export async function startSupabase(db,{signIn,port=0,secret=SERVICE}={}){
- const state={down:false,calls:[],mails:[],waiting:new Set()};let chain=Promise.resolve();
+ const state={unconfirmed:new Set(),down:false,calls:[],mails:[],waiting:new Set()};let chain=Promise.resolve();
  const handle=async(req,body)=>{
   const url=new URL(req.url,'http://x'),bearer=(req.headers.authorization||'').replace('Bearer ','');
   const n=[1,2,3,4,5,6,7,8,9].find(i=>token(i)===bearer||token(i,true)===bearer),service=bearer===secret;
   if(signIn){const x=await signIn.answer(req,url,body,bearer,service);if(x)return x}
-  const user=signIn?await signIn.user(bearer):n&&{id:uid(n),aud:'authenticated',role:'authenticated',email:`user${n}@example.test`,user_metadata:{},app_metadata:{},created_at:'2026-01-01T00:00:00Z'};
+  const user=signIn?await signIn.user(bearer):n&&{id:uid(n),aud:'authenticated',role:'authenticated',email:`user${n}@example.test`,user_metadata:{},app_metadata:{},created_at:'2026-01-01T00:00:00Z',email_confirmed_at:state.unconfirmed.has(n)?null:'2026-01-01T00:00:00Z'};
   if(url.pathname==='/auth/v1/user'&&req.method==='GET')return user&&(await db.query('select 1 from auth.users where id=$1',[user.id])).rows.length?[200,user]:[401,{message:'invalid token'}];
   // A new account must confirm its address first, like the real service. state.confirm is what opening the emailed link does.
   if(url.pathname==='/auth/v1/signup'){const b=JSON.parse(body||'{}'),m=/^user(\d)@/.exec(b.email||'');if(!m)return [400,{code:'validation_failed',message:'Unable to validate email address'}];state.waiting.add(+m[1]);state.mails.push(['signup',b.email]);await db.query('insert into auth.users(id,email) values($1,$2) on conflict do nothing',[uid(+m[1]),b.email]);return [200,{id:uid(+m[1]),aud:'authenticated',email:b.email,user_metadata:b.data||{},app_metadata:{},identities:[]}];}
@@ -20,6 +20,7 @@ export async function startSupabase(db,{signIn,port=0,secret=SERVICE}={}){
   if(url.pathname==='/auth/v1/token'){const m=/^user(\d)@/.exec(JSON.parse(body||'{}').email||'');return m?[200,{access_token:token(+m[1],true),token_type:'bearer',expires_in:3600,expires_at:4102444800,refresh_token:'r',user:{id:uid(+m[1]),aud:'authenticated',role:'authenticated',email:`user${m[1]}@example.test`,user_metadata:{},app_metadata:{}}}]:[400,{message:'Invalid login'}];}
   if(/^\/auth\/v1\/admin\/users\//.test(url.pathname)&&req.method==='DELETE'){if(!service)return [403,{message:'no'}];await db.query('delete from auth.users where id=$1',[url.pathname.split('/').pop()]);return [200,{}];}
   if(url.pathname==='/auth/v1/user'&&req.method==='PUT')return [200,user];
+  if(url.pathname==='/auth/v1/settings')return [200,{mailer_autoconfirm:Boolean(state.autoconfirm)}];
   if(url.pathname.startsWith('/auth/'))return [200,{}];
   if(state.down)return [503,{message:'database unavailable',code:'53300'}];
   const role=service?'service_role':user?'authenticated':'anon',run=(sql,p)=>db.as(user?.id||'',sql,p,role);
