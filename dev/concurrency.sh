@@ -71,3 +71,19 @@ ok "30 downloads at once on a limit of 5" "$(q "select count(*) from com_downloa
 q "insert into com_commissions(id,affiliate_user_id,order_id,line,base_kobo,percent,amount_kobo,live,status,due_at) select gen_random_uuid(),'00000000-0000-4000-8000-000000000060',id,'membership',350000,20,70000,false,'approved',now() from wsm_billing_orders where reference='website-42'; insert into com_commission_entries(commission_id,kind,amount_kobo) select id,'earned',70000 from com_commissions"
 for i in $(seq 1 20); do psql -XqAt -c "$svc select com_payout('00000000-0000-4000-8000-000000000060',false,70000,'BANK-$i',null)" >/dev/null 2>&1 & done; wait
 ok "one payout recorded 20 times at once with different references" "$(q "select count(*)||'/'||sum(amount_kobo) from com_payouts")" 1/70000
+# Advert places: three places, twenty-five buyers
+F=00000000-0000-4000-8000-000000000903; pad(){ printf '00000000-0000-4000-8000-%012d' "$1"; }
+q "insert into com_offers(id,line,code,title,status,amount_kobo,duration_days,refund_days,format,placement,slots) values('$F','advertising','race-ad','Home page, three places','active',500000,30,7,'featured','home',3);
+insert into com_advertisers(user_id,business_name,website,contact_name,about,status) select ('00000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,'Buyer '||n,'https://race.test','Ada','We make boxes for shops.','approved' from generate_series(20,44) n;
+insert into site_campaigns(id,advertiser,advertiser_user_id,offer_id,billing,format,placement,title,body,target_url,starts_on,ends_on,status,approval_reference,approval_holder,approval_issued_on,approval_expires_on,approval_checked_on) select ('00000000-0000-4000-8000-'||lpad((2000+n)::text,12,'0'))::uuid,'Buyer '||n,('00000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,'$F','paid','featured','home','Advert number '||n,'Text','https://race.test/'||n,com_today(),com_today()+29,'approved','ASP/1','Buyer',com_today()-3,com_today()+300,com_today() from generate_series(20,44) n"
+for i in $(seq 20 44); do psql -XqAt -c "$svc select com_order('$(pad $i)','$F','$(pad $((2000+i)))','advert-race-$i',500000)" >/dev/null 2>&1 & done; wait
+ok "25 buyers open the payment page for 3 advert places at once: 3 hold a place" "$(q "select count(*) filter(where status='held')||'/'||count(*) from com_ad_reservations")" 3/3
+ok "the 22 others have no order they could pay" "$(q "select count(*) from wsm_billing_orders where reference like 'advert-race-%'")" 3
+q "update com_ad_reservations set expires_at=now()-interval '1 minute'"
+for i in $(seq 20 44); do psql -XqAt -c "$svc select com_order('$(pad $i)','$F','$(pad $((2000+i)))','advert-late-$i',500000)" >/dev/null 2>&1 & done; wait
+ok "after the holds end, three new buyers can hold the places" "$(q "select count(*) filter(where status='held')||'/'||count(*) filter(where status='expired') from com_ad_reservations")" 3/3
+for ref in $(q "select reference from wsm_billing_orders where line='advertising'"); do for n in 1 2 3; do psql -XqAt -c "$svc select wsm_activate_order('$ref',500000,'NGN',now(),false)" >/dev/null 2>&1 & done; done; wait
+ok "early and late buyers all pay at the same moment, three times each: 3 adverts run, never more" "$(q "select count(*) from site_campaigns where paid_order_id is not null")" 3
+ok "every other payment waits for the owner, to be refunded" "$(q "select count(*) filter(where status='paid')||' paid, '||count(*) filter(where status='review')||' held' from wsm_billing_orders where line='advertising'")" "$(q "select '3 paid, '||(count(*)-3)||' held' from wsm_billing_orders where line='advertising'")"
+ok "no day has more than three paid adverts" "$(q "select com_taken('$F',com_today(),com_today()+29)")" 3
+ok "orders, money book and commissions agree after all of this" "$(q "select (r->>'commissions_wrong')||'/'||jsonb_array_length(r->'wrong') from (select adm_reconcile() r) x")" 0/0

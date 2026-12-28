@@ -3,6 +3,7 @@ import fs from 'node:fs';const real=globalThis.fetch,started={};
 const state=()=>{try{return JSON.parse(fs.readFileSync(process.env.MOCK_LOG+'.state','utf8'))}catch{return {}}};
 globalThis.fetch=async(input,init={})=>{
  const url=String(input?.url||input);if(/^http:\/\/127\.0\.0\.1/.test(url))return real(input,init);
+ if(process.env.MOCK_PAYSTACK==='off'&&/^https:\/\/api\.paystack\.co\//.test(url)&&/^sk_test_/.test(process.env.PAYSTACK_SECRET_KEY||''))return real(input,init);// Only the owner's own check with a test key: dev/paystack-verify.mjs
  let body;try{body=JSON.parse(init.body)}catch{}
  const s=state(),ok=(b,status=200)=>new Response(JSON.stringify(b),{status,headers:{'content-type':'application/json'}});
  fs.appendFileSync(process.env.MOCK_LOG,JSON.stringify({url,method:init.method||'GET',body:/paystack|facebook|chat\/completions/.test(url)?body:undefined,auth:url.includes('facebook')?init.headers?.Authorization:undefined})+'\n');
