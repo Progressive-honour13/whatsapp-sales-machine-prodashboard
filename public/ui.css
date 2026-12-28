@@ -179,3 +179,12 @@ dialog.tour{width:min(420px,calc(100vw - 32px));padding:22px 24px;border:1px sol
 .setup-join{padding-bottom:18px;border-bottom:1px solid var(--line)}.setup-or{margin:18px 0 10px}
 .academy-card .btn{margin-top:12px}
 th{overflow-wrap:normal;word-break:normal}
+
+/* Report period */
+.report-period{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end}.report-period .field{margin:0}.report-period input{min-height:44px;padding:8px 12px;border:1px solid var(--line-strong,var(--line));border-radius:10px;background:var(--card);color:var(--ink);font:inherit}.period-quick{display:flex;flex-wrap:wrap;gap:4px 14px}.period-quick .text-link{min-height:44px}.period-quick [aria-current]{font-weight:700;text-decoration:underline}.button-row{display:flex;flex-wrap:wrap;gap:8px}@media print{.report-period,.button-row,.page-heading .btn{display:none!important}}
+@media(min-width:900px){.feature-grid>.card.wide{grid-column:span 2}}.feature-grid .table-wrap td:not(:first-child){white-space:nowrap}
+.feature-grid .card:not(.wide) .table-wrap td:first-child{min-width:90px}
+/* Ten figures: five in a row, or two. */
+.figs.n10{grid-template-columns:repeat(5,minmax(0,1fr))}@media(max-width:1180px){.figs.n10{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* An amount is never broken in the middle. A wide table scrolls inside its card. */
+@media(min-width:701px){.table-wrap td:not(:first-child):not(.pick+td),.table-wrap td:not(:first-child):not(.pick+td) *{overflow-wrap:break-word}.table-wrap td:last-child:not(.pick+td) .text-link{white-space:nowrap}}

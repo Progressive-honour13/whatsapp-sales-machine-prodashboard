@@ -4,12 +4,14 @@ import {uid} from './db.mjs';
 // fresh: signed in with a password just now. Otherwise the sign-in is a day old.
 export const token=(n,fresh)=>`eyJhbGciOiJub25lIn0.${Buffer.from(JSON.stringify({sub:uid(n),exp:4102444800,...(fresh?{amr:[{method:'password',timestamp:FRESH}]}:{})})).toString('base64url')}.test`;const FRESH=Math.floor(Date.now()/1000);
 const SERVICE='local-service-key';const q=s=>'"'+s.replace(/"/g,'""')+'"';
-export async function startSupabase(db){
+// signIn: a full local sign-in service (dev/test-site/sign-in.mjs) instead of the five fixed test users. port and secret: fixed values for a test site.
+export async function startSupabase(db,{signIn,port=0,secret=SERVICE}={}){
  const state={down:false,calls:[],mails:[],waiting:new Set()};let chain=Promise.resolve();
  const handle=async(req,body)=>{
   const url=new URL(req.url,'http://x'),bearer=(req.headers.authorization||'').replace('Bearer ','');
-  const n=[1,2,3,4,5,6].find(i=>token(i)===bearer||token(i,true)===bearer),service=bearer===SERVICE;
-  const user=n&&{id:uid(n),aud:'authenticated',role:'authenticated',email:`user${n}@example.test`,user_metadata:{},app_metadata:{},created_at:'2026-01-01T00:00:00Z'};
+  const n=[1,2,3,4,5,6,7,8,9].find(i=>token(i)===bearer||token(i,true)===bearer),service=bearer===secret;
+  if(signIn){const x=await signIn.answer(req,url,body,bearer,service);if(x)return x}
+  const user=signIn?await signIn.user(bearer):n&&{id:uid(n),aud:'authenticated',role:'authenticated',email:`user${n}@example.test`,user_metadata:{},app_metadata:{},created_at:'2026-01-01T00:00:00Z'};
   if(url.pathname==='/auth/v1/user'&&req.method==='GET')return user&&(await db.query('select 1 from auth.users where id=$1',[user.id])).rows.length?[200,user]:[401,{message:'invalid token'}];
   // A new account must confirm its address first, like the real service. state.confirm is what opening the emailed link does.
   if(url.pathname==='/auth/v1/signup'){const b=JSON.parse(body||'{}'),m=/^user(\d)@/.exec(b.email||'');if(!m)return [400,{code:'validation_failed',message:'Unable to validate email address'}];state.waiting.add(+m[1]);state.mails.push(['signup',b.email]);await db.query('insert into auth.users(id,email) values($1,$2) on conflict do nothing',[uid(+m[1]),b.email]);return [200,{id:uid(+m[1]),aud:'authenticated',email:b.email,user_metadata:b.data||{},app_metadata:{},identities:[]}];}
@@ -47,6 +49,6 @@ export async function startSupabase(db){
   let b='';req.on('data',d=>b+=d).on('end',()=>{chain=chain.then(async()=>{let out;try{out=await handle(req,b)}catch(e){out=[e.code==='42P01'?404:e.code==='42501'?403:400,{code:e.code,message:e.message}]}
    state.calls.push(`${req.method} ${req.url.split('?')[0]} ${out[0]}`);res.writeHead(out[0],{'content-type':'application/json',...cors,...(out[2]||{})});res.end(out[1]===null?'':JSON.stringify(out[1]));});});
  });
- await new Promise(r=>server.listen(0,'127.0.0.1',r));
- return {url:`http://127.0.0.1:${server.address().port}`,state,service:SERVICE,close:()=>server.close()};
+ await new Promise(r=>server.listen(port,'127.0.0.1',r));
+ return {url:`http://127.0.0.1:${server.address().port}`,state,service:secret,close:()=>server.close()};
 }

@@ -1,11 +1,11 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {openDb,seed,uid,MIGRATIONS} from '../../dev/db.mjs';
 const TABLES=['contacts','tasks','products','message_templates','opportunities','orders','conversations','messages','subscriptions','wsm_team_collaboration'];
-const db=await openDb({migrations:MIGRATIONS}),{A,B}=await seed(db);
+const SERVER=['conversations','messages','subscriptions'],db=await openDb({migrations:MIGRATIONS}),{A,B}=await seed(db);
 for(const t of TABLES)test(`${t}: company B cannot see, change, delete, add or move into company A`,async()=>{
  assert.equal((await db.as(uid(4),`select * from ${t} where workspace_id=$1`,[A])).rows.length,0);
  assert.equal((await db.as(uid(4),`select * from ${t}`)).rows.length,1,'sees own row only');
- assert.equal((await db.as(uid(4),`update ${t} set created_at=now() where workspace_id=$1`,[A])).affectedRows,0);
- assert.equal((await db.as(uid(4),`delete from ${t} where workspace_id=$1`,[A])).affectedRows,0);
+ const none=async s=>{if(SERVER.includes(t))return assert.rejects(db.as(uid(4),s,[A]),/permission denied/);assert.equal((await db.as(uid(4),s,[A])).affectedRows,0)};// Server-only tables refuse outright.
+ await none(`update ${t} set created_at=now() where workspace_id=$1`);await none(`delete from ${t} where workspace_id=$1`);
  await assert.rejects(db.as(uid(4),`update ${t} set workspace_id=$1 where workspace_id=$2`,[A,B]));
  assert.equal((await db.query(`select count(*)::int c from ${t} where workspace_id=$1`,[A])).rows[0].c,1,'A untouched');
 });

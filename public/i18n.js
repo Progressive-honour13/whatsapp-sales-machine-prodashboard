@@ -1,6 +1,24 @@
 // Interface translations: menus, page titles, buttons, form labels and statuses. Longer help text stays in English.
 // One line each: English|Français|Español|Deutsch|Português|العربية
-const ROWS=`Forecast|Prévisions|Previsión|Prognose|Previsão|التوقعات
+const ROWS=`Payments|Paiements|Pagos|Zahlungen|Pagamentos|المدفوعات
+Record payment|Enregistrer un paiement|Registrar pago|Zahlung erfassen|Registar pagamento|تسجيل دفعة
+Record a payment|Enregistrer un paiement|Registrar un pago|Zahlung erfassen|Registar um pagamento|تسجيل دفعة
+Record refund|Enregistrer un remboursement|Registrar reembolso|Erstattung erfassen|Registar reembolso|تسجيل استرداد
+Confirm|Confirmer|Confirmar|Bestätigen|Confirmar|تأكيد
+Confirmed|Confirmé|Confirmado|Bestätigt|Confirmado|مؤكد
+Waiting for confirmation|En attente de confirmation|Pendiente de confirmación|Wartet auf Bestätigung|A aguardar confirmação|بانتظار التأكيد
+Outstanding invoices|Factures impayées|Facturas pendientes|Offene Rechnungen|Faturas por pagar|فواتير غير مدفوعة
+What customers owe|Ce que les clients doivent|Lo que deben los clientes|Offene Kundenbeträge|O que os clientes devem|مستحقات العملاء
++ Create quotation|+ Créer un devis|+ Crear cotización|+ Angebot erstellen|+ Criar cotação|+ إنشاء عرض سعر
+Create quotation|Créer un devis|Crear cotización|Angebot erstellen|Criar cotação|إنشاء عرض سعر
+Valid until|Valable jusqu’au|Válida hasta|Gültig bis|Válida até|صالح حتى
+Payment due by|Paiement dû le|Fecha de vencimiento|Zahlbar bis|Pagamento até|موعد السداد
+Show report|Afficher le rapport|Mostrar informe|Bericht anzeigen|Mostrar relatório|عرض التقرير
+Money by currency|Montants par devise|Dinero por moneda|Beträge je Währung|Valores por moeda|المبالغ حسب العملة
+How customers paid|Modes de paiement des clients|Cómo pagaron los clientes|Zahlungsarten der Kunden|Como os clientes pagaram|طرق دفع العملاء
+Bank transfer|Virement bancaire|Transferencia bancaria|Banküberweisung|Transferência bancária|تحويل بنكي
+Cash|Espèces|Efectivo|Bargeld|Dinheiro|نقدًا
+Forecast|Prévisions|Previsión|Prognose|Previsão|التوقعات
 Fields and stages|Champs et étapes|Campos y etapas|Felder und Phasen|Campos e etapas|الحقول والمراحل
 Show me around|Faire la visite|Mostrar la aplicación|Kurze Führung|Mostrar a aplicação|جولة تعريفية
 Tags in use|Étiquettes utilisées|Etiquetas en uso|Verwendete Schlagwörter|Etiquetas em uso|الوسوم المستخدمة

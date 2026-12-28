@@ -11,6 +11,9 @@ insert into contacts(workspace_id,name,phone_e164,phone_key,email,stage,consent_
 insert into opportunities(workspace_id,title,contact_id,estimated_value,currency,stage,created_at,updated_at) select workspace_id,'Deal '||id,id,100,'NGN',stage,created_at,created_at from contacts where name like 'Person %' and random()<.5;
 insert into tasks(workspace_id,title,contact_id,due_at,created_at) select workspace_id,'Call '||id,id,now()+(random()*60-30)*interval '1 day',created_at from contacts where name like 'Person %' and random()<.5;
 insert into orders(workspace_id,contact_id,amount,currency,status,order_number,created_at) select workspace_id,id,100,'NGN',case when random()<.5 then 'paid' else 'pending' end,row_number() over(partition by workspace_id),created_at from contacts where name like 'Person %' and random()<.3;
+insert into wsm_payments(workspace_id,order_id,status,amount,currency,method,received_at,confirmed_at) select workspace_id,id,'confirmed',amount,currency,'transfer',created_at,created_at from orders where status='paid';
+insert into wsm_documents(workspace_id,kind,number,order_id,contact_id,amount,currency,content,due_on,created_at) select workspace_id,'invoice','INV-'||order_number,id,contact_id,amount,currency,'{}',created_at::date+14,created_at from orders where status='pending';
+insert into audit_events(workspace_id,action,entity_type,created_at) select workspace_id,'x','contacts',created_at from contacts;
 set session_replication_role=origin;analyze;
 S
 t(){ local ms; ms=$(psql -XqAt -v ON_ERROR_STOP=1 <<S | awk '/^Time/{print $2}' | tail -5 | sort -n | sed -n 3p
@@ -46,3 +49,9 @@ t "Search again, with tags included" "select length(wsm_list('$W','contacts','ab
 t "List of tags in use" "select length(wsm_tags('$W')::text)" "$svc"
 t "Forecast" "select length(wsm_forecast('$W','Africa/Lagos')::text)" "$svc"
 t "One contact with purchase and activity history" "select length(wsm_contact_history('$W',(select id from contacts where workspace_id='$W' limit 1))::text)" "$svc"
+t "Payments, newest first" "select length(wsm_list('$W','wsm_payments','','{}',null,50,0)::text)"
+t "Search payments by customer" "select length(wsm_list('$W','wsm_payments','abc12','{}',null,50,0)::text)"
+t "What customers owe" "select length(wsm_receivables('$W','$U','Africa/Lagos')::text)" "$svc"
+t "Report for 30 days" "select length(wsm_report('$W','$U',current_date-29,current_date,'Africa/Lagos')::text)" "$svc"
+t "Report for 12 months" "select length(wsm_report('$W','$U',current_date-364,current_date,'Africa/Lagos')::text)" "$svc"
+t "Activity record, first page" "select length(wsm_list('$W','audit_events','','{}',null,50,0)::text)" "set role service_role;"

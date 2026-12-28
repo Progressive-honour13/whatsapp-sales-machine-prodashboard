@@ -4,16 +4,18 @@ import fs from 'node:fs';
 const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 export const uid=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 // The one correct order. A test fails if a migration file is missing from this list.
-export const MIGRATIONS=['20261227100000_workspace_billing','20261227110000_plan_limits_and_ai_usage','20261227120000_roles_and_team','20261228100000_crm_core','20261228110000_operations','20261228120000_whatsapp_inbox','20261228130000_account_and_academy','20261228140000_read_speed','20261228150000_bulk_capture_assignment','20261229100000_public_site','20261230100000_commerce','20261231100000_dashboards_and_reservations','20261231110000_crm_customisation'].map(m=>`supabase/migrations/${m}.sql`);
-export async function openDb({migrations=[]}={}){
- const db=new PGlite();
- await db.exec(read('dev/supabase-shim.sql'));await db.exec(read('supabase/baseline/production-2026-12-26.sql'));
- for(const m of migrations)await db.exec(read(m));
+export const MIGRATIONS=['20261227100000_workspace_billing','20261227110000_plan_limits_and_ai_usage','20261227120000_roles_and_team','20261228100000_crm_core','20261228110000_operations','20261228120000_whatsapp_inbox','20261228130000_account_and_academy','20261228140000_read_speed','20261228150000_bulk_capture_assignment','20261229100000_public_site','20261230100000_commerce','20261231100000_dashboards_and_reservations','20261231110000_crm_customisation','20261231120000_payments_quotations_reports','20261231130000_mail','20261231140000_true_history'].map(m=>`supabase/migrations/${m}.sql`);
+export async function openDb({migrations=[],folder,ready=false}={}){ // folder: keep the data on disk. ready: the folder already holds the finished structure.
+ const db=new PGlite(folder);
+ if(!ready){await db.exec(read('dev/supabase-shim.sql'));await db.exec(read('supabase/baseline/production-2026-12-26.sql'));
+ for(const m of migrations)await db.exec(read(m));}
  // Run one statement as a signed-in user, the way Supabase does.
  db.as=async(user,sql,params=[],role='authenticated')=>{
   await db.query(`select set_config('request.jwt.claim.sub',$1,false),set_config('request.jwt.claim.role',$2,false)`,[user||'',role]);await db.exec(`set role ${role}`);
   try{return await db.query(sql,params)}finally{await db.exec('reset role');await db.query(`select set_config('request.jwt.claim.sub','',false),set_config('request.jwt.claim.role','',false)`)}
  };
+ // Test records that only the server may write since the last migration. Before it, people wrote them.
+ db.fill=async(user,sql,params)=>{try{return await db.as(user,sql,params)}catch(e){if(!/permission denied/.test(e.message))throw e;return db.query(sql,params)}};
  return db;
 }
 export const fingerprint=async db=>Object.fromEntries((await db.query(read('dev/fingerprint.sql'))).rows.map(r=>[r.k,r.fp]));
@@ -30,9 +32,9 @@ export async function seed(db){
   await db.as(uid(u),`insert into message_templates(workspace_id,name,body) values($1,$2,'Hello')`,[w,`Template ${t}`]);
   await db.as(uid(u),`insert into opportunities(workspace_id,title,contact_id) values($1,$2,$3)`,[w,`Opportunity ${t}`,id]);
   await db.as(uid(u),`insert into orders(workspace_id,amount) values($1,100)`,[w]);
-  const c=(await db.as(uid(u),`insert into conversations(workspace_id,contact_id) values($1,$2) returning id`,[w,id])).rows[0].id;
-  await db.as(uid(u),`insert into messages(workspace_id,conversation_id,direction,body) values($1,$2,'inbound','hi')`,[w,c]);
-  await db.as(uid(u),`insert into subscriptions(workspace_id,plan_code) values($1,'x')`,[w]);
+  const c=(await db.fill(uid(u),`insert into conversations(workspace_id,contact_id) values($1,$2) returning id`,[w,id])).rows[0].id;
+  await db.fill(uid(u),`insert into messages(workspace_id,conversation_id,direction,body) values($1,$2,'inbound','hi')`,[w,c]);
+  await db.fill(uid(u),`insert into subscriptions(workspace_id,plan_code) values($1,'x')`,[w]);
   await db.as(uid(u),`insert into wsm_team_collaboration(workspace_id,created_by,kind,title) values($1,$2,'announcement',$3)`,[w,uid(u),`Note ${t}`]);
  }
  return {A,B};

@@ -93,3 +93,10 @@ q "alter table opportunities disable trigger user; alter table opportunities ena
 for i in $(seq 1 30); do psql -XqAt -c "insert into opportunities(workspace_id,title,stage) values('$SW','stage race $i','qualified')" >/dev/null 2>&1 & [ $i = 12 ] && psql -XqAt -c "$svc select wsm_save_stages('$SW','$SU','[{\"code\":\"new_lead\",\"name\":\"New\"},{\"code\":\"interested\",\"name\":\"Interested\"},{\"code\":\"won\",\"name\":\"Won\"},{\"code\":\"lost\",\"name\":\"Lost\"}]','interested')" >/dev/null 2>&1 & done; wait
 ok "no record stays on a removed stage" "$(q "select count(*) from opportunities where workspace_id='$SW' and not wsm_stage_ok('$SW',stage)")/$(q "select jsonb_array_length(wsm_stages('$SW'))")" 0/4
 q "alter table opportunities enable trigger user"
+
+# Customer payments: thirty colleagues record the same last payment, and a refund is sent twice at once
+q "alter table orders disable trigger user; insert into orders(id,workspace_id,amount,currency,order_number) values('$(pad 9001)','$SW',900,'NGN',9001),('$(pad 9002)','$SW',500,'NGN',9002); alter table orders enable trigger user"
+for i in $(seq 1 30); do psql -XqAt -c "$svc select wsm_record_payment('$SW','$SU','$(pad 9001)','{\"amount\":900,\"method\":\"transfer\",\"reference\":\"R$i\",\"confirmed\":true}')" >/dev/null 2>&1 & done; wait
+ok "30 people record the same payment at once: it counts once" "$(q "select wsm_order_money('$(pad 9001)')->>'net'")/$(q "select status from orders where id='$(pad 9001)'")" 900.00/paid
+for i in $(seq 1 20); do psql -XqAt -c "$svc select wsm_record_payment('$SW','$SU','$(pad 9001)','{\"kind\":\"refund\",\"amount\":900,\"method\":\"transfer\"}')" >/dev/null 2>&1 & done; wait
+ok "20 refunds at once: the money goes back once" "$(q "select wsm_order_money('$(pad 9001)')->>'net'")/$(q "select status from orders where id='$(pad 9001)'")" 0.00/refunded

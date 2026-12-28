@@ -6,14 +6,14 @@ export const CUSTOMER=[
  ['Overview',[['overview','Dashboard','layout-dashboard'],['onboarding','Getting started','rocket',{roles:['owner','admin','manager']}]]],
  ['Sales and customers',[['contacts','Leads & contacts','users'],['find-leads','Find leads','user-search'],['pipeline','Sales pipeline','square-kanban'],['find-opportunities','Opportunities','target'],['forecast','Forecast','trending-up'],['inbox','WhatsApp inbox','message-circle'],['support','Customer support','life-buoy']]],
  ['Productivity',[['tasks','Tasks & follow-ups','list-checks'],['calendar','Calendar','calendar-days'],['notifications','Notifications','bell'],['automation','Automation','workflow',{tier:2}],['messages','Message templates','file-text']]],
- ['Business management',[['products','Products & services','package'],['orders','Orders','shopping-bag'],['inventory','Inventory','boxes'],['documents','Documents','files'],['ecommerce','E-commerce','store'],['education','Education workspace','school',{when:w=>w.business_type==='education'}],['reports','Reports and insights','chart-column']]],
+ ['Business management',[['products','Products & services','package'],['orders','Orders','shopping-bag'],['inventory','Inventory','boxes'],['documents','Documents','files'],['payments','Payments','wallet'],['ecommerce','E-commerce','store'],['education','Education workspace','school',{when:w=>w.business_type==='education'}],['reports','Reports and insights','chart-column']]],
  ['Intelligence',[['ai-assistant','AI sales assistant','sparkles'],['ai-drafting','AI drafting','pen-line'],['ai-support','AI support replies','headset',{tier:3}],['ai-intelligence','Business insights','lightbulb',{tier:3}]]],
  ['Learning',[['academy','Academy','graduation-cap'],['library','My learning','library'],['/resources','Resources','book-open']]],
  ['Grow',[['community','Community & directory','messages-square'],['promote','Promote my business','megaphone'],['referrals','Recommend WSM Pro','gift']]],
  ['Workspace',[['team','Team and members','user-cog'],['roles','Roles and permissions','id-card-lanyard'],['settings','Workspace settings','settings'],['customise','Fields and stages','sliders-horizontal',{roles:['owner','admin','manager']}],['integrations','Integrations','plug',{roles:lead}],['plans','Billing and subscription','credit-card',{roles:money}],['security','Security & privacy','shield-check'],['backup-monitoring','Backup & monitoring','database-backup',{roles:[...lead,'data_protection','auditor']}],['admin','Owner administration','crown',{roles:lead}]]]
 ];
 export function createShell({$,$$,esc,translate,pageTitle}){
- const TIER=['Free','Basic','Growth','Business','Enterprise'];let drawn='';
+ const TIER=['Free','Basic','Growth','Business','Enterprise'];let drawn='',waiting=0;
  const groups=()=>{try{return JSON.parse(localStorage.getItem('wsm_menu')||'{}')}catch{return {}}};
  // The menu lists only pages this person can use. A page that needs a higher plan stays visible, with the plan's name.
  function menu(list,{role='',tier=null,workspace={},label='Main menu'}={}){
@@ -39,5 +39,6 @@ export function createShell({$,$$,esc,translate,pageTitle}){
  $$('.brand-mark img').forEach(i=>{const off=()=>i.closest('.brand-mark').classList.add('no-logo');if(i.complete&&!i.naturalWidth)off();i.addEventListener('error',off)});
  return {menu,closeMenus,drawer,
   mark(view){$$('.nav-item,.tab-item').forEach(b=>{const on=b.dataset.view===view;b.classList.toggle('active',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});$$('.nav-group').forEach(g=>{const has=!!g.querySelector('.nav-item.active');g.classList.toggle('contains-active',has);if(has){g.querySelector('.nav-group-items').classList.remove('collapsed');g.querySelector('.nav-group-toggle').setAttribute('aria-expanded','true')}});if(!small())$('.nav-item.active')?.scrollIntoView?.({block:'nearest'})},
-  count(n){for(const b of $$('.nav-item[data-view="notifications"],#bellBtn')){let dot=$('.nav-count',b);if(!n){dot?.remove();if(b.id==='bellBtn')b.setAttribute('aria-label','Notifications');continue}if(!dot){dot=document.createElement('span');dot.className='nav-count';b.append(dot)}dot.textContent=n>99?'99+':n;if(b.id==='bellBtn')b.setAttribute('aria-label',`Notifications, ${dot.textContent} unread`);else dot.setAttribute('aria-label',`${n} unread`)}}}
+  // Drawing the menu again wipes the number, so it is remembered. On a slow device it used to vanish.
+  count(n=waiting){waiting=n;for(const b of $$('.nav-item[data-view="notifications"],#bellBtn')){let dot=$('.nav-count',b);if(!n){dot?.remove();if(b.id==='bellBtn')b.setAttribute('aria-label','Notifications');continue}if(!dot){dot=document.createElement('span');dot.className='nav-count';b.append(dot)}dot.textContent=n>99?'99+':n;if(b.id==='bellBtn')b.setAttribute('aria-label',`Notifications, ${dot.textContent} unread`);else dot.setAttribute('aria-label',`${n} unread`)}}}
 }

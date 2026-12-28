@@ -8,5 +8,6 @@ out="${1:?Choose an output folder}"; umask 077; mkdir -p "$out"
 pg_dump "$DATABASE_URL" --format=custom --no-owner --schema=public --file="$out/public.dump"
 pg_dump "$DATABASE_URL" --format=custom --no-owner --data-only --table='auth.users' ${AUTH_IDENTITIES:+--table=auth.identities} --file="$out/auth-users.dump"
 "$(dirname "$0")/counts.sh" "$DATABASE_URL" > "$out/counts.txt"
-(cd "$out" && sha256sum public.dump auth-users.dump counts.txt > SHA256SUMS)
+"$(dirname "$0")/rights.sh" "$DATABASE_URL" > "$out/rights.txt"
+(cd "$out" && sha256sum public.dump auth-users.dump counts.txt rights.txt > SHA256SUMS)
 echo "Backup written to $out"

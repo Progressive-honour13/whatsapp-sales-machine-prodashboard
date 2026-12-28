@@ -4,7 +4,7 @@ The public website opens at `/`, the workspace at `/app` and platform administra
 
 A sales and customer workspace for small businesses: contacts, pipeline, tasks, orders, stock, documents, support, WhatsApp inbox, AI drafts, reports and a short Academy.
 
-Version 0.17.1-dev on the `dev/global-saas` branch. NOT released. The live site runs `main`.
+Version 0.18.0-dev on the `dev/global-saas` branch. NOT released. The live site runs `main`.
 
 ## Run it
 `npm ci`, copy `.env.example` to `.env`, then `npm start`. Node 20 or newer.

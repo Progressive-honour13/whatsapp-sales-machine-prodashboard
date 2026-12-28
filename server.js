@@ -8,11 +8,11 @@ import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { log, requestLog } from './lib/log.js';
 import { rateLimit, clientIp, byUser } from './lib/rate-limit.js';
-import {registerSite} from './lib/site.js';import {registerSiteApi} from './lib/site-api.js';import {registerCommerce} from './lib/commerce.js';import {registerAdmin} from './lib/admin.js';
+import {registerSite} from './lib/site.js';import {registerSiteApi} from './lib/site-api.js';import {registerCommerce} from './lib/commerce.js';import {registerAdmin} from './lib/admin.js';import {registerMail} from './lib/mail.js';
 import { registerFeatures, currencyCode, extraSchemas } from './lib/features.js';
 
 const app=express(), root=path.dirname(fileURLToPath(import.meta.url));
-const PORT=Number(process.env.PORT||3000),VERSION='0.17.1-dev';
+const PORT=Number(process.env.PORT||3000),VERSION='0.18.0-dev';
 // Temporary owner-controlled verification mode. Enable only while testing; turn off before public launch.
 const WSM_TEST_MODE=String(process.env.WSM_TEST_MODE||'').toLowerCase()==='true';
 app.disable('x-powered-by');
@@ -213,12 +213,17 @@ async function teamResult(req,res,work,done){
  if(!result?.ok){const [status,message]=TEAM_ERRORS[result?.code]||[400,'That change could not be made.'];return safe(res,status,result?.code||'TEAM_CHANGE_FAILED',message);}
  return done(result);
 }
+const mail=registerMail({app,rpc,log,safe,appOrigin:()=>appOrigin()});
 // Workspace invitations: short-lived one-time/multi-use invite codes, stored hashed.
 app.post('/api/workspaces/invitations',auth,limits.invites,async(req,res)=>{
  if(!adminDb)return safe(res,503,'ADMIN_DATABASE_REQUIRED','Workspace invitations are not configured.');
  const workspaceId=String(req.body?.workspace_id||'');if(!UUID.test(workspaceId))return safe(res,403,'INVITE_NOT_ALLOWED','Only a workspace owner or administrator can manage invitations.');
+ const to=String(req.body?.email||'').trim();if(to&&!z.string().email().max(200).safeParse(to).success)return safe(res,422,'INVALID_EMAIL','Enter a valid email address, or leave it empty.');
  const code=crypto.randomBytes(18).toString('hex');
- return teamResult(req,res,()=>rpc('wsm_create_invite',{p_workspace:workspaceId,p_actor:req.user.id,p_role:String(req.body?.role||'sales').toLowerCase(),p_hash:crypto.createHash('sha256').update(code).digest('hex')}),r=>res.status(201).json({invite_code:code,id:r.id,expires_at:r.expires_at,workspace_id:workspaceId,role:r.role}));
+ return teamResult(req,res,()=>rpc('wsm_create_invite',{p_workspace:workspaceId,p_actor:req.user.id,p_role:String(req.body?.role||'sales').toLowerCase(),p_hash:crypto.createHash('sha256').update(code).digest('hex')}),async r=>{let email=null;
+  // The invitation exists either way. A mail problem is reported and never undoes it.
+  if(to)try{const origin=appOrigin(),{data:w}=await adminDb.from('workspaces').select('name').eq('id',workspaceId).single(),name=String(w?.name||'a business').replace(/\s+/g,' ').slice(0,100);email=origin?await mail.add('invitation',to,`Invitation to join ${name} on WSM Pro`,`Hello,\n\nYou are invited to join the workspace of ${name} on WhatsApp Sales Machine Pro.\n\nOpen this link to accept. It works once, for 7 days:\n${origin}/app?invite=${code}\n\nIf you do not know this business, ignore this email. Nothing happens unless you open the link.\n\nWhatsApp Sales Machine Pro`,workspaceId):'off'}catch(err){log('error','invite_mail_failed',{requestId:req.id,error:err.reason||err});email='failed'}
+  res.status(201).json({invite_code:code,id:r.id,expires_at:r.expires_at,workspace_id:workspaceId,role:r.role,email})});
 });
 app.post('/api/workspaces/join',auth,limits.invites,async(req,res)=>{
  if(!adminDb)return safe(res,503,'ADMIN_DATABASE_REQUIRED','Workspace joining is not configured.');
@@ -572,7 +577,7 @@ app.delete('/api/data/:table/:id',async(req,res)=>{
 const site=registerSite({app,rpc,adminDb,log,on,rateLimit,clientIp,appOrigin,safe,plansOpen:()=>on('WSM_CHECKOUT_ENABLED')});
 const kit=registerSiteApi({app,auth,requirePlatformAdmin,rpc,adminDb,log,safe,rateLimit,byUser,clientIp,site,appOrigin});
 registerCommerce({app,auth,requirePlatformAdmin,rpc,adminDb,log,safe,rateLimit,byUser,site,appOrigin,checkoutState,startPaystack,kit});
-registerAdmin({app,auth,requirePlatformAdmin,rpc,adminDb,checkoutState,site,kit,version:VERSION,admins:()=>idList('WSM_PLATFORM_ADMIN_USER_IDS').size});
+registerAdmin({mail,app,auth,requirePlatformAdmin,rpc,adminDb,checkoutState,site,kit,version:VERSION,admins:()=>idList('WSM_PLATFORM_ADMIN_USER_IDS').size});
 app.use('/api',(_req,res)=>safe(res,404,'API_ROUTE_NOT_FOUND','API route does not exist.'));
 // The browser signs in to the same Supabase project as this server. A fixed file here once pointed every copy of the app, a test site too, at the live project.
 app.get('/config.js',(_req,res)=>res.set('Cache-Control','no-store').type('text/javascript').send(`window.WSM_CONFIG=${JSON.stringify(configured?{supabaseUrl:process.env.SUPABASE_URL,supabaseAnonKey:process.env.SUPABASE_ANON_KEY}:{}).replace(/</g,'\\u003c')};`));

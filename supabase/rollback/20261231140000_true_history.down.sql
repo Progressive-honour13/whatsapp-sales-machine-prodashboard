@@ -1,0 +1,15 @@
+begin;
+drop index public.audit_events_ws_idx,public.order_items_ws_idx,public.ticket_replies_ws_idx,public.wsm_notifications_ws_idx,public.tasks_assigned_idx,public.opportunities_owner_idx;
+do $$ declare t text; begin foreach t in array array['contacts','opportunities','tasks','products','support_tickets','ticket_replies','record_notes','orders','message_templates','wsm_team_collaboration'] loop execute format('drop trigger aa_wsm_true_history on public.%I',t); end loop; end $$;
+drop function public.wsm_true_history();
+revoke update(status,assigned_to,unread_count) on public.conversations from authenticated;
+grant insert,update,delete on public.messages,public.subscriptions,public.conversations to authenticated;
+create policy conversations_role_insert on public.conversations for insert to authenticated with check(wsm_can(workspace_id, 'conversations'::text, 'write'::text));
+create policy conversations_role_delete on public.conversations for delete to authenticated using(wsm_can(workspace_id, 'conversations'::text, 'delete'::text));
+create policy messages_role_insert on public.messages for insert to authenticated with check(wsm_can(workspace_id, 'messages'::text, 'write'::text));
+create policy messages_role_update on public.messages for update to authenticated using(wsm_can(workspace_id, 'messages'::text, 'write'::text)) with check(wsm_can(workspace_id, 'messages'::text, 'write'::text));
+create policy messages_role_delete on public.messages for delete to authenticated using(wsm_can(workspace_id, 'messages'::text, 'delete'::text));
+create policy subscriptions_role_insert on public.subscriptions for insert to authenticated with check(wsm_can(workspace_id, 'subscriptions'::text, 'write'::text));
+create policy subscriptions_role_update on public.subscriptions for update to authenticated using(wsm_can(workspace_id, 'subscriptions'::text, 'write'::text)) with check(wsm_can(workspace_id, 'subscriptions'::text, 'write'::text));
+create policy subscriptions_role_delete on public.subscriptions for delete to authenticated using(wsm_can(workspace_id, 'subscriptions'::text, 'delete'::text));
+commit;
