@@ -87,3 +87,9 @@ ok "early and late buyers all pay at the same moment, three times each: 3 advert
 ok "every other payment waits for the owner, to be refunded" "$(q "select count(*) filter(where status='paid')||' paid, '||count(*) filter(where status='review')||' held' from wsm_billing_orders where line='advertising'")" "$(q "select '3 paid, '||(count(*)-3)||' held' from wsm_billing_orders where line='advertising'")"
 ok "no day has more than three paid adverts" "$(q "select com_taken('$F',com_today(),com_today()+29)")" 3
 ok "orders, money book and commissions agree after all of this" "$(q "select (r->>'commissions_wrong')||'/'||jsonb_array_length(r->'wrong') from (select adm_reconcile() r) x")" 0/0
+# Pipeline stages: a list is saved while thirty people add records to the stage that is being removed
+SW=$(q "select id from workspaces order by id limit 1"); SU=$(q "select user_id from workspace_members where workspace_id='$SW' and role='owner' limit 1")
+q "alter table opportunities disable trigger user; alter table opportunities enable trigger wsm_check_stage"
+for i in $(seq 1 30); do psql -XqAt -c "insert into opportunities(workspace_id,title,stage) values('$SW','stage race $i','qualified')" >/dev/null 2>&1 & [ $i = 12 ] && psql -XqAt -c "$svc select wsm_save_stages('$SW','$SU','[{\"code\":\"new_lead\",\"name\":\"New\"},{\"code\":\"interested\",\"name\":\"Interested\"},{\"code\":\"won\",\"name\":\"Won\"},{\"code\":\"lost\",\"name\":\"Lost\"}]','interested')" >/dev/null 2>&1 & done; wait
+ok "no record stays on a removed stage" "$(q "select count(*) from opportunities where workspace_id='$SW' and not wsm_stage_ok('$SW',stage)")/$(q "select jsonb_array_length(wsm_stages('$SW'))")" 0/4
+q "alter table opportunities enable trigger user"
