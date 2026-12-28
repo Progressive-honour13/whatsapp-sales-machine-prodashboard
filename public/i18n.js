@@ -204,7 +204,92 @@ Invoice|Facture|Factura|Rechnung|Fatura|فاتورة
 Quotation|Devis|Presupuesto|Angebot|Orçamento|عرض سعر
 Receipt|Reçu|Recibo|Quittung|Recibo|إيصال
 Nobody|Personne|Nadie|Niemand|Ninguém|لا أحد
-You|Vous|Tú|Sie|Você|أنت`;
+You|Vous|Tú|Sie|Você|أنت
+Overview|Vue d’ensemble|Resumen|Überblick|Visão geral|نظرة عامة
+Sales and customers|Ventes et clients|Ventas y clientes|Vertrieb und Kunden|Vendas e clientes|المبيعات والعملاء
+WhatsApp inbox|Boîte WhatsApp|Bandeja de WhatsApp|WhatsApp-Posteingang|Caixa de entrada WhatsApp|صندوق واتساب
+Productivity|Productivité|Productividad|Produktivität|Produtividade|الإنتاجية
+Calendar|Calendrier|Calendario|Kalender|Calendário|التقويم
+Notifications|Notifications|Notificaciones|Benachrichtigungen|Notificações|الإشعارات
+Automation|Automatisation|Automatización|Automatisierung|Automatização|الأتمتة
+Business management|Gestion de l’entreprise|Gestión del negocio|Geschäftsverwaltung|Gestão do negócio|إدارة الأعمال
+Inventory|Stock|Inventario|Lagerbestand|Inventário|المخزون
+E-commerce|E-commerce|Comercio electrónico|E-Commerce|Comércio eletrónico|التجارة الإلكترونية
+Reports and insights|Rapports et analyses|Informes y análisis|Berichte und Auswertungen|Relatórios e análises|التقارير والتحليلات
+Intelligence|Intelligence|Inteligencia|Intelligenz|Inteligência|الذكاء
+AI drafting|Rédaction par IA|Redacción con IA|KI-Entwürfe|Redação com IA|الصياغة بالذكاء الاصطناعي
+AI support replies|Réponses d’assistance par IA|Respuestas de soporte con IA|KI-Supportantworten|Respostas de suporte com IA|ردود الدعم بالذكاء الاصطناعي
+Business insights|Analyses commerciales|Análisis del negocio|Geschäftsanalysen|Análises do negócio|تحليلات الأعمال
+Learning|Apprentissage|Aprendizaje|Lernen|Aprendizagem|التعلّم
+Academy|Académie|Academia|Akademie|Academia|الأكاديمية
+My learning|Mes formations|Mi aprendizaje|Meine Kurse|A minha aprendizagem|تعلّمي
+Resources|Ressources|Recursos|Ressourcen|Recursos|الموارد
+Grow|Développer|Crecer|Wachsen|Crescer|النمو
+Community & directory|Communauté et annuaire|Comunidad y directorio|Community und Verzeichnis|Comunidade e diretório|المجتمع والدليل
+Promote my business|Promouvoir mon entreprise|Promocionar mi negocio|Mein Unternehmen bewerben|Promover o meu negócio|الترويج لعملي
+Recommend WSM Pro|Recommander WSM Pro|Recomendar WSM Pro|WSM Pro empfehlen|Recomendar o WSM Pro|التوصية بـ WSM Pro
+Workspace|Espace de travail|Espacio de trabajo|Arbeitsbereich|Espaço de trabalho|مساحة العمل
+Team and members|Équipe et membres|Equipo y miembros|Team und Mitglieder|Equipa e membros|الفريق والأعضاء
+Roles and permissions|Rôles et autorisations|Roles y permisos|Rollen und Berechtigungen|Funções e permissões|الأدوار والأذونات
+Workspace settings|Paramètres de l’espace|Ajustes del espacio|Einstellungen|Definições do espaço|إعدادات مساحة العمل
+Integrations|Intégrations|Integraciones|Integrationen|Integrações|التكاملات
+Billing and subscription|Facturation et abonnement|Facturación y suscripción|Abrechnung und Abo|Faturação e subscrição|الفوترة والاشتراك
+New|Nouveau|Nuevo|Neu|Novo|جديد
+Lead|Prospect|Cliente potencial|Lead|Potencial cliente|عميل محتمل
+Support ticket|Ticket d’assistance|Ticket de soporte|Support-Ticket|Pedido de suporte|تذكرة دعم
+Message template|Modèle de message|Plantilla de mensaje|Nachrichtenvorlage|Modelo de mensagem|قالب رسالة
+Your workspaces|Vos espaces de travail|Tus espacios de trabajo|Ihre Arbeitsbereiche|Os seus espaços de trabalho|مساحات عملك
+Manage or add workspaces|Gérer ou ajouter des espaces|Gestionar o añadir espacios|Arbeitsbereiche verwalten|Gerir ou adicionar espaços|إدارة مساحات العمل أو إضافتها
+Join with an invitation|Rejoindre avec une invitation|Unirse con una invitación|Mit Einladung beitreten|Entrar com um convite|الانضمام بدعوة
+Account settings|Paramètres du compte|Ajustes de la cuenta|Kontoeinstellungen|Definições da conta|إعدادات الحساب
+Language and region|Langue et région|Idioma y región|Sprache und Region|Idioma e região|اللغة والمنطقة
+Dark appearance|Apparence sombre|Aspecto oscuro|Dunkles Design|Aspeto escuro|المظهر الداكن
+Light appearance|Apparence claire|Aspecto claro|Helles Design|Aspeto claro|المظهر الفاتح
+Help and support|Aide et assistance|Ayuda y soporte|Hilfe und Support|Ajuda e suporte|المساعدة والدعم
+Sign out|Se déconnecter|Cerrar sesión|Abmelden|Terminar sessão|تسجيل الخروج
+Home|Accueil|Inicio|Start|Início|الرئيسية
+Leads|Prospects|Clientes|Leads|Clientes|العملاء
+Pipeline|Pipeline|Embudo|Pipeline|Funil|المسار
+Menu|Menu|Menú|Menü|Menu|القائمة
+Open pipeline|Pipeline en cours|Embudo abierto|Offene Pipeline|Funil em aberto|المسار المفتوح
+View sales pipeline|Voir le pipeline|Ver el embudo|Pipeline ansehen|Ver o funil|عرض مسار المبيعات
+Total leads|Total des prospects|Total de clientes potenciales|Leads gesamt|Total de potenciais clientes|إجمالي العملاء المحتملين
+New leads, 30 days|Nouveaux prospects, 30 jours|Nuevos, 30 días|Neue Leads, 30 Tage|Novos, 30 dias|عملاء جدد، ٣٠ يومًا
+Active opportunities|Opportunités actives|Oportunidades activas|Aktive Chancen|Oportunidades ativas|الفرص النشطة
+Pipeline value|Valeur du pipeline|Valor del embudo|Pipeline-Wert|Valor do funil|قيمة المسار
+Closed sales, 30 days|Ventes conclues, 30 jours|Ventas cerradas, 30 días|Abschlüsse, 30 Tage|Vendas fechadas, 30 dias|مبيعات مغلقة، ٣٠ يومًا
+Conversion rate, 90 days|Taux de conversion, 90 jours|Tasa de conversión, 90 días|Abschlussquote, 90 Tage|Taxa de conversão, 90 dias|معدل التحويل، ٩٠ يومًا
+Follow-ups to do|Suivis à faire|Seguimientos pendientes|Offene Nachfassungen|Acompanhamentos por fazer|متابعات مطلوبة
+Overdue tasks|Tâches en retard|Tareas atrasadas|Überfällige Aufgaben|Tarefas em atraso|مهام متأخرة
+Add lead|Ajouter un prospect|Añadir cliente potencial|Lead hinzufügen|Adicionar potencial cliente|إضافة عميل محتمل
+Create opportunity|Créer une opportunité|Crear oportunidad|Chance anlegen|Criar oportunidade|إنشاء فرصة
+Create task|Créer une tâche|Crear tarea|Aufgabe anlegen|Criar tarefa|إنشاء مهمة
+Record a follow-up|Noter un suivi|Registrar un seguimiento|Nachfassen eintragen|Registar acompanhamento|تسجيل متابعة
+Open WhatsApp inbox|Ouvrir la boîte WhatsApp|Abrir la bandeja de WhatsApp|WhatsApp-Posteingang öffnen|Abrir caixa WhatsApp|فتح صندوق واتساب
+Open AI assistant|Ouvrir l’assistant IA|Abrir el asistente de IA|KI-Assistent öffnen|Abrir assistente de IA|فتح المساعد الذكي
+Revenue by month|Revenus par mois|Ingresos por mes|Umsatz pro Monat|Receita por mês|الإيرادات حسب الشهر
+Sales trend|Évolution des ventes|Tendencia de ventas|Umsatzentwicklung|Tendência de vendas|اتجاه المبيعات
+Lead acquisition|Acquisition de prospects|Captación de clientes|Lead-Gewinnung|Captação de clientes|اكتساب العملاء
+Conversion|Conversion|Conversión|Abschlussquote|Conversão|التحويل
+Task completion|Tâches terminées|Tareas completadas|Erledigte Aufgaben|Conclusão de tarefas|إنجاز المهام
+Customer activity|Activité des clients|Actividad de clientes|Kundenaktivität|Atividade de clientes|نشاط العملاء
+Recent customer activity|Activité récente des clients|Actividad reciente de clientes|Neueste Kundenaktivität|Atividade recente de clientes|أحدث نشاط العملاء
+Recent sales activity|Ventes récentes|Actividad reciente de ventas|Neueste Verkaufsaktivität|Atividade recente de vendas|أحدث نشاط المبيعات
+Show the figures|Afficher les chiffres|Mostrar las cifras|Zahlen anzeigen|Mostrar os números|عرض الأرقام
+Today|Aujourd’hui|Hoy|Heute|Hoje|اليوم
+Only mine|Seulement les miens|Solo los míos|Nur meine|Só os meus|الخاصة بي فقط
+View only|Lecture seule|Solo lectura|Nur Ansicht|Só leitura|عرض فقط
+Open tickets|Tickets ouverts|Tickets abiertos|Offene Tickets|Pedidos abertos|تذاكر مفتوحة
+Unread messages|Messages non lus|Mensajes sin leer|Ungelesene Nachrichten|Mensagens por ler|رسائل غير مقروءة
+Unpaid orders|Commandes impayées|Pedidos sin pagar|Unbezahlte Bestellungen|Encomendas por pagar|طلبات غير مدفوعة
+Owner|Propriétaire|Propietario|Inhaber|Proprietário|المالك
+Administrator|Administrateur|Administrador|Administrator|Administrador|مدير النظام
+Manager|Responsable|Gerente|Manager|Gestor|مدير
+Sales|Ventes|Ventas|Vertrieb|Vendas|المبيعات
+Support|Assistance|Soporte|Support|Suporte|الدعم
+Finance|Finance|Finanzas|Finanzen|Finanças|المالية
+Auditor|Auditeur|Auditor|Prüfer|Auditor|مدقق
+Search this workspace|Rechercher dans cet espace|Buscar en este espacio|Arbeitsbereich durchsuchen|Pesquisar neste espaço|البحث في مساحة العمل`;
 const CODES=['fr','es','de','pt','ar'];
 export const DICT=Object.fromEntries(CODES.map(c=>[c,new Map()]));
 for(const line of ROWS.split('\n')){const [en,...t]=line.split('|');CODES.forEach((c,i)=>DICT[c].set(en,t[i]))}
@@ -215,6 +300,6 @@ const originals=new WeakMap();
 export function translate(root,language){
  if(!root)return;const d=DICT[language],walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
  const put=(key,get,set)=>{const store=originals.get(key)||{},now=get(),name=set.name||'t';const base=store[name]&&store[name].shown===now?store[name].base:now;const t=base.trim(),hit=d?.get(SAME[t]||t),shown=hit?base.replace(t,hit):base;if(shown!==now)set(shown);if(hit||store[name])originals.set(key,{...store,[name]:{base,shown}})};
- while(n=walk.nextNode()){if(!n.nodeValue.trim()||n.parentElement?.closest('[data-keep],textarea,script,style,td strong,.dash-task-copy,.dash-activity-copy span,.deal,.bubble,.inbox-copy,.picker-list,.lesson,.doc'))continue;put(n,()=>n.nodeValue,function t(v){n.nodeValue=v})}
+ while(n=walk.nextNode()){if(!n.nodeValue.trim()||n.parentElement?.closest('[data-keep],textarea,script,style,td strong,.feed strong,.cal-item,.ws-name strong,.me,.pop [data-id] span,.dash-task-copy,.dash-activity-copy span,.deal,.bubble,.inbox-copy,.picker-list,.lesson,.doc'))continue;put(n,()=>n.nodeValue,function t(v){n.nodeValue=v})}
  for(const el of root.querySelectorAll('[placeholder],[aria-label]'))for(const a of ['placeholder','aria-label'])if(el.hasAttribute(a))put(el,()=>el.getAttribute(a),a==='placeholder'?function p(v){el.setAttribute(a,v)}:function l(v){el.setAttribute(a,v)});
 }
