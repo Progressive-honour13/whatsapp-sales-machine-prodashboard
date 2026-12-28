@@ -4,7 +4,7 @@
 
 | Classification | Items |
 |---|---|
-| Corrected in development | 71 |
+| Corrected in development | 78 |
 | Partly corrected | 2 |
 | Open | 0 |
 | Not applicable with justification | 3 |
@@ -12,7 +12,7 @@
 | Awaiting production action | 2 |
 | Awaiting external provider verification | 4 |
 
-83 issues found in the product, and 5 outside steps (EXT).
+90 issues found in the product, and 5 outside steps (EXT).
 
 ## Corrected in development
 
@@ -87,6 +87,13 @@
 - **WSM-081** The owner's desks were mixed into the customer menu and needed a workspace
 - **WSM-082** Amounts in two currencies were joined with a plus sign
 - **WSM-083** The phone menu and wide tables could not be fully used with a keyboard or screen reader
+- **WSM-084** A new person could not accept an invitation without first creating a workspace, and the invitation link opened nothing
+- **WSM-085** A lost confirmation email could not be sent again, and sign-in errors were shown in the words of the outside service
+- **WSM-086** The affiliate window started twice, so a sale could count up to about 180 days after the click
+- **WSM-087** The public website still had the old green look, a different typeface and another logo
+- **WSM-088** The logo link on public pages had a different name for screen readers than its text
+- **WSM-089** A reminder time could be stored with a task, but no page showed or used it
+- **WSM-090** Contacts and opportunities could be stored with a responsible person, but no page showed or changed it
 
 ## Partly corrected
 
@@ -117,7 +124,7 @@ These three concern pull request #2, which is not to be merged. Its safe parts w
 ## Awaiting production action
 
 - **WSM-027** Production has no backups. No backup of the live database exists. You run it: docs/BACKUP_AND_MIGRATION_RUNBOOK.md, part 1.
-- **EXT-4** Twelve database files on the live database. Not applied. Order and undo files: UPDATED-DATABASE-MIGRATION-REGISTER.md.
+- **EXT-4** Thirteen database files on the live database. Not applied. Order and undo files: UPDATED-DATABASE-MIGRATION-REGISTER.md.
 
 ## Awaiting external provider verification
 

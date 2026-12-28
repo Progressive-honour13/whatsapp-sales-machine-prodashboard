@@ -23,7 +23,7 @@ Refund days are still empty, because you have not chosen them. A package cannot 
 |---|---|
 | Commission | 20% |
 | Wait before approval | 14 days |
-| New account must buy within | 90 days of joining |
+| Must join and buy within | 90 days of the click on the link (changed 28 December 2026) |
 | Commission lasts | 6 months from that first purchase |
 | Smallest payout | ₦10,000 |
 | Standard application | Free |
@@ -49,7 +49,7 @@ Prices cannot be changed by the buyer; plans, memberships, products, courses, ad
 
 A free, separate test is possible and needs no second website and no money:
 
-1. Install Node.js 22 (free, nodejs.org) and download the dev/global-saas branch from GitHub.
+1. Use the Node.js you have. Version 20 or newer is enough, and 26.15.1 was tested. Then download the dev/global-saas branch from GitHub.
 2. In Paystack, switch to **Test Mode**. Open Settings, API Keys. Copy the test secret key. It starts with sk_test_.
 3. In the project folder run: npm install
 4. Windows PowerShell: $env:PAYSTACK_TEST_KEY="paste it here"; node dev/paystack-verify.mjs

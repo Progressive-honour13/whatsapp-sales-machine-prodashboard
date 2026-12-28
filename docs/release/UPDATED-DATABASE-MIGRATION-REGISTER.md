@@ -16,6 +16,7 @@
 | 10 | 20261229100000_public_site | Public website, community, directory, referrals | Not applied |
 | 11 | 20261230100000_commerce | Website sales, money book, affiliates, adverts | Not applied |
 | 12 | **20261231100000_dashboards_and_reservations (new)** | Dashboard and administrator totals, advert places held during payment, partner applications, affiliate terms, five indexes | Not applied |
+| 13 | **20261231110000_crm_customisation (new)** | Tags, extra fields, saved groups, own pipeline stages, forecast, purchase history, date of the affiliate click | Not applied |
 
 Each has an undo file with the same name in supabase/rollback.
 
@@ -30,6 +31,14 @@ Each has an undo file with the same name in supabase/rollback.
 - Backup and restore of the full database: all 75 tables match, with the same rules, triggers, indexes and functions
 - Today's live server program was run on the upgraded database: all 16 everyday actions worked
 
+## Checked for number 13
+
+- Runs after the twelve others on the exact structure of the live database, and on PostgreSQL 16
+- Undo returns exactly the structure from before, and refuses once a tag, field, group or own stage is in use
+- It deletes no table and no record. One rule is replaced: the fixed list of stages becomes a check against the list of the workspace. Without an own list, the seven stages of today apply
+- Three new tables: contact_fields, contact_segments and pipeline_stages. Row security is on
+- Backup and restore: all 78 tables match. Today's live server: all 16 everyday actions worked on it
+
 ## Order and safety
 
-Follow docs/BACKUP_AND_MIGRATION_RUNBOOK.md. First a backup and a tested restore, then files 1 to 12 in order, each only if the one before succeeded, then the new server. If something is wrong, put the old server back first. That alone is usually enough.
+Follow docs/BACKUP_AND_MIGRATION_RUNBOOK.md. First a backup and a tested restore, then files 1 to 13 in order, each only if the one before succeeded, then the new server. If something is wrong, put the old server back first. That alone is usually enough.

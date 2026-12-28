@@ -1,5 +1,7 @@
 # Updated Owner Approval Register
 
+> The current list is docs/delivery/WSM-PRO-OWNER-APPROVAL-REGISTER.md. This one shows the state after Stage 17.
+
 28 December 2026. Nothing below has been done. Each needs your written yes.
 
 ## Decide first

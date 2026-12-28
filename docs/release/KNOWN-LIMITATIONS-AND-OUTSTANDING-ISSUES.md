@@ -1,5 +1,7 @@
 # Known limitations and outstanding issues
 
+> The current list is docs/delivery/WSM-PRO-OUTSTANDING-ISSUES-REGISTER.md. This one shows the state after Stage 17.
+
 28 December 2026, dev/global-saas 0.16.0-dev.
 
 No failing test is known. This list is what is unfinished, untested or limited.

@@ -29,10 +29,13 @@ API_KEY, COHERE_API_KEY, GEMINI_API_KEY, GEMINI_MODEL, OPENAI_API_KEY, PAYSTACK_
 Remove them with the release, and cancel any key you do not use elsewhere.
 
 ## Release
-Follow docs/BACKUP_AND_MIGRATION_RUNBOOK.md. This version needs all twelve database files first. Without them most pages answer "please try again shortly".
+Follow docs/BACKUP_AND_MIGRATION_RUNBOOK.md. This version needs all thirteen database files first. Without them most pages answer "please try again shortly".
 
 ## Supabase, Authentication, URL Configuration
 Add your site address followed by /app to the allowed redirect addresses. Password-reset and sign-up links open there. Keep the plain site address too. Not checked on production.
+
+## Supabase, Authentication, Emails: needed before real customers sign up
+Supabase's own email is only for trying things out: about 2 emails an hour, and only to people in your Supabase team. Connect a mail service under SMTP Settings, then raise the hourly limit. Test with an address outside your team. Details: docs/delivery/WSM-PRO-INTEGRATION-VERIFICATION.md, part 4.
 
 ## Google Search Console (free)
 1. Open search.google.com/search-console, choose Add property, then URL prefix, and enter the public address

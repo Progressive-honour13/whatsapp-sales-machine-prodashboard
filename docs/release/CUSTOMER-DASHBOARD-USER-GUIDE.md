@@ -40,6 +40,16 @@ You see only what your role can use. A lock beside a page means it needs a highe
 | Get help with words | AI drafting. Read the draft before you use it |
 | See how sales are going | Reports and insights |
 
+## Make it fit your business
+
+- **Stages and extra fields:** Fields and stages (owner, administrator or manager)
+- **Tags:** write them on the contact, with commas between them. For many contacts, tick them in the list and press Add a tag
+- **Saved groups:** search or filter the contacts, then press Save as a group. New contacts that match join by themselves
+- **Forecast:** give each opportunity a value, a chance and a date. The page shows what they may bring by month. It is not a promise
+- **What a customer bought:** open the contact and look at Purchase history
+- **Reminder:** “Remind me from” on a task. It appears under Notifications, inside WSM Pro only
+- **Tour:** your initial at the top, Show me around
+
 ## People and roles
 
 Team and members: invite people and choose their role. Roles and permissions shows what each role can do. Everyone in the workspace can read its business records. An Auditor can only read.
