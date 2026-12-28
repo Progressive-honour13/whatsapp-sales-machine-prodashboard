@@ -1,5 +1,7 @@
 # Stage 13: website sales report
 
+> Updated by docs/release/STAGE15-COMMERCIAL-AND-PAYSTACK-REPORT.md: memberships now carry the owner's draft prices, partners apply first, affiliate terms changed, advert places are held during payment, and the desks moved to /admin.
+
 27 December 2026. Version 0.15.0-dev on dev/global-saas. Nothing is live.
 
 **Every revenue area you listed is built and tested with simulated payments, except the few items under "Partly built" and "Not built". Nothing is for sale, no price or commission rate is set, and no real payment was made.**

@@ -1,5 +1,7 @@
 # Proposed prices, for your approval
 
+> The owner has given membership prices and affiliate terms as drafts. They replace the ones below: docs/release/STAGE15-COMMERCIAL-AND-PAYSTACK-REPORT.md.
+
 27 December 2026. **None of these prices is active or visible to customers.** "Add proposed drafts" under Revenue, Packages & prices loads the packages marked (draft) without a price. You type the price, choose the refund days and put each one on sale yourself.
 
 How I chose them: your own plans are the anchor (Basic ₦7,500 a month, a year for the price of ten months). I have no market research or visitor numbers behind them, so treat them as starting points to test.

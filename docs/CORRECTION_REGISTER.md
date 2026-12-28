@@ -1,16 +1,16 @@
 # WSM Pro: Correction Register
 
-Updated: 27 December 2026, after Stage 11
-Totals: 77 issues
-- Corrected in development, tested, NOT live: 65
+Updated: 28 December 2026, after Stage 17
+Totals: 83 issues
+- Corrected in development, tested, NOT live: 71
 - Partly corrected in development: 4
 - Not applicable, with justification: 3
 - Open: 5 (all wait for an owner decision or a production step)
 
 NOTHING IS LIVE. Production still has every original fault. No item is "corrected and verified" until it is released, checked in production and independently reviewed.
 
-Tests: 336 run, 336 passed, 1 screenshot helper skipped. They cover the server, the database rules, billing (including a separate audit that follows the money), customer isolation, every page in Chrome, all pages at four screen sizes, and the main pages in WebKit, the engine inside Safari. A final audit reads the code itself: 76 protected server addresses, every button and every menu link.
-Also on a real PostgreSQL server: 22 checks with 15 to 40 connections at once, all passed; speed with 100,000 contacts; and a backup restored with all 73 tables matching.
+Tests: 372 run, 372 passed, 1 screenshot helper skipped. They cover the server, the database rules, billing (including a separate audit that follows the money), customer isolation, every page in Chrome, all pages at four screen sizes, and the main pages in WebKit, the engine inside Safari. A final audit reads the code itself: 76 protected server addresses, every button and every menu link.
+Also on a real PostgreSQL server: 29 checks with 15 to 40 connections at once, all passed; speed with 100,000 contacts; and a backup restored with all 75 tables matching.
 
 # Limits of this evidence
 - Paystack, sign-in, WhatsApp and AI were simulated. No real provider was contacted, in test mode or otherwise
@@ -988,3 +988,57 @@ WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tes
 - TEST: Screens reviewed at four sizes
 - RESULT: Pass
 - STILL NEEDED: Release approval
+
+### WSM-078: Two buyers could pay for the last advert place
+- Severity: HIGH
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: 20261231100000_dashboards_and_reservations.sql, lib/commerce.js
+- WHAT CHANGED AND WHY: A place is held for 30 minutes at checkout and freed without payment. A payment that comes too late waits for a refund.
+- TEST: stage15-commercial, dev/concurrency.sh (25 buyers, 3 places, real PostgreSQL)
+- RESULT: Pass
+- STILL NEEDED: Release approval
+
+### WSM-079: The new dashboard totals took 2.4 seconds in the largest workspaces
+- Severity: MEDIUM
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: 20261231100000_dashboards_and_reservations.sql
+- WHAT CHANGED AND WHY: Weekly counts now read short ranges from an index. 2,413 ms became 56 ms with 100,000 leads. Found by measuring, before any commit.
+- TEST: dev/performance.sh
+- RESULT: Pass
+- STILL NEEDED: Release approval
+
+### WSM-080: The website icon was a 1.6 MB file, and the logo in the app was blank
+- Severity: MEDIUM
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: public/index.html, lib/site.js
+- WHAT CHANGED AND WHY: favicon.svg holds a large picture, and wsm-logo.svg points to a second file that browsers do not load from inside a picture. The app now uses the existing small round logo (about 60 KB).
+- TEST: Files read from the repository. The logo itself is not in the test copy, so its place on the page is checked without it
+- RESULT: Pass
+- STILL NEEDED: Look at the logo once on a test site; release approval
+
+### WSM-081: The owner's desks were mixed into the customer menu and needed a workspace
+- Severity: MEDIUM
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: public/admin.js, lib/admin.js, public/growth.js, public/commerce.js
+- WHAT CHANGED AND WHY: Platform administration has its own address, menu and pages at /admin.
+- TEST: stage14-dashboards
+- RESULT: Pass
+- STILL NEEDED: Release approval
+
+### WSM-082: Amounts in two currencies were joined with a plus sign
+- Severity: LOW
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: public/workspace.js, public/app.js
+- WHAT CHANGED AND WHY: They were never added, but "₦5,000 + $20" looked like a sum. They now stand side by side.
+- TEST: stage1-ui
+- RESULT: Pass
+- STILL NEEDED: Release approval
+
+### WSM-083: The phone menu and wide tables could not be fully used with a keyboard or screen reader
+- Severity: MEDIUM
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: public/shell.js, public/ui.css, public/index.html
+- WHAT CHANGED AND WHY: The phone menu now takes and keeps the focus, wide tables can be scrolled with the keyboard, and button names match their text.
+- TEST: stage14-dashboards (axe on every page, light and dark)
+- RESULT: Pass
+- STILL NEEDED: A check by a person who uses a screen reader; release approval

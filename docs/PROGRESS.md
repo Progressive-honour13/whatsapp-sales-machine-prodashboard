@@ -1,16 +1,16 @@
 # Progress record
 
-Updated 27 December 2026. Read this first when work resumes.
+Updated 28 December 2026. Read this first when work resumes.
 
-- Current stage: Stages 0 to 11, the public website and Stage 13 (website sales) are finished in development. Waiting for the owner
-- Completed: Stages 0 to 11, plus the features added for the finalisation mandate
-- Latest verified code commit: see the newest commit on dev/global-saas (version 0.15.0-dev)
-- Latest full test run: 27 December 2026, 336 passed, 0 failed, 1 helper skipped
+- Current stage: Stages 14 to 17 are finished in development. Waiting for the owner's review
+- Completed: Stages 0 to 17, except the real Paystack test
+- Latest verified code commit: see the newest commit on dev/global-saas (version 0.16.0-dev)
+- Latest full test run: 28 December 2026, 372 passed, 0 failed, 1 helper skipped
 - Failed tests: none
-- Known defects: docs/CORRECTION_REGISTER.md (65 corrected, 4 partly, 5 open, 3 not applicable)
+- Known defects: docs/release/UPDATED-CORRECTION-REGISTER.md
 - Blocked: real Paystack, WhatsApp, AI and email tests; production backup; Firefox and real phones
 - Not started: nothing in the approved scope
-- Next action: the owner makes a backup and chooses a test site (docs/FINAL_REPORT.md, section 25), then reads the starter articles (docs/PUBLIC_SITE_REPORT.md, section 12)
+- Next action: the owner reads docs/release/UPDATED-OWNER-APPROVAL-REGISTER.md. First the live backup, then node dev/paystack-verify.mjs with a Paystack test key
 
 Practical notes:
 - GitHub commits are made through the owner's browser, because the direct GitHub connection is not linked

@@ -16,6 +16,8 @@ Nothing here has been applied. Apply it only with an approved release. Changing 
 
 There is no setting that reopens the wallet. That needs a code change.
 
+Platform administration is at /admin. It opens only for accounts in WSM_PLATFORM_ADMIN_USER_IDS.
+
 ## What each existing key is used for
 - WHATSAPP_VERIFY_TOKEN and META_APP_SECRET: incoming WhatsApp notifications, for every connected number. Keep. Customers' numbers must be subscribed to this same Meta app.
 - WHATSAPP_ACCESS_TOKEN and WHATSAPP_PHONE_NUMBER_ID: used by today's live version. The new version does not read them, because each workspace connects its own number. Keep them until the release is proven, in case you roll back.
@@ -27,7 +29,7 @@ API_KEY, COHERE_API_KEY, GEMINI_API_KEY, GEMINI_MODEL, OPENAI_API_KEY, PAYSTACK_
 Remove them with the release, and cancel any key you do not use elsewhere.
 
 ## Release
-Follow docs/BACKUP_AND_MIGRATION_RUNBOOK.md. This version needs all eleven database files first. Without them most pages answer "please try again shortly".
+Follow docs/BACKUP_AND_MIGRATION_RUNBOOK.md. This version needs all twelve database files first. Without them most pages answer "please try again shortly".
 
 ## Supabase, Authentication, URL Configuration
 Add your site address followed by /app to the allowed redirect addresses. Password-reset and sign-up links open there. Keep the plain site address too. Not checked on production.
