@@ -4,3 +4,4 @@ node_modules/
 .DS_Store
 backups/
 dev/styles.local.css
+paystack-test-result.json

@@ -8,11 +8,11 @@ import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { log, requestLog } from './lib/log.js';
 import { rateLimit, clientIp, byUser } from './lib/rate-limit.js';
-import {registerSite} from './lib/site.js';import {registerSiteApi} from './lib/site-api.js';import {registerCommerce} from './lib/commerce.js';
+import {registerSite} from './lib/site.js';import {registerSiteApi} from './lib/site-api.js';import {registerCommerce} from './lib/commerce.js';import {registerAdmin} from './lib/admin.js';
 import { registerFeatures, currencyCode, extraSchemas } from './lib/features.js';
 
 const app=express(), root=path.dirname(fileURLToPath(import.meta.url));
-const PORT=Number(process.env.PORT||3000);
+const PORT=Number(process.env.PORT||3000),VERSION='0.16.0-dev';
 // Temporary owner-controlled verification mode. Enable only while testing; turn off before public launch.
 const WSM_TEST_MODE=String(process.env.WSM_TEST_MODE||'').toLowerCase()==='true';
 app.disable('x-powered-by');
@@ -59,7 +59,7 @@ const schemas={
 const STAMPED=new Set(['products','message_templates']);
 const tables=new Set(Object.keys(schemas));
 function decodeURIComponentSafe(v){try{return decodeURIComponent(v)}catch{return '/.invalid'}}
-app.get('/api/health',(_req,res)=>res.json({ok:true,name:'WhatsApp Sales Machine Pro',version:'0.15.0-dev',backend:configured?'supabase-configured':'supabase-needs-configuration'}));
+app.get('/api/health',(_req,res)=>res.json({ok:true,name:'WhatsApp Sales Machine Pro',version:VERSION,backend:configured?'supabase-configured':'supabase-needs-configuration'}));
 const NO_SESSION={persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},verified=new Map();
 const tokenClaims=token=>{try{return JSON.parse(Buffer.from(token.split('.')[1],'base64url').toString())}catch{return {}}};
 async function auth(req,res,next){
@@ -570,12 +570,13 @@ app.delete('/api/data/:table/:id',async(req,res)=>{
 const site=registerSite({app,rpc,adminDb,log,on,rateLimit,clientIp,appOrigin,safe,plansOpen:()=>on('WSM_CHECKOUT_ENABLED')});
 const kit=registerSiteApi({app,auth,requirePlatformAdmin,rpc,adminDb,log,safe,rateLimit,byUser,clientIp,site,appOrigin});
 registerCommerce({app,auth,requirePlatformAdmin,rpc,adminDb,log,safe,rateLimit,byUser,site,appOrigin,checkoutState,startPaystack,kit});
+registerAdmin({app,auth,requirePlatformAdmin,rpc,adminDb,checkoutState,site,kit,version:VERSION,admins:()=>idList('WSM_PLATFORM_ADMIN_USER_IDS').size});
 app.use('/api',(_req,res)=>safe(res,404,'API_ROUTE_NOT_FOUND','API route does not exist.'));
 // Server code and project files are never public, even if one is copied into /public by mistake.
 app.use((req,res,next)=>/^\/(server|billing-pricing)\.js$|^\/(lib|tests|dev|supabase|database|docs|node_modules)(\/|$)|(^|\/)\.(?!well-known\/)|\.(sql|md|env|log|sh|map|dump)$|^\/package(-lock)?\.json$/i.test(decodeURIComponentSafe(req.path))?res.status(404).type('text/plain').send('Not found'):next());
 app.use(express.static(path.join(root,'public'),{dotfiles:'ignore',index:false}));
 // Pages use the app shell. A missing file is a real 404.
-app.get('/app',(_req,res)=>res.set('X-Robots-Tag','noindex').sendFile(path.join(root,'public','index.html')));
+app.get(['/app','/admin'],(_req,res)=>res.set('X-Robots-Tag','noindex').sendFile(path.join(root,'public','index.html')));
 app.get('*',(req,res)=>path.extname(req.path)?res.status(404).type('text/plain').send('Not found'):site.missing(req,res));
 app.use((err,req,res,_next)=>{if(res.headersSent)return;if(err?.type==='entity.parse.failed')return safe(res,400,'INVALID_JSON','The request could not be read.');if(err?.type==='entity.too.large')return safe(res,413,'REQUEST_TOO_LARGE','That is too much data for one request.');log('error','unhandled_error',{requestId:req.id,error:err});safe(res,500,'INTERNAL_ERROR','Something went wrong. Try again.');});
 app.listen(PORT,()=>log('info','started',{port:PORT}));
