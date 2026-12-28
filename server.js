@@ -590,4 +590,4 @@ app.use(express.static(path.join(root,'public'),{dotfiles:'ignore',index:false})
 app.get(['/app','/admin'],(_req,res)=>res.set('X-Robots-Tag','noindex').sendFile(path.join(root,'public','index.html')));
 app.get('*',(req,res)=>path.extname(req.path)?res.status(404).type('text/plain').send('Not found'):site.missing(req,res));
 app.use((err,req,res,_next)=>{if(res.headersSent)return;if(err?.type==='entity.parse.failed')return safe(res,400,'INVALID_JSON','The request could not be read.');if(err?.type==='entity.too.large')return safe(res,413,'REQUEST_TOO_LARGE','That is too much data for one request.');log('error','unhandled_error',{requestId:req.id,error:err});safe(res,500,'INTERNAL_ERROR','Something went wrong. Try again.');});
-app.listen(PORT,()=>log('info','started',{port:PORT}));
+app.listen(PORT,'0.0.0.0',()=>log('info','started',{port:PORT}));

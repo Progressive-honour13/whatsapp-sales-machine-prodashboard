@@ -6,6 +6,8 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
+    "staging:prepare": "node dev/test-site/start.mjs --prepare",
+    "staging:start": "node --liftoff-only --max-semi-space-size=4 --max-old-space-size=120 dev/test-site/start.mjs --hosted",
     "test": "node --test tests/dev/*.test.js",
     "check": "node --check server.js && node --check public/app.js && node --check public/workspace.js && node --check public/i18n.js && node --check lib/features.js",
     "test:dev": "node --test tests/dev/*.test.js"
@@ -21,7 +23,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.3.7",
+    "@electric-sql/pglite": "^0.3.16",
     "axe-core": "^4.14.1",
     "esbuild": "^0.28.2",
     "playwright-core": "^1.66.1"

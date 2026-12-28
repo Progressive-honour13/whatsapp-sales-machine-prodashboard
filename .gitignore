@@ -5,3 +5,4 @@ node_modules/
 backups/
 dev/styles.local.css
 paystack-test-result.json
+.staging-data/

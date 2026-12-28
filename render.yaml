@@ -1,0 +1,18 @@
+# Staging only. A separate, free web service with its own database inside it, invented records and simulated outside services.
+# It has nothing to do with the live service, and it refuses to start if a real Supabase, Paystack, Meta or mail key is set.
+services:
+  - type: web
+    name: wsm-pro-staging
+    runtime: node
+    plan: free
+    branch: dev/global-saas
+    buildCommand: npm ci --include=dev && npm run staging:prepare
+    startCommand: npm run staging:start
+    healthCheckPath: /api/health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: NODE_VERSION
+        value: 22.24.0
+      # Render makes this up itself. Read it in the service's Environment page. Never write it down in GitHub.
+      - key: STAGING_ACCESS_CODE
+        generateValue: true

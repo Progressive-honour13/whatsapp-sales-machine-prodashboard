@@ -8,6 +8,7 @@ Updated 28 December 2026. Read this first when work resumes.
 - Failed tests: none
 - Known open points: docs/final-saas-readiness/FINAL-DEFECT-REGISTER.md
 - Blocked: real Supabase, Render, Paystack, WhatsApp, AI and email; production backup; Windows, Firefox and real phones
+- Staging website: prepared for a new free Render service on 28 December 2026. See docs/STAGING_ON_RENDER.md
 - Next action: the owner does the 20 steps in docs/final-saas-readiness/STAGE31-OWNER-ACCEPTANCE-TESTING.md. Then the decisions in FINAL-OWNER-APPROVAL-REGISTER.md, in their order
 
 Practical notes:
