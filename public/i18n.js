@@ -1,6 +1,19 @@
 // Interface translations: menus, page titles, buttons, form labels and statuses. Longer help text stays in English.
 // One line each: English|Français|Español|Deutsch|Português|العربية
-const ROWS=`Dashboard|Tableau de bord|Panel|Dashboard|Painel|لوحة التحكم
+const ROWS=`Forecast|Prévisions|Previsión|Prognose|Previsão|التوقعات
+Fields and stages|Champs et étapes|Campos y etapas|Felder und Phasen|Campos e etapas|الحقول والمراحل
+Show me around|Faire la visite|Mostrar la aplicación|Kurze Führung|Mostrar a aplicação|جولة تعريفية
+Tags in use|Étiquettes utilisées|Etiquetas en uso|Verwendete Schlagwörter|Etiquetas em uso|الوسوم المستخدمة
+Pipeline stages|Étapes du pipeline|Etapas del embudo|Pipeline-Phasen|Etapas do funil|مراحل المسار
+Extra contact fields|Champs supplémentaires|Campos adicionales|Zusätzliche Kontaktfelder|Campos adicionais|حقول إضافية
+Purchase history|Historique d’achats|Historial de compras|Kaufhistorie|Histórico de compras|سجل المشتريات
+Activity history|Historique d’activité|Historial de actividad|Aktivitätsverlauf|Histórico de atividade|سجل النشاط
+Save stages|Enregistrer les étapes|Guardar etapas|Phasen speichern|Guardar etapas|حفظ المراحل
+Change stages|Modifier les étapes|Cambiar etapas|Phasen ändern|Alterar etapas|تغيير المراحل
+More filters|Plus de filtres|Más filtros|Weitere Filter|Mais filtros|مزيد من عوامل التصفية
+Everyone|Tout le monde|Todos|Alle|Todos|الجميع
+Remind me from|Me rappeler à partir de|Recordarme desde|Erinnern ab|Lembrar-me a partir de|ذكّرني من
+Dashboard|Tableau de bord|Panel|Dashboard|Painel|لوحة التحكم
 Getting started|Bien démarrer|Primeros pasos|Erste Schritte|Começar|البدء
 WSM Pro Academy|Académie WSM Pro|Academia WSM Pro|WSM Pro Akademie|Academia WSM Pro|أكاديمية WSM Pro
 Contacts & leads|Contacts et prospects|Contactos y clientes potenciales|Kontakte und Leads|Contactos e potenciais clientes|جهات الاتصال والعملاء المحتملون
