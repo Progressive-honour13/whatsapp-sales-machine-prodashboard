@@ -1,11 +1,11 @@
-// Opens the real pages in Chrome against a rig. styles.local.css is a local copy of the live stylesheet and is never committed.
-import fs from 'node:fs';import {chromium} from 'playwright-core';import {build} from 'esbuild';
-export const exe=['/usr/bin/google-chrome','/usr/bin/chromium'].find(fs.existsSync),opt={skip:!exe&&'Chrome not installed'},hasCss=fs.existsSync('dev/styles.local.css');
-let browser,bundle;export const errors=[];
+// Opens the real pages in Chrome against a rig: real settings file, real sign-in library, real content rules.
+import fs from 'node:fs';import {chromium} from 'playwright-core';
+export const exe=['/usr/bin/google-chrome','/usr/bin/chromium'].find(fs.existsSync),opt={skip:!exe&&'Chrome not installed'};
+let browser;export const errors=[];
 export async function context(r,{viewport={width:1280,height:900},locale='en-US',timezoneId='UTC',reducedMotion='reduce'}={}){
- bundle??=(await build({stdin:{contents:`export {createClient} from '@supabase/supabase-js'`,resolveDir:process.cwd()},bundle:true,format:'esm',write:false})).outputFiles[0].text;browser??=await chromium.launch({executablePath:exe,args:['--no-sandbox']});
- const ctx=await browser.newContext({bypassCSP:true,locale,viewport,timezoneId,reducedMotion,acceptDownloads:true}),page=await ctx.newPage();page.setDefaultTimeout(10000);page.on('pageerror',e=>errors.push(e.message));
- await ctx.route('https://esm.sh/**',x=>x.fulfill({contentType:'text/javascript',body:bundle,headers:{'access-control-allow-origin':'*'}}));await ctx.route('**/config.js',x=>x.fulfill({contentType:'text/javascript',body:`window.WSM_CONFIG={supabaseUrl:${JSON.stringify(r.sb.url)},supabaseAnonKey:'x'}`}));await ctx.route('**/styles.css',x=>x.fulfill({contentType:'text/css',body:hasCss?fs.readFileSync('dev/styles.local.css','utf8'):'.hidden{display:none!important}'}));
+ browser??=await chromium.launch({executablePath:exe,args:['--no-sandbox']});
+ const ctx=await browser.newContext({locale,viewport,timezoneId,reducedMotion,acceptDownloads:true}),page=await ctx.newPage();page.setDefaultTimeout(10000);page.on('pageerror',e=>errors.push(e.message));
+ 
  return page}
 export async function login(p,r,user,path='/app'){await p.goto(r.base+path);await p.fill('#authEmail',`user${user}@example.test`);await p.fill('#authPassword','synthetic-only');await p.check('#authConsent');await p.click('#authForm button[type=submit]');await p.waitForSelector('#appShell:not(.hidden), #workspaceSetupScreen:not(.hidden)');await settle(p);return p}
 export const open=async(r,user,o={})=>login(await context(r,o),r,user);

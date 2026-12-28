@@ -1,13 +1,12 @@
 // Opens the real pages in Chrome against the local rig. Skipped where Chrome is not installed.
-import test,{after,before} from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {chromium} from 'playwright-core';import {build} from 'esbuild';import {startRig} from '../../dev/rig.mjs';
+import test,{after,before} from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {chromium} from 'playwright-core';import {startRig} from '../../dev/rig.mjs';
 const exe=['/usr/bin/google-chrome','/usr/bin/chromium'].find(fs.existsSync),opt={skip:!exe&&'Chrome not installed'};
-let rig,browser,bundle;const errors=[];
+let rig,browser;const errors=[];
 before(async()=>{if(!exe)return;rig=await startRig({before:async(db,{A})=>{const u='00000000-0000-4000-8000-000000000001';await db.query('delete from opportunities where workspace_id=$1',[A]);for(const [c,v] of [['NGN',5000],['USD',20]]){const id=(await db.as(u,`insert into contacts(workspace_id,name,currency) values($1,$2,$3) returning id`,[A,'Buyer '+c,c])).rows[0].id;for(const s of ['won','proposal'])await db.as(u,`insert into opportunities(workspace_id,title,contact_id,estimated_value,stage) values($1,$2,$3,$4,$5)`,[A,'Deal '+c,id,v,s]);}}});
- bundle=(await build({stdin:{contents:`export {createClient} from '@supabase/supabase-js'`,resolveDir:process.cwd()},bundle:true,format:'esm',write:false})).outputFiles[0].text;browser=await chromium.launch({executablePath:exe,args:['--no-sandbox']});});
+ browser=await chromium.launch({executablePath:exe,args:['--no-sandbox']});});
 after(async()=>{await browser?.close();await rig?.stop()});
-async function open(user,hash='',viewport={width:1280,height:800}){const ctx=await browser.newContext({bypassCSP:true,locale:'en-US',viewport});const page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));
+async function open(user,hash='',viewport={width:1280,height:800}){const ctx=await browser.newContext({locale:'en-US',viewport});const page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(()=>localStorage.setItem('wsm_region_preferences',JSON.stringify({language:'en',locale:'en-US',currency:'USD'})));
- await page.route('https://esm.sh/**',r=>r.fulfill({contentType:'text/javascript',body:bundle,headers:{'access-control-allow-origin':'*'}}));await page.route('**/config.js',r=>r.fulfill({contentType:'text/javascript',body:`window.WSM_CONFIG={supabaseUrl:${JSON.stringify(rig.sb.url)},supabaseAnonKey:'x'}`}));await page.route('**/styles.css',r=>r.fulfill({contentType:'text/css',body:'.hidden{display:none!important}'}));
  await page.goto(rig.base+'/app'+hash);await page.fill('#authEmail',`user${user}@example.test`);await page.fill('#authPassword','synthetic-only');await page.check('#authConsent');await page.click('#authForm button[type=submit]');await page.waitForSelector('#appShell:not(.hidden)',{timeout:8000});await page.waitForTimeout(1200);return page;}
 const nav=async(p,v)=>{await p.evaluate(v=>document.querySelector(`.nav-item[data-view="${v}"]`).click(),v);await p.waitForTimeout(900)};
 const text=p=>p.evaluate(()=>document.querySelector('#viewRoot').innerText);const crumb=p=>p.textContent('#pageCrumb');

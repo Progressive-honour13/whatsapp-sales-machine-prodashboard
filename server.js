@@ -12,11 +12,13 @@ import {registerSite} from './lib/site.js';import {registerSiteApi} from './lib/
 import { registerFeatures, currencyCode, extraSchemas } from './lib/features.js';
 
 const app=express(), root=path.dirname(fileURLToPath(import.meta.url));
-const PORT=Number(process.env.PORT||3000),VERSION='0.17.0-dev';
+const PORT=Number(process.env.PORT||3000),VERSION='0.17.1-dev';
 // Temporary owner-controlled verification mode. Enable only while testing; turn off before public launch.
 const WSM_TEST_MODE=String(process.env.WSM_TEST_MODE||'').toLowerCase()==='true';
 app.disable('x-powered-by');
-app.use(helmet({contentSecurityPolicy:{directives:{defaultSrc:["'self'"],scriptSrc:["'self'","https://esm.sh"],styleSrc:["'self'","'unsafe-inline'"],imgSrc:["'self'","data:","https:"],connectSrc:["'self'","https://*.supabase.co","https://esm.sh"],fontSrc:["'self'","https:","data:"],objectSrc:["'none'"],frameAncestors:["'none'"]}}}));
+// The browser may talk to this site and to its own Supabase project, nowhere else.
+const supabaseOrigin=(()=>{try{return new URL(process.env.SUPABASE_URL).origin}catch{return 'https://*.supabase.co'}})();
+app.use(helmet({contentSecurityPolicy:{directives:{defaultSrc:["'self'"],scriptSrc:["'self'"],styleSrc:["'self'","'unsafe-inline'"],imgSrc:["'self'","data:","https:"],connectSrc:["'self'",supabaseOrigin],fontSrc:["'self'","https:","data:"],objectSrc:["'none'"],frameAncestors:["'none'"]}}}));
 app.use('/api',requestLog);
 // Signed webhooks from Paystack and Meta arrive from few addresses, so they get their own ceiling.
 const generalLimit=rateLimit({name:'requests',max:600,windowMs:60000,key:clientIp}),webhookLimit=rateLimit({name:'webhook calls',max:3000,windowMs:60000,key:clientIp});
@@ -572,6 +574,10 @@ const kit=registerSiteApi({app,auth,requirePlatformAdmin,rpc,adminDb,log,safe,ra
 registerCommerce({app,auth,requirePlatformAdmin,rpc,adminDb,log,safe,rateLimit,byUser,site,appOrigin,checkoutState,startPaystack,kit});
 registerAdmin({app,auth,requirePlatformAdmin,rpc,adminDb,checkoutState,site,kit,version:VERSION,admins:()=>idList('WSM_PLATFORM_ADMIN_USER_IDS').size});
 app.use('/api',(_req,res)=>safe(res,404,'API_ROUTE_NOT_FOUND','API route does not exist.'));
+// The browser signs in to the same Supabase project as this server. A fixed file here once pointed every copy of the app, a test site too, at the live project.
+app.get('/config.js',(_req,res)=>res.set('Cache-Control','no-store').type('text/javascript').send(`window.WSM_CONFIG=${JSON.stringify(configured?{supabaseUrl:process.env.SUPABASE_URL,supabaseAnonKey:process.env.SUPABASE_ANON_KEY}:{}).replace(/</g,'\\u003c')};`));
+// The sign-in library comes from our own locked package, not from an outside address.
+app.get('/vendor/supabase.js',(_req,res)=>res.sendFile(path.join(root,'node_modules/@supabase/supabase-js/dist/umd/supabase.js'),{maxAge:864e5}));
 // Server code and project files are never public, even if one is copied into /public by mistake.
 app.use((req,res,next)=>/^\/(server|billing-pricing)\.js$|^\/(lib|tests|dev|supabase|database|docs|node_modules)(\/|$)|(^|\/)\.(?!well-known\/)|\.(sql|md|env|log|sh|map|dump)$|^\/package(-lock)?\.json$/i.test(decodeURIComponentSafe(req.path))?res.status(404).type('text/plain').send('Not found'):next());
 app.use(express.static(path.join(root,'public'),{dotfiles:'ignore',index:false}));

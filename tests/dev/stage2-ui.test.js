@@ -1,13 +1,12 @@
 // The pages themselves, in Chrome, against the local rig with checkout switched on. Paystack is simulated.
-import test,{after,afterEach,before} from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {chromium} from 'playwright-core';import {build} from 'esbuild';import {startRig,plan} from '../../dev/rig.mjs';import {uid} from '../../dev/db.mjs';
+import test,{after,afterEach,before} from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {chromium} from 'playwright-core';import {startRig,plan} from '../../dev/rig.mjs';import {uid} from '../../dev/db.mjs';
 const exe=['/usr/bin/google-chrome','/usr/bin/chromium'].find(fs.existsSync),opt={skip:!exe&&'Chrome not installed'};
-let browser,bundle;const errors=[],rigs=[];
-before(async()=>{if(!exe)return;bundle=(await build({stdin:{contents:`export {createClient} from '@supabase/supabase-js'`,resolveDir:process.cwd()},bundle:true,format:'esm',write:false})).outputFiles[0].text;browser=await chromium.launch({executablePath:exe,args:['--no-sandbox']})});
+let browser;const errors=[],rigs=[];
+before(async()=>{if(!exe)return;browser=await chromium.launch({executablePath:exe,args:['--no-sandbox']})});
 afterEach(async()=>{for(const c of browser?.contexts()||[])await c.close();await Promise.all(rigs.splice(0).map(r=>r.stop()))});
 after(async()=>{await browser?.close()});
 const rig=async(o={})=>{const r=await startRig({env:{WSM_CHECKOUT_ENABLED:'true'},...o});rigs.push(r);return r};
-async function open(r,user,{viewport={width:1280,height:900},query='',css=false}={}){const ctx=await browser.newContext({bypassCSP:true,locale:'en-US',viewport}),page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));
- await page.route('https://esm.sh/**',x=>x.fulfill({contentType:'text/javascript',body:bundle,headers:{'access-control-allow-origin':'*'}}));await page.route('**/config.js',x=>x.fulfill({contentType:'text/javascript',body:`window.WSM_CONFIG={supabaseUrl:${JSON.stringify(r.sb.url)},supabaseAnonKey:'x'}`}));if(css&&fs.existsSync('dev/styles.local.css'))await page.route('**/styles.css',x=>x.fulfill({contentType:'text/css',body:fs.readFileSync('dev/styles.local.css','utf8')}));if(!css)await page.route('**/styles.css',x=>x.fulfill({contentType:'text/css',body:'.hidden{display:none!important}'}));
+async function open(r,user,{viewport={width:1280,height:900},query='',css=false}={}){const ctx=await browser.newContext({locale:'en-US',viewport}),page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));
  await page.route('https://checkout.example.test/**',x=>x.fulfill({contentType:'text/html',body:'<h1>Simulated Paystack</h1>'}));
  await page.goto(r.base+'/app'+query);await page.fill('#authEmail',`user${user}@example.test`);await page.fill('#authPassword','synthetic-only');await page.check('#authConsent');await page.click('#authForm button[type=submit]');await page.waitForSelector('#appShell:not(.hidden)',{timeout:8000});await page.waitForTimeout(1200);return page}
 const nav=async(p,v)=>{await p.evaluate(v=>document.querySelector(`.nav-item[data-view="${v}"]`).click(),v);await p.waitForTimeout(1100)},text=p=>p.evaluate(()=>document.querySelector('#viewRoot').innerText),buy=(p,c)=>p.evaluate(c=>document.querySelector(`[data-product-code="${c}"]`).click(),c),dlg=p=>p.innerText('.confirm-dialog');
