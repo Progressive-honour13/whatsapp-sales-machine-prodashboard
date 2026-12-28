@@ -17,7 +17,7 @@ You need a computer with PostgreSQL 17 client tools (pg_dump --version must say 
 A backup that has not been restored is not a backup. Use an empty PostgreSQL 17 on your own computer:
 1. `createdb wsm_check && psql -d wsm_check -f dev/supabase-shim.sql`
 2. `bash dev/restore-check.sh ~/wsm-backup-1 postgresql:///wsm_check`
-3. It must end with: RESTORE VERIFIED: every table matches
+3. It must say RECORDS VERIFIED, RIGHTS VERIFIED and, last, RESTORE VERIFIED. Always restore with this script: without it, a Supabase project gives strangers rights on the restored tables
 
 If sign-in accounts fail to restore because Supabase has more columns than the test copy, stop and tell Claude the message. It contains no password.
 
@@ -36,7 +36,10 @@ Order matters. Run each file only if the one before it succeeded. Each file is a
 11. supabase/migrations/20261230100000_commerce.sql
 12. supabase/migrations/20261231100000_dashboards_and_reservations.sql
 13. supabase/migrations/20261231110000_crm_customisation.sql
-14. Release the new server straight afterwards. Today's live server was tested on the upgraded database: reading, adding, editing, team pages and new workspaces all work. From step 3, team roles already apply.
+14. supabase/migrations/20261231120000_payments_quotations_reports.sql
+15. supabase/migrations/20261231130000_mail.sql
+16. supabase/migrations/20261231140000_true_history.sql
+17. Release the new server straight afterwards. Today's live server was tested on the upgraded database: reading, adding, editing, team pages and new workspaces all work. From step 3, team roles already apply.
 
 Before step 1, confirm production still matches the baseline: run dev/fingerprint.sql (read-only) and compare it with tests/dev/production-parity.test.js. If any line differs, stop.
 
@@ -44,7 +47,7 @@ What people will notice: sales, support and other roles can no longer delete rec
 
 ## Part 4: Undo
 First roll Render back to the previous deploy. That alone is usually enough, because the old server works on the new database.
-To undo the database too, run the matching files in supabase/rollback in REVERSE order, starting with 20261231110000. Tested: this returns exactly today's structure. The files for website sales, the public website, notes, orders, documents, tickets and team posts refuse to run once customers have used those features, so their work cannot be erased by accident. The last file refuses to run once a payment is recorded, so payment records cannot be erased by accident. After that point, fix forward or restore the backup.
+To undo the database too, run the matching files in supabase/rollback in REVERSE order, starting with 20261231140000. Tested: this returns exactly today's structure. The files for website sales, the public website, notes, orders, documents, tickets and team posts refuse to run once customers have used those features, so their work cannot be erased by accident. So do the files for customer payments and for returned emails. The last file refuses to run once a plan payment is recorded, so payment records cannot be erased by accident. After that point, fix forward or restore the backup.
 
 ## Part 5: Opening checkout (needs separate approval)
 1. Use Paystack TEST keys on a separate test site first, and complete one test purchase and one test refund.

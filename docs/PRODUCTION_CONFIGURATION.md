@@ -14,6 +14,8 @@ Nothing here has been applied. Apply it only with an approved release. Changing 
 - GOOGLE_SITE_VERIFICATION: the code from Google Search Console, if you use the HTML tag method.
 - APP_ORIGIN must be the public address, for example https://your-domain. It is used in the site map, sharing links and referral links.
 
+- RESEND_API_KEY, MAIL_FROM, MAIL_REPLY_TO, RESEND_WEBHOOK_SECRET: email that WSM Pro sends itself, such as team invitations and notices before a plan ends. Leave all empty until you have a mail account and a proven domain. In Resend, the webhook address is https://your-domain/api/webhooks/resend with the events delivered, bounced and complained.
+
 There is no setting that reopens the wallet. That needs a code change.
 
 Platform administration is at /admin. It opens only for accounts in WSM_PLATFORM_ADMIN_USER_IDS.
@@ -29,7 +31,7 @@ API_KEY, COHERE_API_KEY, GEMINI_API_KEY, GEMINI_MODEL, OPENAI_API_KEY, PAYSTACK_
 Remove them with the release, and cancel any key you do not use elsewhere.
 
 ## Release
-Follow docs/BACKUP_AND_MIGRATION_RUNBOOK.md. This version needs all thirteen database files first. Without them most pages answer "please try again shortly".
+Follow docs/BACKUP_AND_MIGRATION_RUNBOOK.md. This version needs all sixteen database files first. Without them most pages answer "please try again shortly".
 
 ## Supabase, Authentication, URL Configuration
 Add your site address followed by /app to the allowed redirect addresses. Password-reset and sign-up links open there. Keep the plain site address too. Not checked on production.
