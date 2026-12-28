@@ -132,3 +132,14 @@ These three concern pull request #2, which is not to be merged. Its safe parts w
 - **EXT-1** Paystack test payment with the real Paystack. Needs your test key. Steps in the Stage 15 report.
 - **EXT-2** WhatsApp Business connection. Needs a Meta app and a test number. Sending stays off.
 - **EXT-3** Sign-in, confirmation and reset emails. Supabase’s built-in email is limited to a few an hour. A mail service must be chosen; most have a free amount.
+
+## Added in Stage 23 (28 December 2026)
+
+All corrected in development. Details: docs/stage23/STAGE23-OUTSTANDING-BLOCKERS.md. Together: 96 issues found in the product, 84 corrected.
+
+- **WSM-091** The sign-in settings were a fixed file pointing at the live database, so a test site would have signed people in to production
+- **WSM-092** The sign-in program was loaded from an outside address, in a version nobody had fixed
+- **WSM-093** The Academy page loaded a 2.8 MB portrait for a small circle
+- **WSM-094** Headings in the small Reports table were broken in the middle of a word
+- **WSM-095** Commercial settings described the old affiliate rule
+- **WSM-096** The audit log showed changes as raw code

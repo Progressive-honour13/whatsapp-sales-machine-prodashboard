@@ -37,6 +37,9 @@ Add your site address followed by /app to the allowed redirect addresses. Passwo
 ## Supabase, Authentication, Emails: needed before real customers sign up
 Supabase's own email is only for trying things out: about 2 emails an hour, and only to people in your Supabase team. Connect a mail service under SMTP Settings, then raise the hourly limit. Test with an address outside your team. Details: docs/delivery/WSM-PRO-INTEGRATION-VERIFICATION.md, part 4.
 
+## Sign-in follows the server's own settings (since 0.17.1)
+The browser now gets SUPABASE_URL and SUPABASE_ANON_KEY from the server at /config.js. A test site needs the values of its **own** Supabase project. The old file public/config.js is no longer used. If the two settings are missing, sign-in stays closed.
+
 ## Google Search Console (free)
 1. Open search.google.com/search-console, choose Add property, then URL prefix, and enter the public address
 2. Choose HTML tag. Copy only the text inside content="..."

@@ -2,7 +2,7 @@
 
 Updated 28 December 2026. Read this first when work resumes.
 
-- Current stage: Stages 18 to 22 are finished in development. The production launch was not done and is not approved
+- Current stage: Stage 23 (final verification, version 0.17.1-dev) is finished in development; reports in docs/stage23. Stages 18 to 22 are finished in development. The production launch was not done and is not approved
 - Completed: Stages 0 to 21, and the preparation part of Stage 22
 - Latest verified code commit: see the newest commit on dev/global-saas (version 0.17.0-dev)
 - Latest full test run: 28 December 2026. Figures in docs/delivery/WSM-PRO-FULL-REGRESSION-RESULTS.md
