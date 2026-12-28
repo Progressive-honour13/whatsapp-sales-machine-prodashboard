@@ -12,7 +12,7 @@ import {registerSite} from './lib/site.js';import {registerSiteApi} from './lib/
 import { registerFeatures, currencyCode, extraSchemas } from './lib/features.js';
 
 const app=express(), root=path.dirname(fileURLToPath(import.meta.url));
-const PORT=Number(process.env.PORT||3000),VERSION='0.19.0-dev';
+const PORT=Number(process.env.PORT||3000),VERSION='0.19.1-dev';
 // Temporary owner-controlled verification mode. Enable only while testing; turn off before public launch.
 const WSM_TEST_MODE=String(process.env.WSM_TEST_MODE||'').toLowerCase()==='true';
 app.disable('x-powered-by');
@@ -265,7 +265,7 @@ async function verifyPaystackAndActivate(reference,req=null){
  }
  const tx=(await askPaystack(reference)).data||{},meta=tx.metadata||{};
  if(String(tx.reference||'')!==reference)throw billingFail(409,'REFERENCE_MISMATCH','Paystack returned a different payment.');
- if(tx.status!=='success')throw billingFail(409,'PAYMENT_NOT_SUCCESSFUL','Paystack has not confirmed this payment.');
+ if(tx.status!=='success')throw billingFail(409,'PAYMENT_NOT_SUCCESSFUL','This payment was not completed, so nothing has changed. If your card was refused, you can try again. If money left your account, contact support with your payment reference.');
  const amount=Number(tx.amount),currency=String(tx.currency||'').toUpperCase(),paidAt=tx.paid_at||new Date().toISOString(),live=tx.domain==='live';let result; // Only Paystack's own word makes money real.
  try{
   if(order)result=await rpc('wsm_activate_order',{p_reference:reference,p_amount_kobo:amount,p_currency:currency,p_paid_at:paidAt,p_live:live});

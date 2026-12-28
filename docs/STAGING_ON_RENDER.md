@@ -30,6 +30,11 @@ It refuses to start if a real Supabase, Paystack, Meta or mail key is added to i
 
 Render supplies PORT and RENDER_EXTERNAL_URL. The service listens on 0.0.0.0 at that port.
 
+## What is new in 0.19.1-dev
+
+- An open inbox looks for new messages every 8 seconds. Before, a new customer message appeared only after the page was opened again (WSM-201)
+- A refused card is explained: nothing has changed, try again, or contact support if money left the account (WSM-202)
+
 ## What is new in 0.19.0-dev
 
 - WSM Service Fee of 20 percent on every plan and purchase paid online. The administrator can change it under Commercial settings
