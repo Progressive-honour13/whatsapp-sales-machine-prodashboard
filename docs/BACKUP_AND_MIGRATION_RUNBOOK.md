@@ -41,7 +41,9 @@ Order matters. Run each file only if the one before it succeeded. Each file is a
 16. supabase/migrations/20261231140000_true_history.sql
 17. supabase/migrations/20270101100000_service_fee.sql
 18. supabase/migrations/20270101110000_academy_courses.sql
-17. Release the new server straight afterwards. Today's live server was tested on the upgraded database: reading, adding, editing, team pages and new workspaces all work. From step 3, team roles already apply.
+19. Release the new server straight afterwards. Today's live server was tested on the upgraded database: reading, adding, editing, team pages and new workspaces all work. From step 3, team roles already apply.
+
+Checked on 29 December 2026: the live structure still matches the baseline in all eight parts, and no live record breaks a new rule. dev/rehearse-upgrade.mjs applies all eighteen steps to a private copy, compares every record, and undoes them.
 
 Before step 1, confirm production still matches the baseline: run dev/fingerprint.sql (read-only) and compare it with tests/dev/production-parity.test.js. If any line differs, stop.
 

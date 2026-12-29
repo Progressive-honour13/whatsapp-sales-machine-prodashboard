@@ -32,7 +32,7 @@ I also made and corrected faults of my own while building: a date that stopped t
 | Medium | Everyone in a workspace reads all its records | Your decision |
 | Medium | No independent security test | Large sums |
 | Medium | Real phones, iPhone, Firefox, screen readers, Windows | |
-| Low | Signing out asks for the password | Your decision |
+| Corrected | Signing out asked for the password: no longer, from 0.20.2-dev (WSM-208) | |
 | Low | Platform activity list: some entries do not name the administrator | |
 | Low | Attempt limits for each server | Second server |
 | Low | Search across everything takes 1 second with 100,000 contacts | |
