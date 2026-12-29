@@ -27,6 +27,7 @@ begin
  kind:=case when pl.period='lifetime' then 'lifetime' when begins>p_at and pl.tier<current_tier then 'downgrade_scheduled' when begins>p_at then 'renewal' when current_tier>0 and pl.tier>current_tier then 'upgrade' else 'new' end;
  return jsonb_build_object('ok',true,'productCode',p_product,'label',pl.label,'tier',pl.tier,'kind',kind,'currency','NGN','priceKobo',price,'creditKobo',credit,'chargeKobo',charge,'startsAt',begins,'endsAt',ends,'sources',sources);
 end $function$;
+DROP FUNCTION public.wsm_create_order(uuid,uuid,text,text,timestamptz,bigint);
 CREATE OR REPLACE FUNCTION public.wsm_create_order(p_workspace uuid, p_user uuid, p_product text, p_reference text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -47,6 +48,8 @@ begin
   values(p_reference,p_workspace,p_user,p_product,(q->>'priceKobo')::bigint,(q->>'creditKobo')::bigint,(q->>'chargeKobo')::bigint,q->'sources') returning * into o; end if;
  return (q-'sources')||jsonb_build_object('reference',o.reference,'orderId',o.id);
 end $function$;
+REVOKE ALL ON FUNCTION public.wsm_create_order(uuid,uuid,text,text) FROM public,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.wsm_create_order(uuid,uuid,text,text) TO service_role;
 CREATE OR REPLACE FUNCTION public.com_order(p_user uuid, p_offer uuid, p_subject uuid, p_reference text, p_expected_kobo bigint)
  RETURNS jsonb
  LANGUAGE plpgsql

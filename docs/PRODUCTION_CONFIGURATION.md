@@ -57,6 +57,9 @@ The browser now gets SUPABASE_URL and SUPABASE_ANON_KEY from the server at /conf
 3. Under SMTP Settings, connect your mail service. A Gmail account may be used to try it. It sends the emails; it never confirms anybody else's address
 4. Test with an address that is not yours, on a phone, before the launch
 
+5. Under Hooks, look at Send Email. When it is on, Supabase does not send emails itself and ignores SMTP. Keep it on only if the address belongs to you and really sends emails: it receives every confirmation and password link
+6. Under URL Configuration, the Site URL must be the public address, never localhost, and the public address followed by /app must be in the list of redirect addresses
+
 ## WSM Service Fee
 
 The rate is in the database, 20 percent after the step 20270101100000_service_fee. The administrator changes it under Commercial settings. Ask your adviser how VAT applies to the fee.

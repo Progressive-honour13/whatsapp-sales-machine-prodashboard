@@ -12,7 +12,7 @@ import {registerSite} from './lib/site.js';import {registerSiteApi} from './lib/
 import { registerFeatures, currencyCode, extraSchemas } from './lib/features.js';
 
 const app=express(), root=path.dirname(fileURLToPath(import.meta.url));
-const PORT=Number(process.env.PORT||3000),VERSION='0.19.1-dev';
+const PORT=Number(process.env.PORT||3000),VERSION='0.20.2-dev';
 // Temporary owner-controlled verification mode. Enable only while testing; turn off before public launch.
 const WSM_TEST_MODE=String(process.env.WSM_TEST_MODE||'').toLowerCase()==='true';
 app.disable('x-powered-by');
@@ -320,9 +320,9 @@ app.post('/api/billing/initialize',auth,limits.billing,async(req,res,next)=>(awa
  const product=String(req.body?.product_code||''),reference=`wsm_${crypto.randomBytes(16).toString('hex')}`;let order;
  try{
   // The price may have moved since the page was opened. Nobody is charged an amount they did not see.
-  // expected_kobo is the total on their screen, fee included. It is only compared; the amount is always worked out here.
-  if(req.body?.expected_kobo!==undefined){const addon=product.startsWith('workspace_')&&(await rpc('wsm_catalog',{})).find(x=>x.code===product),q=addon?{ok:true,totalKobo:addon.amount_kobo+addon.fee_kobo}:await rpc('wsm_quote',{p_workspace:req.activeWorkspaceId,p_product:product});if(!q.ok)return quoteFail(res,q);if(!(Math.abs(Number(q.totalKobo)-Number(req.body.expected_kobo))<=(addon?0:10000)))return safe(res,409,'PRICE_CHANGED','The price has changed since you opened this page. Please review it again.');}
-  order=await rpc('wsm_create_order',{p_workspace:req.activeWorkspaceId,p_user:req.user.id,p_product:product,p_reference:reference});
+  // expected_kobo is the total on their screen, fee included, and quoted_at is when it was worked out. Both are only compared; the database works out the amount and refuses any difference.
+  const seen=req.body?.expected_kobo,at=/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:\d\d)$/.test(req.body?.quoted_at)&&Date.parse(req.body.quoted_at);if(seen!==undefined&&!Number.isSafeInteger(seen))return safe(res,409,'PRICE_CHANGED','The price has changed since you opened this page. Please review it again.');
+  order=await rpc('wsm_create_order',{p_workspace:req.activeWorkspaceId,p_user:req.user.id,p_product:product,p_reference:reference,...(at?{p_at:String(req.body.quoted_at)}:{}),...(seen===undefined?{}:{p_expected_kobo:seen})});
  }catch(err){log('error','order_failed',{requestId:req.id,error:err.reason||err});return safe(res,503,'BILLING_UNAVAILABLE',PLAN_UNKNOWN);}
  if(!order.ok)return quoteFail(res,order);
  if(Number(order.chargeKobo)===0){ // Unused credit covers the whole price, so there is nothing to pay.

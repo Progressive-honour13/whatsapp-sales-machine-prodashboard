@@ -30,6 +30,15 @@ It refuses to start if a real Supabase, Paystack, Meta or mail key is added to i
 
 Render supplies PORT and RENDER_EXTERNAL_URL. The service listens on 0.0.0.0 at that port.
 
+## What is new in 0.20.0-dev
+
+- Each of the 69 Academy lessons teaches a business idea, gives an invented example, shows key messages and names its sources. Owners can edit all of it
+- The filming brief follows the new standard: Daniel full screen, or the real program with Daniel in a round window
+
+## What is new in 0.19.2-dev
+
+- An upgrade charges exactly the total on the customer's screen. Before, the credit for unused time kept shrinking while they read it, and a difference of up to 100 naira was accepted (WSM-203)
+
 ## What is new in 0.19.1-dev
 
 - An open inbox looks for new messages every 8 seconds. Before, a new customer message appeared only after the page was opened again (WSM-201)

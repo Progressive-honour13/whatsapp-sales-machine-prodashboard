@@ -22,7 +22,7 @@ export function openFront({code,origin,mac,port},{site,desk,auth}){
   if(p==='/test'){res.writeHead(303,{location:'/test/'});return res.end()}
   if(p.startsWith('/test/'))return on(req,res,desk,req.url.slice(5));
   // The browser signs in through this same address. The database part of the stand-in stays closed to the outside.
-  if(p==='/config.js'){res.writeHead(200,{'content-type':'text/javascript; charset=utf-8','cache-control':'no-store'});return res.end(`window.WSM_CONFIG=${JSON.stringify({supabaseUrl:origin,supabaseAnonKey:'test-site-public-key'})};`)}
+  if(p==='/config.js'){res.writeHead(200,{'content-type':'text/javascript; charset=utf-8','cache-control':'no-store'});return res.end(`window.WSM_CONFIG=${JSON.stringify({supabaseUrl:origin,supabaseAnonKey:'test-site-public-key',testMail:'/test/#mail'})};`)}
   if(p.startsWith('/auth/v1/')&&!p.startsWith('/auth/v1/admin'))return on(req,res,auth,req.url);
   if(/^\/(auth|rest)\/v1(\/|$)/.test(p)){res.writeHead(404);return res.end()}
   on(req,res,site,req.url)});

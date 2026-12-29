@@ -45,29 +45,34 @@ begin
  if pl.period<>'lifetime' then base_end:=begins+public.wsm_period_length(pl.period);
   ends:=case when charge+credit>price then begins+(base_end-begins)*((charge+credit)::numeric/price)::float8 else base_end end; end if;
  kind:=case when pl.period='lifetime' then 'lifetime' when begins>p_at and pl.tier<current_tier then 'downgrade_scheduled' when begins>p_at then 'renewal' when current_tier>0 and pl.tier>current_tier then 'upgrade' else 'new' end;
- return jsonb_build_object('ok',true,'productCode',p_product,'label',pl.label,'tier',pl.tier,'kind',kind,'currency','NGN','priceKobo',price,'creditKobo',credit,'chargeKobo',charge,'feePercent',public.wsm_fee_percent(),'feeKobo',public.wsm_fee_kobo(charge),'totalKobo',charge+public.wsm_fee_kobo(charge),'startsAt',begins,'endsAt',ends,'sources',sources);
+ return jsonb_build_object('ok',true,'productCode',p_product,'label',pl.label,'tier',pl.tier,'kind',kind,'currency','NGN','priceKobo',price,'creditKobo',credit,'chargeKobo',charge,'feePercent',public.wsm_fee_percent(),'feeKobo',public.wsm_fee_kobo(charge),'totalKobo',charge+public.wsm_fee_kobo(charge),'startsAt',begins,'endsAt',ends,'quotedAt',p_at,'sources',sources);
 end $function$;
-CREATE OR REPLACE FUNCTION public.wsm_create_order(p_workspace uuid, p_user uuid, p_product text, p_reference text)
+-- The credit for unused time shrinks every second. The order is therefore worked out for the moment of the quote (at most 30 minutes ago), and must equal the total on the customer's screen to the kobo.
+DROP FUNCTION public.wsm_create_order(uuid,uuid,text,text);
+CREATE FUNCTION public.wsm_create_order(p_workspace uuid, p_user uuid, p_product text, p_reference text, p_at timestamp with time zone DEFAULT now(), p_expected_kobo bigint DEFAULT NULL)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public'
 AS $function$
-declare q jsonb; pl public.wsm_plans; price bigint; o public.wsm_billing_orders;
+declare q jsonb; pl public.wsm_plans; price bigint; o public.wsm_billing_orders; at timestamptz:=least(greatest(coalesce(p_at,now()),now()-interval '30 minutes'),now()); changed jsonb:=jsonb_build_object('ok',false,'code','PRICE_CHANGED','message','The price has changed since you opened this page. Please review it again.');
 begin
  if not exists(select 1 from public.workspace_members where workspace_id=p_workspace and user_id=p_user and role in ('owner','admin')) then return jsonb_build_object('ok',false,'code','BILLING_ROLE_REQUIRED','message','Only a workspace owner or administrator can buy a plan.'); end if;
  perform pg_advisory_xact_lock(hashtextextended('wsm-billing:'||p_workspace::text,0));
  select * into pl from public.wsm_plans where code=p_product and for_sale;
  if not found then return jsonb_build_object('ok',false,'code','PRODUCT_NOT_AVAILABLE','message','This plan is not available.'); end if;
- if pl.kind='workspace' then price:=public.wsm_price_at(p_product,now());
+ if pl.kind='workspace' then price:=public.wsm_price_at(p_product,now()); if p_expected_kobo is not null and p_expected_kobo<>price+public.wsm_fee_kobo(price) then return changed; end if;
   insert into public.wsm_billing_orders(reference,workspace_id,user_id,product_code,price_kobo,amount_kobo) values(p_reference,p_workspace,p_user,p_product,price,price) returning * into o;
   q:=jsonb_build_object('ok',true,'productCode',p_product,'label',pl.label,'kind','addon','currency','NGN','priceKobo',price,'creditKobo',0,'chargeKobo',price);
- else q:=public.wsm_quote(p_workspace,p_product,now()); if not (q->>'ok')::boolean then return q; end if;
+ else q:=public.wsm_quote(p_workspace,p_product,at); if not (q->>'ok')::boolean then return q; end if;
+  if p_expected_kobo is not null and (p_expected_kobo<>(q->>'totalKobo')::bigint or (q->>'priceKobo')::bigint is distinct from public.wsm_price_at(p_product,now())) then return changed; end if;
   insert into public.wsm_billing_orders(reference,workspace_id,user_id,product_code,price_kobo,credit_kobo,amount_kobo,credit_sources)
   values(p_reference,p_workspace,p_user,p_product,(q->>'priceKobo')::bigint,(q->>'creditKobo')::bigint,(q->>'chargeKobo')::bigint,q->'sources') returning * into o; end if;
  -- What was written down is what is charged.
  return (q-'sources')||jsonb_build_object('reference',o.reference,'orderId',o.id,'feePercent',o.fee_percent,'feeKobo',o.fee_kobo,'totalKobo',o.total_kobo);
 end $function$;
+REVOKE ALL ON FUNCTION public.wsm_create_order(uuid,uuid,text,text,timestamptz,bigint) FROM public,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.wsm_create_order(uuid,uuid,text,text,timestamptz,bigint) TO service_role;
 CREATE OR REPLACE FUNCTION public.com_order(p_user uuid, p_offer uuid, p_subject uuid, p_reference text, p_expected_kobo bigint)
  RETURNS jsonb
  LANGUAGE plpgsql

@@ -1,0 +1,23 @@
+import fs from 'node:fs';import {chromium} from '/home/claude/wsm/node_modules/playwright-core/index.mjs';
+const H='/home/claude/pilot3/',j=JSON.parse(fs.readFileSync(H+'data/test-site.json')),L='http://127.0.0.1:4400';
+const b=await chromium.launch({executablePath:['/usr/bin/google-chrome','/usr/bin/chromium'].find(fs.existsSync),args:['--no-sandbox']}),c=await b.newContext({viewport:{width:1280,height:720},deviceScaleFactor:3,locale:'en-NG',timezoneId:'Africa/Lagos',reducedMotion:'reduce'}),p=await c.newPage(),out={};
+const calm=async()=>{await p.waitForLoadState('networkidle');await p.waitForTimeout(600)},top=async(y=0)=>{await p.evaluate(y=>scrollTo(0,y),y);await calm()};
+// Invented phone numbers are blurred for filming: any number could belong to somebody.
+const hide=()=>p.evaluate(()=>{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n,k=0;while(n=w.nextNode())if(/\+\d{9,}/.test(n.data)&&n.parentElement.offsetParent){n.parentElement.style.filter='blur(5px)';k++}document.querySelectorAll('input').forEach(i=>{if(/\+?\d{10,}/.test(i.value)){i.style.filter='blur(5px)';k++}});return k});
+const shot=async(n,sel={})=>{await p.evaluate(()=>document.querySelector('#toast')?.classList.add('hidden'));const k=await hide();await p.mouse.move(5,5);await p.waitForTimeout(150);await p.screenshot({path:H+`shots/${n}.png`});out[n]={};for(const [q,s] of Object.entries(sel)){const l=typeof s=='string'?p.locator(s).first():s;out[n][q]=await l.count()?await l.boundingBox():null}console.log(n,'numbers blurred',k,JSON.stringify(out[n]))};
+const nav=v=>`.nav-item[data-view=${v}]`,go=async v=>{await p.locator(nav(v)).click();await calm();await top()};
+await p.goto(L+'/app');await p.fill('#authEmail','customer@wsm-test.example');await p.fill('#authPassword',j.passwords['customer@wsm-test.example']);await p.check('#authConsent');await p.click('#authSubmit');await p.waitForSelector('#appShell:not(.hidden)');await calm();await p.locator('.tour [data-t=close]').click({timeout:3000}).catch(()=>{});await calm();
+await go('overview');await shot('dash',{nav:nav('contacts'),pipe:'#viewRoot section, #viewRoot .hero'});
+await top(300);await shot('dash2',{late:'.fig:has-text("Overdue tasks")',leads:'.fig:has-text("Total leads")',money:'.fig:has-text("Payments received")'});
+await go('contacts');const st=p.locator('#viewRoot select:has(option:text-is("Qualified"))').first();await shot('con',{nav:nav('pipeline'),filter:st,search:'#viewRoot input[placeholder^=Name]',add:'#viewRoot button:has-text("Add contact")'});
+await st.selectOption({label:'Qualified'});await calm();await top();const row=p.locator('#viewRoot tbody tr').filter({hasNotText:'simulated'}).first();await shot('conq',{filter:st,row,name:row.locator('button.text-link').first(),stage:row.locator('td').nth(3)});
+await row.locator('button.text-link').first().click();await calm();await shot('person',{});fs.writeFileSync(H+'person.txt',await p.evaluate(()=>document.body.innerText));
+await p.goto(L+'/app');await calm();await go('pipeline');const deal=p.locator('.deal').nth(1),title=(await deal.locator('h3').innerText());await shot('pipe',{nav:nav('tasks'),deal,sel:deal.locator('select')});
+console.log('moving',title);await deal.locator('select').selectOption({label:'Interested'});await calm();await top();await shot('pipe2',{});out.pipe2.cards=await p.evaluate(()=>[...document.querySelectorAll('.deal')].slice(0,20).map(d=>{const r=d.getBoundingClientRect();return [d.querySelector('h3').innerText,d.querySelector('select').value,d.querySelector('p').innerText,r.x,r.y,r.width,r.height]}));
+await go('tasks');const s=p.locator('#viewRoot select').first(),r=p.locator('#viewRoot tbody tr').first();console.log(await s.innerText());
+const cells={filter:s,row:r,task:r.locator('td').nth(1),due:r.locator('td').nth(2),status:r.locator('td').nth(4),who:r.locator('td').nth(5),done:r.locator('text=Mark done')};
+await shot('tasks',cells);await s.selectOption({label:'Overdue'});await calm();await top();await shot('late',cells);console.log(await p.locator('#viewRoot tbody tr').count());
+await r.locator('text=Mark done').click();await calm();await top();await shot('six',{filter:s});console.log(await p.locator('#viewRoot tbody tr').count());
+await s.selectOption({label:'Done'}).catch(()=>s.selectOption({index:0}));await calm();await top();await shot('done',{filter:s,row:r,status:r.locator('td').nth(4)});
+await go('overview');await top(300);await shot('dash3',{late:'.fig:has-text("Overdue tasks")'});
+fs.writeFileSync(H+'boxes.json',JSON.stringify(out,null,1));console.log(JSON.stringify(out.pipe2));await b.close();

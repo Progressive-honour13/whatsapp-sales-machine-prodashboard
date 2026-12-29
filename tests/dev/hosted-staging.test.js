@@ -19,7 +19,7 @@ test('the staging door',async t=>{
  const ok=await enter(CODE);assert.equal(ok.status,303);const cookie=ok.headers.get('set-cookie');assert.match(cookie,/HttpOnly; SameSite=Lax/);assert.ok(!cookie.includes(CODE));const headers={cookie:cookie.split(';')[0]};
  assert.equal(await (await get('/app',{headers})).text(),'site');assert.equal(await (await get('/test/',{headers})).text(),'desk');const a=await get('/auth/v1/token',{headers});assert.equal(await a.text(),'auth');assert.equal(a.headers.get('access-control-allow-origin'),null);assert.match(a.headers.get('x-robots-tag'),/noindex/);
  for(const u of ['/rest/v1/orders','/rest/v1/rpc/x','/auth/v1/admin/users','/auth/v1/admin'])assert.equal((await get(u,{headers})).status,404,u);
- assert.ok(seen.every(x=>x[3]===undefined),'the pass is not handed on');assert.match(await (await get('/config.js',{headers})).text(),new RegExp(`"supabaseUrl":"${S}"`));
+ assert.ok(seen.every(x=>x[3]===undefined),'the pass is not handed on');assert.match(await (await get('/config.js',{headers})).text(),new RegExp(`"supabaseUrl":"${S}"`));assert.match(await (await get('/config.js',{headers})).text(),/"testMail":"\/test\/#mail"/);
  for(let i=0;i<9;i++)await enter('wrong');assert.equal((await enter(CODE)).status,429,'guessing is slowed down');
 });
 test('the Render file creates one free, separate staging service and holds no secret',()=>{

@@ -1,10 +1,10 @@
 // Writes the Academy database step from the course text. Run it only before that step has been applied anywhere real; afterwards courses are changed on the administration page.
-import fs from 'node:fs';import {A} from './courses-a.mjs';import {B} from './courses-b.mjs';
-export const COURSES=[...A,...B];const root=new URL('../../',import.meta.url),words=s=>s.split(/\s+/).length;
+import fs from 'node:fs';import {A} from './courses-a.mjs';import {B} from './courses-b.mjs';import {BA,SOURCES} from './business-a.mjs';import {BB} from './business-b.mjs';
+export const COURSES=[...A,...B];export const business=(n,i)=>{const [principle,example,key_messages,s]={...BA,...BB}[n][i];return {principle,example,key_messages,sources:s.map(x=>SOURCES[x])}};const root=new URL('../../',import.meta.url),words=s=>s.split(/\s+/).length;
 // Reading time at 130 words a minute, plus two minutes to begin the action.
-export const minutes=([,s,g,st,m,a])=>Math.max(3,Math.ceil(words([s,...g,...st,...m,a].join(' '))/130)+2);
+export const minutes=([,s,g,st,m,a],b)=>Math.max(3,Math.ceil(words([s,...g,b.principle,b.example,...st,...m,a].join(' '))/130)+2);
 if(process.argv[1]?.endsWith('build.mjs')){
-const json=COURSES.map(c=>({n:c.n,cat:c.cat,title:c.title,about:c.about,goals:c.goals,tier:c.tier,cover:`/academy/covers/course-${String(c.n).padStart(2,'0')}.svg`,quizzes:c.quizzes,lessons:c.lessons.map(l=>({title:l[0],summary:l[1],goals:l[2],steps:l[3],mistakes:l[4],action:l[5],minutes:minutes(l)}))}));
+const json=COURSES.map(c=>({n:c.n,cat:c.cat,title:c.title,about:c.about,goals:c.goals,tier:c.tier,cover:`/academy/covers/course-${String(c.n).padStart(2,'0')}.svg`,quizzes:c.quizzes,lessons:c.lessons.map((l,i)=>({title:l[0],summary:l[1],goals:l[2],steps:l[3],mistakes:l[4],action:l[5],minutes:minutes(l,business(c.n,i)),...business(c.n,i)}))}));
 const up=`-- The WSM Pro Academy: categories, courses and lessons kept in the database, access by the workspace's plan, and each student's progress.
 -- The courses for sale on the website (com_courses) are something else and do not change. Quiz results in academy_progress stay.
 begin;
@@ -15,6 +15,7 @@ create table public.academy_courses(id uuid primary key default gen_random_uuid(
  status text not null default 'draft' check(status in ('draft','published','unpublished')),created_at timestamptz not null default now(),updated_at timestamptz not null default now(),updated_by uuid references auth.users(id) on delete set null);
 create table public.academy_lessons(id uuid primary key default gen_random_uuid(),course_id uuid not null references public.academy_courses(id) on delete cascade,position integer not null check(position>0),
  title text not null check(length(btrim(title)) between 3 and 140),summary text not null default '' check(length(summary)<=400),objectives jsonb not null default '[]' check(jsonb_typeof(objectives)='array'),steps jsonb not null default '[]' check(jsonb_typeof(steps)='array'),mistakes jsonb not null default '[]' check(jsonb_typeof(mistakes)='array'),action text not null default '' check(length(action)<=600),
+ principle text not null default '' check(length(principle)<=1200),example text not null default '' check(length(example)<=900),key_messages jsonb not null default '[]' check(jsonb_typeof(key_messages)='array'),sources jsonb not null default '[]' check(jsonb_typeof(sources)='array'),
  minutes integer not null default 3 check(minutes between 1 and 300),video_kind text check(video_kind in ('file','youtube')),video_ref text check(length(video_ref)<=500),video_seconds integer check(video_seconds between 1 and 36000),video_added_at timestamptz,
  created_at timestamptz not null default now(),updated_at timestamptz not null default now(),updated_by uuid references auth.users(id) on delete set null,
  constraint academy_lesson_place unique(course_id,position) deferrable initially deferred,
@@ -38,7 +39,7 @@ create function public.academy_lesson(p_user uuid,p_workspace uuid,p_lesson uuid
  select * into l from public.academy_lessons where id=p_lesson; select * into c from public.academy_courses where id=l.course_id and status='published'; if c.id is null then return jsonb_build_object('ok',false,'code','NOT_FOUND'); end if;
  if not exists(select 1 from public.workspace_members where workspace_id=p_workspace and user_id=p_user) or public.wsm_workspace_tier(p_workspace)<c.tier then return jsonb_build_object('ok',false,'code','LOCKED','tier',c.tier); end if;
  insert into public.academy_lesson_progress(user_id,lesson_id) values(p_user,l.id) on conflict(user_id,lesson_id) do update set last_at=now() returning * into p;
- return jsonb_build_object('ok',true,'id',l.id,'position',l.position,'title',l.title,'summary',l.summary,'objectives',l.objectives,'steps',l.steps,'mistakes',l.mistakes,'action',l.action,'minutes',l.minutes,'video',case when l.video_kind is not null then jsonb_build_object('kind',l.video_kind,'ref',l.video_ref,'seconds',l.video_seconds) end,
+ return jsonb_build_object('ok',true,'id',l.id,'position',l.position,'title',l.title,'summary',l.summary,'objectives',l.objectives,'steps',l.steps,'mistakes',l.mistakes,'action',l.action,'principle',l.principle,'example',l.example,'key_messages',l.key_messages,'sources',l.sources,'minutes',l.minutes,'video',case when l.video_kind is not null then jsonb_build_object('kind',l.video_kind,'ref',l.video_ref,'seconds',l.video_seconds) end,
   'done',p.completed_at is not null,'video_position',p.video_position,'course',jsonb_build_object('id',c.id,'number',c.number,'title',c.title,'instructor',c.instructor,'total',(select count(*) from public.academy_lessons where course_id=c.id),'done',(select count(*) from public.academy_lessons a join public.academy_lesson_progress b on b.lesson_id=a.id and b.user_id=p_user and b.completed_at is not null where a.course_id=c.id)),
   'before',(select id from public.academy_lessons where course_id=c.id and position<l.position order by position desc limit 1),'next',(select id from public.academy_lessons where course_id=c.id and position>l.position order by position limit 1)); end $$;
 -- Finished only when the student says so. The same access check applies, so a locked lesson cannot be marked.
@@ -63,7 +64,7 @@ do $$ declare f text; begin for f in select oid::regprocedure::text from pg_proc
 create temporary table academy_seed on commit drop as select $wsm$${JSON.stringify(json)}$wsm$::jsonb d;
 insert into public.academy_categories(title,position) select x,n from unnest(array[${['Foundations','Customers and leads','Selling','Running the business','Intelligence','Your account'].map(x=>`'${x}'`).join(',')}]) with ordinality o(x,n);
 insert into public.academy_courses(number,category_id,title,summary,objectives,cover,tier,quizzes,status) select (c->>'n')::integer,(select id from public.academy_categories where title=c->>'cat'),c->>'title',c->>'about',c->'goals',c->>'cover',(c->>'tier')::smallint,array(select jsonb_array_elements_text(c->'quizzes')),'published' from academy_seed,jsonb_array_elements(d) c;
-insert into public.academy_lessons(course_id,position,title,summary,objectives,steps,mistakes,action,minutes) select (select id from public.academy_courses where number=(c->>'n')::integer),l.n,l.x->>'title',l.x->>'summary',l.x->'goals',l.x->'steps',l.x->'mistakes',l.x->>'action',(l.x->>'minutes')::integer from academy_seed,jsonb_array_elements(d) c,jsonb_array_elements(c->'lessons') with ordinality l(x,n);
+insert into public.academy_lessons(course_id,position,title,summary,objectives,steps,mistakes,action,minutes,principle,example,key_messages,sources) select (select id from public.academy_courses where number=(c->>'n')::integer),l.n,l.x->>'title',l.x->>'summary',l.x->'goals',l.x->'steps',l.x->'mistakes',l.x->>'action',(l.x->>'minutes')::integer,l.x->>'principle',l.x->>'example',l.x->'key_messages',l.x->'sources' from academy_seed,jsonb_array_elements(d) c,jsonb_array_elements(c->'lessons') with ordinality l(x,n);
 commit;
 `;
 fs.writeFileSync(new URL('supabase/migrations/20270101110000_academy_courses.sql',root),up);

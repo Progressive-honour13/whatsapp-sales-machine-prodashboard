@@ -1042,3 +1042,66 @@ WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tes
 - TEST: stage14-dashboards (axe on every page, light and dark)
 - RESULT: Pass
 - STILL NEEDED: A check by a person who uses a screen reader; release approval
+
+### WSM-204: An old or used confirmation link gave the wrong advice
+- Severity: MEDIUM
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: public/app.js
+- WHAT CHANGED AND WHY: It sent people to “Forgot password?”, which does not confirm an address. The page now names the right step and shows the button for a new email.
+- TEST: stage38-registration
+- RESULT: Pass
+- STILL NEEDED: Release approval
+
+### WSM-205: Registering a known address said “Account created”
+- Severity: MEDIUM
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: public/app.js
+- WHAT CHANGED AND WHY: No email came, so the person waited for nothing. The words now fit both cases and still do not reveal whether an account exists.
+- TEST: stage38-registration
+- RESULT: Pass
+- STILL NEEDED: Release approval
+
+### WSM-206: A failed email showed the provider’s own technical text
+- Severity: MEDIUM
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: public/app.js
+- WHAT CHANGED AND WHY: People now read that the email could not be sent. A failing email connection is included.
+- TEST: stage38-registration
+- RESULT: Pass
+- STILL NEEDED: Release approval
+
+### WSM-207: Pressing Create account several times sent several emails
+- Severity: HIGH
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: public/app.js
+- WHAT CHANGED AND WHY: Three presses made three requests and three emails, and each new email made the earlier link useless. One press now makes one request.
+- TEST: stage38-registration
+- RESULT: Pass
+- STILL NEEDED: Release approval
+
+### WSM-208: Signing out asked for the password
+- Severity: HIGH
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: public/app.js
+- WHAT CHANGED AND WHY: A person who forgot the password could not leave a shared computer. Signing out now works at once and still ends the session on the server.
+- TEST: stage38-registration, hosted-staging
+- RESULT: Pass
+- STILL NEEDED: Release approval
+
+### WSM-209: The test site told people to open an email that it never sends
+- Severity: MEDIUM
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: public/app.js, dev/test-site/hosted.mjs
+- WHAT CHANGED AND WHY: People stayed “not confirmed” and could not sign in. The sign-in page of the test site now says that nothing goes to real inboxes, links to the test mailbox, and says that new accounts end when the site restarts. The live site does not show this.
+- TEST: stage38-registration, hosted-staging
+- RESULT: Pass
+- STILL NEEDED: Release approval
+
+### WSM-210: After registering, no link said “Sign in”
+- Severity: HIGH
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: public/app.js
+- WHAT CHANGED AND WHY: On the registration page the link back was also called “Create an account”, and the password page had no way back. Each page now names the way to the others.
+- TEST: stage38-registration
+- RESULT: Pass
+- STILL NEEDED: Release approval

@@ -1,0 +1,417 @@
+{
+ "dash": {
+  "nav": {
+   "x": 10,
+   "y": 253.9375,
+   "width": 244,
+   "height": 38
+  },
+  "pipe": {
+   "x": 292,
+   "y": 176.53125,
+   "width": 960,
+   "height": 274.75
+  }
+ },
+ "dash2": {
+  "late": {
+   "x": 676.59375,
+   "y": 321.546875,
+   "width": 190.796875,
+   "height": 151.8125
+  },
+  "leads": {
+   "x": 293,
+   "y": 170.28125,
+   "width": 190.796875,
+   "height": 150.265625
+  },
+  "money": {
+   "x": 868.390625,
+   "y": 321.546875,
+   "width": 190.796875,
+   "height": 151.8125
+  }
+ },
+ "con": {
+  "nav": {
+   "x": 10,
+   "y": 329.9375,
+   "width": 244,
+   "height": 38
+  },
+  "filter": {
+   "x": 639,
+   "y": 456.828125,
+   "width": 190,
+   "height": 43.25
+  },
+  "search": {
+   "x": 315,
+   "y": 456.828125,
+   "width": 314,
+   "height": 43.25
+  },
+  "add": {
+   "x": 828.828125,
+   "y": 94.78125,
+   "width": 125.375,
+   "height": 40
+  }
+ },
+ "conq": {
+  "filter": {
+   "x": 639,
+   "y": 456.828125,
+   "width": 190,
+   "height": 43.25
+  },
+  "row": {
+   "x": 315,
+   "y": 614.40625,
+   "width": 914,
+   "height": 71.140625
+  },
+  "name": {
+   "x": 355,
+   "y": 626.90625,
+   "width": 98.25,
+   "height": 26
+  },
+  "stage": {
+   "x": 737.21875,
+   "y": 614.40625,
+   "width": 136.25,
+   "height": 71.140625
+  }
+ },
+ "person": {},
+ "pipe": {
+  "nav": {
+   "x": 10,
+   "y": 563.9375,
+   "width": 244,
+   "height": 38
+  },
+  "deal": {
+   "x": 304,
+   "y": 457.796875,
+   "width": 206,
+   "height": 177.6875
+  },
+  "sel": {
+   "x": 317,
+   "y": 552.484375,
+   "width": 180,
+   "height": 38
+  }
+ },
+ "pipe2": {
+  "cards": [
+   [
+    "Opportunity A",
+    "new_lead",
+    "Contact A, sales@wsm-test.example",
+    304,
+    248.421875,
+    206,
+    199.375
+   ],
+   [
+    "Bakery ovens",
+    "new_lead",
+    "Pieter Dale, sales@wsm-test.example",
+    304,
+    457.796875,
+    206,
+    199.375
+   ],
+   [
+    "Solar installation",
+    "new_lead",
+    "Pieter Berg, You",
+    304,
+    667.171875,
+    206,
+    177.6875
+   ],
+   [
+    "Website and training",
+    "new_lead",
+    "Ngozi Berg, sales@wsm-test.example",
+    304,
+    854.859375,
+    206,
+    199.375
+   ],
+   [
+    "Office fit-out",
+    "new_lead",
+    "Marcus Visser, You",
+    304,
+    1064.234375,
+    206,
+    177.6875
+   ],
+   [
+    "School uniforms",
+    "new_lead",
+    "Zainab Mensah, sales@wsm-test.example",
+    304,
+    1251.921875,
+    206,
+    199.375
+   ],
+   [
+    "Bakery ovens",
+    "new_lead",
+    "Kofi Eze, You",
+    304,
+    1461.296875,
+    206,
+    177.6875
+   ],
+   [
+    "Monthly packaging order",
+    "interested",
+    "Marcus Okafor, You",
+    548,
+    248.421875,
+    206,
+    177.6875
+   ],
+   [
+    "School uniforms",
+    "interested",
+    "Marcus Dale, sales@wsm-test.example",
+    548,
+    436.109375,
+    206,
+    199.375
+   ],
+   [
+    "School uniforms",
+    "interested",
+    "Kofi Visser, You",
+    548,
+    645.484375,
+    206,
+    177.6875
+   ],
+   [
+    "Delivery contract",
+    "interested",
+    "Chidi Mensah, sales@wsm-test.example",
+    548,
+    833.171875,
+    206,
+    199.375
+   ],
+   [
+    "Delivery contract",
+    "interested",
+    "Zainab Hassan, You",
+    548,
+    1042.546875,
+    206,
+    177.6875
+   ],
+   [
+    "Monthly packaging order",
+    "interested",
+    "Marcus Adeyemi, sales@wsm-test.example",
+    548,
+    1230.234375,
+    206,
+    199.375
+   ],
+   [
+    "Monthly packaging order",
+    "interested",
+    "Ngozi Dale, You",
+    548,
+    1439.609375,
+    206,
+    177.6875
+   ],
+   [
+    "Solar installation",
+    "interested",
+    "Pieter Hassan, sales@wsm-test.example",
+    548,
+    1627.296875,
+    206,
+    199.375
+   ],
+   [
+    "Bakery ovens",
+    "qualified",
+    "Lena Berg, You",
+    792,
+    248.421875,
+    206,
+    177.6875
+   ],
+   [
+    "Website and training",
+    "qualified",
+    "Tobi Visser, You",
+    792,
+    436.109375,
+    206,
+    177.6875
+   ],
+   [
+    "School uniforms",
+    "qualified",
+    "Marcus Mensah, You",
+    792,
+    623.796875,
+    206,
+    177.6875
+   ],
+   [
+    "Delivery contract",
+    "qualified",
+    "Pieter Mensah, You",
+    792,
+    811.484375,
+    206,
+    177.6875
+   ],
+   [
+    "Solar installation",
+    "proposal",
+    "Halima Mensah, sales@wsm-test.example",
+    1036,
+    248.421875,
+    206,
+    199.375
+   ]
+  ]
+ },
+ "tasks": {
+  "filter": {
+   "x": 591,
+   "y": 199.53125,
+   "width": 190,
+   "height": 43.25
+  },
+  "row": {
+   "x": 315,
+   "y": 303.421875,
+   "width": 914,
+   "height": 66.828125
+  },
+  "task": {
+   "x": 355,
+   "y": 303.421875,
+   "width": 227.8125,
+   "height": 66.828125
+  },
+  "due": {
+   "x": 582.8125,
+   "y": 303.421875,
+   "width": 189.40625,
+   "height": 66.828125
+  },
+  "status": {
+   "x": 880.0625,
+   "y": 303.421875,
+   "width": 86.234375,
+   "height": 66.828125
+  },
+  "who": {
+   "x": 966.296875,
+   "y": 303.421875,
+   "width": 114.515625,
+   "height": 66.828125
+  },
+  "done": {
+   "x": 1080.8125,
+   "y": 315.921875,
+   "width": 70.03125,
+   "height": 26
+  }
+ },
+ "late": {
+  "filter": {
+   "x": 591,
+   "y": 199.53125,
+   "width": 190,
+   "height": 43.25
+  },
+  "row": {
+   "x": 315,
+   "y": 303.421875,
+   "width": 914,
+   "height": 66.828125
+  },
+  "task": {
+   "x": 355,
+   "y": 303.421875,
+   "width": 227.8125,
+   "height": 66.828125
+  },
+  "due": {
+   "x": 582.8125,
+   "y": 303.421875,
+   "width": 189.40625,
+   "height": 66.828125
+  },
+  "status": {
+   "x": 880.0625,
+   "y": 303.421875,
+   "width": 86.234375,
+   "height": 66.828125
+  },
+  "who": {
+   "x": 966.296875,
+   "y": 303.421875,
+   "width": 114.515625,
+   "height": 66.828125
+  },
+  "done": {
+   "x": 1080.8125,
+   "y": 315.921875,
+   "width": 70.03125,
+   "height": 26
+  }
+ },
+ "six": {
+  "filter": {
+   "x": 591,
+   "y": 199.53125,
+   "width": 190,
+   "height": 43.25
+  }
+ },
+ "done": {
+  "filter": {
+   "x": 591,
+   "y": 199.53125,
+   "width": 190,
+   "height": 43.25
+  },
+  "row": {
+   "x": 315,
+   "y": 303.421875,
+   "width": 914,
+   "height": 66.828125
+  },
+  "status": {
+   "x": 880.0625,
+   "y": 303.421875,
+   "width": 86.234375,
+   "height": 66.828125
+  }
+ },
+ "dash3": {
+  "late": {
+   "x": 676.59375,
+   "y": 321.546875,
+   "width": 190.796875,
+   "height": 151.8125
+  }
+ }
+}

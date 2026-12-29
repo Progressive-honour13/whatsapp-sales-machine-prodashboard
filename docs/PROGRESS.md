@@ -2,9 +2,11 @@
 
 Updated 28 December 2026. Read this first when work resumes.
 
-- Current stage: 28 December 2026, version 0.19.1-dev (live inbox and a clearer message after a refused card, both found on the hosted staging site). Before it, 0.19.0-dev: WSM Service Fee, proof of email ownership, and the 12-course Academy, on staging only. Stages 24 to 32 are in docs/final-saas-readiness. The production launch was not done and is not approved
+- Current stage: 29 December 2026, version 0.20.0-dev: business teaching in all 69 lessons and the pilot video plan. Before it, 0.19.2-dev (live inbox, a clearer message after a refused card, and an exact total on upgrades, all found on the hosted staging site). Before it, 0.19.0-dev: WSM Service Fee, proof of email ownership, and the 12-course Academy, on staging only. Stages 24 to 32 are in docs/final-saas-readiness. The production launch was not done and is not approved
 - Completed: Stages 0 to 32, as far as possible without the owner's accounts
-- Latest full test run: 28 December 2026, 0.19.1-dev: 489 passed, 0 failed, 1 skipped; 0.19.0-dev: 486 passed, 0 failed, 1 skipped (docs/final-saas-readiness/FINAL-TEST-RESULTS.md has the earlier run)
+- 29 December 2026, 0.20.2-dev: sign-out without a password, a way back to signing in, and a notice on the test site that no real email is sent (WSM-208 to WSM-210)
+- 29 December 2026, 0.20.1-dev: four registration faults corrected (WSM-204 to WSM-207). Real email delivery is still unproven
+- Latest full test run: 29 December 2026, 0.20.2-dev: 499 passed, 0 failed, 1 skipped. Before: 0.20.1-dev: 495 passed, 0 failed, 1 skipped. Before: 29 December 2026, 0.20.0-dev: 490 passed, 0 failed, 1 skipped; 0.19.2-dev: 490 passed, 0 failed, 1 skipped; 0.19.1-dev: 489 passed; 0.19.0-dev: 486 passed, 0 failed, 1 skipped (docs/final-saas-readiness/FINAL-TEST-RESULTS.md has the earlier run)
 - Failed tests: none
 - Known open points: docs/final-saas-readiness/FINAL-DEFECT-REGISTER.md
 - Blocked: real Supabase, Render, Paystack, WhatsApp, AI and email; production backup; Windows, Firefox and real phones
