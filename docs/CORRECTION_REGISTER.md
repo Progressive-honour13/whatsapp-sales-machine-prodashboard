@@ -1207,3 +1207,11 @@ WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tes
 - WHAT CHANGED AND WHY: Inside a store app nothing can be bought. The website does not change.
 - TEST: stage40-academy-site-app
 - STILL NEEDED: Release approval
+
+### WSM-223: After signing out in one tab, another tab still showed the workspace
+- Severity: HIGH
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: public/app.js
+- WHAT CHANGED AND WHY: On a shared computer, the next person could read what was on the other tab. Found on the staging site on 31 December. Every tab now returns to the sign-in page.
+- TEST: stage40-academy-site-app
+- STILL NEEDED: Release approval
