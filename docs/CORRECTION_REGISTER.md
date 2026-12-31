@@ -1215,3 +1215,15 @@ WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tes
 - WHAT CHANGED AND WHY: On a shared computer, the next person could read what was on the other tab. Found on the staging site on 31 December. Every tab now returns to the sign-in page.
 - TEST: stage40-academy-site-app
 - STILL NEEDED: Release approval
+
+## WSM-224: The plans were not the owner's agreed plans
+- FILES CHANGED: public/plan-names.js, public/app.js, public/shell.js, public/academy.js, public/admin.js, public/workspace.js, lib/site.js, lib/features.js, lib/academy.js, server.js, supabase/migrations/20270102100000_agreed_plans.sql
+- WHAT CHANGED AND WHY: The program sold Basic, Growth, Business and Enterprise for one workspace each. The owner's plans are Starter, Pro, Max and Ultra with 2, 7, 10 and 20 workspaces by the month and 10, 20, 30 and 40 by the year, and Lifetime PRO without a limit. One payment now covers the buyer's own workspaces up to that number.
+- TEST: stage42-agreed-plans
+- STILL NEEDED: Release approval, and a separate approval for database step 19
+
+## WSM-225: A page called one plan "Most popular" although nothing has been sold
+- FILES CHANGED: public/app.js
+- WHAT CHANGED AND WHY: The words were not true. The card now says "A good first choice".
+- TEST: none needed, words only
+- STILL NEEDED: Release approval

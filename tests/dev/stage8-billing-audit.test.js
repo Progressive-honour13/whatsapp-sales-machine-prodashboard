@@ -7,7 +7,7 @@ const PRICE={basic_monthly:[1,7500,30],growth_monthly:[2,15000,30],business_mont
 // The least a day of each level can fairly cost: the annual price, over the longest year.
 const CHEAPEST=[0,75000/366,150000/366,300000/366,600000/366];
 let n=0,s=11;const rnd=k=>(s=(s*48271)%2147483647)%k;
-async function customer(){const w=uid(7000+ ++n);await db.query('insert into workspaces(id,name) values($1,$2)',[w,'Audit '+n]);await db.query(`insert into workspace_members values($1,$2,'owner')`,[w,uid(1)]);
+async function customer(){await db.query("update workspace_members set role='admin' where user_id=$1 and role='owner'",[uid(1)]);const w=uid(7000+ ++n);await db.query('insert into workspaces(id,name) values($1,$2)',[w,'Audit '+n]);await db.query(`insert into workspace_members values($1,$2,'owner')`,[w,uid(1)]);
  const c={w,paid:0,back:0,worth:0,orders:[],tier:()=>svc('wsm_workspace_tier',{p_workspace:w}),
   async buy(p){const reference=`wsm_audit_ref_${n}_${c.orders.length}`,o=await svc('wsm_create_order',{p_workspace:w,p_user:uid(1),p_product:p,p_reference:reference});assert.ok(o.ok,JSON.stringify(o));const a=await svc('wsm_activate_order',{p_reference:reference,p_amount_kobo:o.chargeKobo,p_currency:'NGN'});assert.ok(a.activated,JSON.stringify(a));c.paid+=o.chargeKobo/100;c.orders.push({reference,charge:o.chargeKobo/100,back:0});return o},
   async day(k){for(let i=0;i<k;i+=5){c.worth+=CHEAPEST[await c.tier()]*5;await db.query(`update wsm_subscription_periods set starts_at=starts_at-interval '5 days',ends_at=ends_at-interval '5 days',suspended_at=suspended_at-interval '5 days' where workspace_id=$1`,[w]);await db.query(`update wsm_billing_orders set created_at=created_at-interval '5 days' where workspace_id=$1`,[w])}},

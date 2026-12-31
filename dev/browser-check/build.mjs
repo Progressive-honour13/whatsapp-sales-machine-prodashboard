@@ -1,4 +1,4 @@
-import fs from 'node:fs';import zlib from 'node:zlib';import {build} from 'esbuild';import {MIGRATIONS} from '../db.mjs';
+import fs from 'node:fs';import zlib from 'node:zlib';import {build} from 'esbuild';import {MIGRATIONS as ALL} from '../db.mjs';const MIGRATIONS=ALL.slice(0,18);
 let noNode;const root=new URL('../../',import.meta.url).pathname,read=p=>fs.readFileSync(root+p,'utf8'),d=root+'node_modules/@electric-sql/pglite/dist/';
 const T=[...read('supabase/baseline/production-2026-12-26.sql').matchAll(/create table public\.(\w+)/gi)].map(m=>m[1]).sort();
 if(T.length!==15)throw new Error('expected 15 tables, found '+T.length);

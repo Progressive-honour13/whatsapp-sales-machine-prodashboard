@@ -3,7 +3,8 @@ import test from 'node:test';import assert from 'node:assert/strict';import {ope
 const db=await openDb({migrations:MIGRATIONS});await seed(db);let n=0;
 const svc=async(f,a)=>{const k=Object.keys(a);return (await db.as('',`select ${f}(${k.map((x,i)=>`${x}=>$${i+1}`)}) v`,Object.values(a),'service_role')).rows[0].v};
 const N=100;// kobo in a naira
-async function shop(){n++;const w=uid(500+n);await db.query('insert into workspaces(id,name) values($1,$2)',[w,'Shop '+n]);await db.query(`insert into workspace_members values($1,$2,'owner'),($1,$3,'admin'),($1,$4,'sales')`,[w,uid(1),uid(2),uid(3)]);
+async function shop(){n++;await db.query("update workspace_members set role='admin' where user_id=$1 and role='owner'",[uid(1)]); // One plan covers all the workspaces of its owner, so each test starts with an owner of nothing.
+ const w=uid(500+n);await db.query('insert into workspaces(id,name) values($1,$2)',[w,'Shop '+n]);await db.query(`insert into workspace_members values($1,$2,'owner'),($1,$3,'admin'),($1,$4,'sales')`,[w,uid(1),uid(2),uid(3)]);
  const s={w,order:(p,u=1)=>svc('wsm_create_order',{p_workspace:w,p_user:uid(u),p_product:p,p_reference:`wsm_test_${n}_${Math.random().toString(36).slice(2)}`}),
   pay:(ref,kobo,cur='NGN',at=new Date())=>svc('wsm_activate_order',{p_reference:ref,p_amount_kobo:kobo,p_currency:cur,p_paid_at:at}),
   buy:async p=>{const o=await s.order(p);assert.ok(o.ok,JSON.stringify(o));const a=await s.pay(o.reference,o.chargeKobo);assert.ok(a.activated,JSON.stringify(a));return {...o,...a}},

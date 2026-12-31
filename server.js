@@ -8,12 +8,12 @@ import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { log, requestLog } from './lib/log.js';
 import { rateLimit, clientIp, byUser } from './lib/rate-limit.js';
-import {registerSite} from './lib/site.js';import {registerSiteApi} from './lib/site-api.js';import {registerCommerce} from './lib/commerce.js';import {registerAdmin} from './lib/admin.js';import {registerAcademy} from './lib/academy-api.js';import {registerMail} from './lib/mail.js';
+import {registerSite} from './lib/site.js';import {PLAN_NAMES,planLabel} from './public/plan-names.js';import {registerSiteApi} from './lib/site-api.js';import {registerCommerce} from './lib/commerce.js';import {registerAdmin} from './lib/admin.js';import {registerAcademy} from './lib/academy-api.js';import {registerMail} from './lib/mail.js';
 import { registerFeatures, currencyCode, extraSchemas } from './lib/features.js';
 import { international, localPhone } from './lib/phones.js';
 
 const app=express(), root=path.dirname(fileURLToPath(import.meta.url));
-const PORT=Number(process.env.PORT||3000),VERSION='0.21.1-dev';
+const PORT=Number(process.env.PORT||3000),VERSION='0.22.0-dev';
 // Temporary owner-controlled verification mode. Enable only while testing; turn off before public launch.
 const WSM_TEST_MODE=String(process.env.WSM_TEST_MODE||'').toLowerCase()==='true';
 app.disable('x-powered-by');
@@ -102,7 +102,7 @@ app.get('/api/config-status',auth,async(req,res)=>{
  res.json(body);
 });
 // Prices, plans, limits and AI allowances live in the database only, so the page, the checkout and the rules cannot disagree.
-const TIER_NAMES=['Free','Basic','Growth','Business','Enterprise'];
+const TIER_NAMES=PLAN_NAMES;
 // "Unknown" is never treated as "Free": a database fault must not look like an unpaid account.
 class PlanUnknownError extends Error{constructor(cause){super('Subscription could not be read');this.reason=cause;}}
 const PLAN_UNKNOWN='We could not check your plan just now. This does not mean your payment failed. Please try again shortly.';
@@ -122,18 +122,23 @@ async function requireWorkspace(req,res,next){
 }
 const requireBillingRole=(req,res,next)=>['owner','admin'].includes(req.workspaceRole)?next():safe(res,403,'BILLING_ROLE_REQUIRED','Only a workspace owner or administrator can manage plans.');
 const activePlanFor=async workspaceId=>({tier:Number(await rpc('wsm_workspace_tier',{p_workspace:workspaceId}))});
+// The numbers of workspaces came with a later database step. Until it is there the old rule holds (two workspaces, one plan for each) and checkout stays closed.
+const missing=e=>/PGRST202|42883/.test(String(e.reason||''));
+async function allowanceFor(userId){try{return await rpc('wsm_workspace_allowance',{p_user:userId})}catch(e){if(missing(e))return null;throw e}}
+async function planScope(workspaceId,userId){try{return await rpc('wsm_plan_scope',{p_workspace:workspaceId,p_user:userId})}catch(e){if(missing(e))return {home:workspaceId,can_manage:true};throw e}}
+const NOT_YOUR_PLAN={code:'PLAN_HELD_ELSEWHERE',message:'This workspace is covered by its owner’s plan, which is kept in another workspace. Ask the owner to renew or change it.'};
 const requirePlan=tier=>[requireWorkspace,async(req,res,next)=>{
  if(WSM_TEST_MODE){req.activePlan={tier:4};return next();}
  let plan;try{plan=await activePlanFor(req.activeWorkspaceId);}
  catch(err){log('error','plan_lookup_failed',{requestId:req.id,error:err.reason||err});return safe(res,503,'PLAN_STATUS_UNAVAILABLE',PLAN_UNKNOWN);}
- if(plan.tier<tier)return safe(res,403,'PLAN_UPGRADE_REQUIRED',`This feature requires ${TIER_NAMES[tier]} PRO or higher for this workspace.`);
+ if(plan.tier<tier)return safe(res,403,'PLAN_UPGRADE_REQUIRED',`This feature needs the ${TIER_NAMES[tier]} plan or a higher one.`);
  req.activePlan=plan;return next();
 }];
 // Checkout opens only when it is switched on AND the database can record the purchase.
 let billingHealth={at:0,ok:false};
 async function billingTablesHealthy(){
  if(!adminDb)return false;if(Date.now()-billingHealth.at<30000)return billingHealth.ok;
- try{const checks=await Promise.all([['wsm_billing_orders','id'],['wsm_subscription_periods','id'],['wsm_ai_drafts','id'],['workspace_entitlements','user_id']].map(([t,c])=>adminDb.from(t).select(c).limit(1)));const failed=checks.find(r=>r.error);if(failed)log('error','billing_tables_unavailable',{error:failed.error.code||failed.error.message});billingHealth={at:Date.now(),ok:!failed};}
+ try{const checks=await Promise.all([['wsm_billing_orders','id'],['wsm_subscription_periods','id'],['wsm_ai_drafts','id'],['workspace_entitlements','user_id'],['wsm_plan_settings','key']].map(([t,c])=>adminDb.from(t).select(c).limit(1)));const failed=checks.find(r=>r.error);if(failed)log('error','billing_tables_unavailable',{error:failed.error.code||failed.error.message});billingHealth={at:Date.now(),ok:!failed};}
  catch(err){log('error','billing_tables_unavailable',{error:err});billingHealth={at:Date.now(),ok:false};}
  return billingHealth.ok;
 }
@@ -199,7 +204,7 @@ app.post('/api/workspaces',auth,limits.workspaces,async(req,res)=>{
  if(!currencyCode.safeParse(currency).success)return safe(res,422,'INVALID_CURRENCY','Choose a supported workspace currency.');
  try{
   const {data,error}=await req.db.rpc('create_workspace_for_current_user',{workspace_name:name,workspace_business_type:business_type,workspace_currency:currency,workspace_country:country,workspace_timezone:timezone});
-  if(error){log('error','workspace_creation_rpc_failed',{requestId:req.id,error:error.message});if(String(error.message||'').includes('FREE_WORKSPACE_LIMIT'))return safe(res,402,'FREE_WORKSPACE_LIMIT','Your two free owned workspaces are in use. Purchase the additional-workspace plan to create more.');return safe(res,400,'WORKSPACE_CREATE_FAILED','Could not create the workspace. Please try again.');}
+  if(error){log('error','workspace_creation_rpc_failed',{requestId:req.id,error:error.message});if(String(error.message||'').includes('FREE_WORKSPACE_LIMIT'))return safe(res,402,'FREE_WORKSPACE_LIMIT','You already own as many workspaces as your account allows. A higher plan or the extra-workspaces add-on gives you more.');return safe(res,400,'WORKSPACE_CREATE_FAILED','Could not create the workspace. Please try again.');}
   const workspaceId=typeof data==='string'?data:data?.workspace_id||data?.id;
   if(!workspaceId)return safe(res,500,'WORKSPACE_CREATE_UNCONFIRMED','The server could not confirm workspace creation. Refresh before trying again.');
   return res.status(201).json({workspace_id:workspaceId,name,business_type,currency});
@@ -290,29 +295,32 @@ async function startPaystack({req,res,email,order}){
  }catch(err){log('error','paystack_initialize_failed',{requestId:req.id,error:err});safe(res,502,'PAYSTACK_INITIALIZE_FAILED','Checkout could not be opened. You were not charged. Please try again shortly.');return null;}
 }
 app.get('/api/billing/status',auth,async(req,res)=>{
- const workspaceId=String(req.headers['x-workspace-id']||'');let role=null,overview={tier:0,orders:[],scheduled:[]},catalog=[];
+ const workspaceId=String(req.headers['x-workspace-id']||'');let role=null,overview={tier:0,orders:[],scheduled:[]},catalog=[],allowance=null,scope={};
  try{
   if(UUID.test(workspaceId)){const {data,error}=await req.db.from('workspace_members').select('role').eq('user_id',req.user.id).eq('workspace_id',workspaceId).maybeSingle();if(error)throw new PlanUnknownError(error.code);if(!data)return safe(res,403,'WORKSPACE_ACCESS_DENIED','You do not have access to the selected workspace.');role=data.role;}
-  if(!(WSM_TEST_MODE&&!adminDb)){if(role)overview=await rpc('wsm_billing_overview',{p_workspace:workspaceId,p_user:req.user.id});catalog=await rpc('wsm_catalog',{});}
+  if(!(WSM_TEST_MODE&&!adminDb)){allowance=await allowanceFor(req.user.id);if(role){scope=await planScope(workspaceId,req.user.id);overview=await rpc('wsm_billing_overview',{p_workspace:workspaceId,p_user:req.user.id});
+   // A covered workspace shows the plan that covers it. The payments stay with the people who manage that plan.
+   if(scope.home!==workspaceId&&scope.covered){const h=await rpc('wsm_billing_overview',{p_workspace:scope.home,p_user:req.user.id});overview={...h,tier:overview.tier,orders:scope.can_manage?h.orders:overview.orders,scheduled:scope.can_manage?h.scheduled:[]};}}
+   catalog=((await rpc('wsm_catalog',{}))||[]).map(x=>({...x,label:planLabel(x.code,x.label)}));}
  }catch(err){log('error','billing_status_unavailable',{requestId:req.id,error:err.reason||err});return safe(res,503,'BILLING_UNAVAILABLE',PLAN_UNKNOWN);}
  const manager=['owner','admin'].includes(role),tier=WSM_TEST_MODE?4:Number(overview.tier),c=overview.current,addon=overview.addon;
- res.json({testMode:WSM_TEST_MODE,checkoutOpen:(await checkoutState()).open,canBuy:manager,tier,planName:WSM_TEST_MODE?'Verification Test Access':TIER_NAMES[tier],
-  core:c?{status:'active',plan_code:c.plan_code,label:c.label,started_at:c.started_at,expires_at:c.lifetime?null:overview.paid_until||c.expires_at,lifetime:c.lifetime}:null,scheduled:overview.scheduled||[],disputed:Boolean(overview.disputed),
-  workspaceAddon:addon||null,workspaceLimit:WSM_TEST_MODE?999:2,additionalWorkspacesEnabled:WSM_TEST_MODE||addon?.status==='active',
+ res.json({testMode:WSM_TEST_MODE,checkoutOpen:(await checkoutState()).open,canBuy:manager&&scope.can_manage!==false,tier,planName:WSM_TEST_MODE?'Verification Test Access':TIER_NAMES[tier],
+  core:c?{status:'active',plan_code:c.plan_code,label:planLabel(c.plan_code,c.label),started_at:c.started_at,expires_at:c.lifetime?null:overview.paid_until||c.expires_at,lifetime:c.lifetime}:null,scheduled:overview.scheduled||[],disputed:Boolean(overview.disputed),
+  workspaceAddon:addon||null,workspaceLimit:WSM_TEST_MODE?999:allowance?allowance.limit:2,workspaceUnlimited:WSM_TEST_MODE||(allowance?allowance.unlimited:addon?.status==='active'),planWorkspaces:scope.has_plan?scope.workspaces:undefined,planMine:Boolean(scope.mine),covered:Boolean(scope.covered&&scope.home!==workspaceId),coveredBy:scope.covered&&scope.home!==workspaceId&&scope.mine?scope.home_name||undefined:undefined,additionalWorkspacesEnabled:WSM_TEST_MODE||addon?.status==='active',
   // Payment history is for the people who manage the workspace.
   payments:manager?overview.orders||[]:[],catalog,
   features:{aiDraft:true,whatsappSend:whatsappSendingOn()&&tier>=2,tinyFishSearch:tier>=3,tinyFishFetch:tier>=3,elevenLabs:tier>=3,advancedInsights:tier>=3}});
 });
 app.get('/api/billing/usage',auth,requireWorkspace,async(req,res)=>{
- try{return res.json(await rpc('wsm_usage',{p_workspace:req.activeWorkspaceId,p_user:req.user.id}));}
+ try{const u=await rpc('wsm_usage',{p_workspace:req.activeWorkspaceId,p_user:req.user.id});return res.json(u&&{...u,plan:TIER_NAMES[u.tier]});}
  catch(err){log('error','usage_unavailable',{requestId:req.id,error:err.reason||err});return safe(res,503,'USAGE_UNAVAILABLE','Usage could not be read just now. Please try again shortly.');}
 });
 const quoteFail=(res,q)=>safe(res,q.code==='PRODUCT_NOT_AVAILABLE'?422:409,q.code,q.message);
 // Shows exactly what will be charged and what will happen, before anyone goes to Paystack.
 app.post('/api/billing/quote',auth,limits.billing,requireWorkspace,requireBillingRole,async(req,res)=>{
  try{const product=String(req.body?.product_code||'');
-  if(product.startsWith('workspace_')){const item=(await rpc('wsm_catalog',{})).find(x=>x.code===product);if(!item)return quoteFail(res,{code:'PRODUCT_NOT_AVAILABLE',message:'This plan is not available.'});return res.json({ok:true,productCode:product,label:item.label,kind:'addon',currency:'NGN',priceKobo:item.amount_kobo,creditKobo:0,chargeKobo:item.amount_kobo,feePercent:Number(item.fee_percent),feeKobo:item.fee_kobo,totalKobo:item.amount_kobo+item.fee_kobo});}
-  const q=await rpc('wsm_quote',{p_workspace:req.activeWorkspaceId,p_product:product});if(!q.ok)return quoteFail(res,q);delete q.sources;return res.json(q);}
+  if(product.startsWith('workspace_')){const item=(await rpc('wsm_catalog',{})).find(x=>x.code===product);if(!item)return quoteFail(res,{code:'PRODUCT_NOT_AVAILABLE',message:'This plan is not available.'});return res.json({ok:true,productCode:product,label:planLabel(product,item.label),kind:'addon',currency:'NGN',priceKobo:item.amount_kobo,creditKobo:0,chargeKobo:item.amount_kobo,feePercent:Number(item.fee_percent),feeKobo:item.fee_kobo,totalKobo:item.amount_kobo+item.fee_kobo});}
+  const scope=await planScope(req.activeWorkspaceId,req.user.id);if(!scope.can_manage)return quoteFail(res,NOT_YOUR_PLAN);const q=await rpc('wsm_quote',{p_workspace:scope.home,p_product:product});if(!q.ok)return quoteFail(res,q);delete q.sources;return res.json({...q,label:planLabel(product,q.label)});}
  catch(err){log('error','quote_failed',{requestId:req.id,error:err.reason||err});return safe(res,503,'BILLING_UNAVAILABLE',PLAN_UNKNOWN);}
 });
 app.post('/api/billing/initialize',auth,limits.billing,async(req,res,next)=>(await checkoutState()).open?next():safe(res,503,'CHECKOUT_CLOSED',CHECKOUT_CLOSED),requireWorkspace,requireBillingRole,async(req,res)=>{
@@ -323,9 +331,11 @@ app.post('/api/billing/initialize',auth,limits.billing,async(req,res,next)=>(awa
   // The price may have moved since the page was opened. Nobody is charged an amount they did not see.
   // expected_kobo is the total on their screen, fee included, and quoted_at is when it was worked out. Both are only compared; the database works out the amount and refuses any difference.
   const seen=req.body?.expected_kobo,at=/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:\d\d)$/.test(req.body?.quoted_at)&&Date.parse(req.body.quoted_at);if(seen!==undefined&&!Number.isSafeInteger(seen))return safe(res,409,'PRICE_CHANGED','The price has changed since you opened this page. Please review it again.');
-  order=await rpc('wsm_create_order',{p_workspace:req.activeWorkspaceId,p_user:req.user.id,p_product:product,p_reference:reference,...(at?{p_at:String(req.body.quoted_at)}:{}),...(seen===undefined?{}:{p_expected_kobo:seen})});
+  // One person has one plan, kept in one workspace. A purchase made in any workspace it covers renews or raises that plan.
+  const scope=product.startsWith('workspace_')?{home:req.activeWorkspaceId,can_manage:true}:await planScope(req.activeWorkspaceId,req.user.id);if(!scope.can_manage)return quoteFail(res,NOT_YOUR_PLAN);
+  order=await rpc('wsm_create_order',{p_workspace:scope.home,p_user:req.user.id,p_product:product,p_reference:reference,...(at?{p_at:String(req.body.quoted_at)}:{}),...(seen===undefined?{}:{p_expected_kobo:seen})});
  }catch(err){log('error','order_failed',{requestId:req.id,error:err.reason||err});return safe(res,503,'BILLING_UNAVAILABLE',PLAN_UNKNOWN);}
- if(!order.ok)return quoteFail(res,order);
+ if(!order.ok)return quoteFail(res,order);order.label=planLabel(product,order.label);
  if(Number(order.chargeKobo)===0){ // Unused credit covers the whole price, so there is nothing to pay.
   try{const done=await rpc('wsm_activate_order',{p_reference:reference,p_amount_kobo:0,p_currency:'NGN',p_paid_at:new Date().toISOString()});if(!done.activated)throw new Error(done.code);return res.json({activated:true,reference,productCode:product,productName:order.label,amount:0,currency:'NGN',startsAt:done.starts_at,expiresAt:done.expires_at});}
   catch(err){log('error','credit_activation_failed',{requestId:req.id,error:err.reason||err,reference});return safe(res,503,'ENTITLEMENT_ACTIVATION_FAILED','The change could not be completed. You were not charged. Please try again shortly.');}

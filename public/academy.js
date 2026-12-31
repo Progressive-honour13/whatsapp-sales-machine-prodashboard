@@ -1,6 +1,6 @@
 // The Academy: course list, course page and lesson page for students, and the owner's course desk.
-import {formKit} from '/growth.js';
-const TUBE='https://www.youtube-nocookie.com/embed/',PLAN=['Free','Basic','Growth','Business','Enterprise'],MISSING='VIDEO NOT YET ADDED';
+import {formKit} from '/growth.js';import {PLAN_NAMES as PLAN} from '/plan-names.js';
+const TUBE='https://www.youtube-nocookie.com/embed/',MISSING='VIDEO NOT YET ADDED';
 export function createAcademy(c){
  const {$,$$,esc,api,toast,render,heading,confirmBox,downloadFrom}=c,{send,opts,badge,empty,data,field,day}=formKit(c),A='/api/admin/academy';
  let S={course:null,lesson:null,edit:null,q:'',offset:0,only:'missing',find:'',cat:'',state:''},desk=null,shown=null;

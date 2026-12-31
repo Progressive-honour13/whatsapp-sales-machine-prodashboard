@@ -1,5 +1,5 @@
 // The frame around every page: side menu, top bar, small menus and phone navigation. Customers and the platform administrator use the same parts with different menus.
-import {icon} from './icons.js';
+import {icon} from './icons.js';import {PLAN_NAMES as TIER} from './plan-names.js';
 const all=null,lead=['owner','admin'],money=['owner','admin','finance','auditor','manager'];
 // [page, words, icon, options]. roles: who sees it. tier: the plan it needs. The server checks both again.
 export const CUSTOMER=[
@@ -13,7 +13,7 @@ export const CUSTOMER=[
  ['Workspace',[['team','Team and members','user-cog'],['roles','Roles and permissions','id-card-lanyard'],['settings','Workspace settings','settings'],['customise','Fields and stages','sliders-horizontal',{roles:['owner','admin','manager']}],['integrations','Integrations','plug',{roles:lead}],['plans','Billing and subscription','credit-card',{roles:money}],['security','Security & privacy','shield-check'],['backup-monitoring','Backup & monitoring','database-backup',{roles:[...lead,'data_protection','auditor']}],['admin','Owner administration','crown',{roles:lead}]]]
 ];
 export function createShell({$,$$,esc,translate,pageTitle}){
- const TIER=['Free','Basic','Growth','Business','Enterprise'];let drawn='',waiting=0;
+ let drawn='',waiting=0;
  const groups=()=>{try{return JSON.parse(localStorage.getItem('wsm_menu')||'{}')}catch{return {}}};
  // The menu lists only pages this person can use. A page that needs a higher plan stays visible, with the plan's name.
  function menu(list,{role='',tier=null,workspace={},label='Main menu'}={}){
