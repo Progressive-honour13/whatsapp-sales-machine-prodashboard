@@ -22,6 +22,13 @@ test('the staging door',async t=>{
  assert.ok(seen.every(x=>x[3]===undefined),'the pass is not handed on');assert.match(await (await get('/config.js',{headers})).text(),new RegExp(`"supabaseUrl":"${S}"`));assert.match(await (await get('/config.js',{headers})).text(),/"testMail":"\/test\/#mail"/);
  for(let i=0;i<9;i++)await enter('wrong');assert.equal((await enter(CODE)).status,429,'guessing is slowed down');
 });
+test('with a Paystack test key the door lets in Paystack notices only; everything else stays shut',async t=>{
+ const seen=[],site=await listen((q,r)=>{seen.push([q.method,q.url]);r.end('site')}),other=await listen((q,r)=>{seen.push(['other',q.url]);r.end('other')}),free=await listen(()=>{}),own=free.address().port;await new Promise(r=>free.close(r));const S=`http://127.0.0.1:${own}`;
+ const front=await openFront({code:CODE,origin:S,mac:x=>'m'+x,port:own,paystackTest:'sk_test_'+'a'.repeat(24)},{site:site.address().port,desk:other.address().port,auth:other.address().port});t.after(()=>{for(const s of [front,site,other]){s.closeAllConnections();s.close()}});
+ const status=async(u,method='POST')=>(await fetch(S+u,{method,redirect:'manual',...(method==='POST'?{body:'{}'}:{})})).status;
+ assert.equal(await status('/api/webhooks/paystack?x=1'),200);assert.deepEqual(seen,[['POST','/api/webhooks/paystack']]);
+ for(const u of ['/api/webhooks/paystack/','/api/webhooks/whatsapp','/api/billing/verify','/api/webhooks/paystack/../../billing/verify'])assert.equal(await status(u),401,u);assert.equal(await status('/api/webhooks/paystack','GET'),401);assert.equal(seen.length,1);
+});
 test('the Render file creates one free, separate staging service and holds no secret',()=>{
  const y=fs.readFileSync(new URL('../../render.yaml',import.meta.url),'utf8');assert.equal((y.match(/- type:/g)||[]).length,1);for(const l of ['name: wsm-pro-staging','plan: free','branch: dev/global-saas','autoDeployTrigger: "off"','generateValue: true'])assert.ok(y.includes(l),l);assert.doesNotMatch(y,/databases:|SUPABASE|PAYSTACK_SECRET_KEY:|disk:/);
 });

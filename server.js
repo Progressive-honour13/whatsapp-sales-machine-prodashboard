@@ -10,9 +10,10 @@ import { log, requestLog } from './lib/log.js';
 import { rateLimit, clientIp, byUser } from './lib/rate-limit.js';
 import {registerSite} from './lib/site.js';import {registerSiteApi} from './lib/site-api.js';import {registerCommerce} from './lib/commerce.js';import {registerAdmin} from './lib/admin.js';import {registerAcademy} from './lib/academy-api.js';import {registerMail} from './lib/mail.js';
 import { registerFeatures, currencyCode, extraSchemas } from './lib/features.js';
+import { international, localPhone } from './lib/phones.js';
 
 const app=express(), root=path.dirname(fileURLToPath(import.meta.url));
-const PORT=Number(process.env.PORT||3000),VERSION='0.20.2-dev';
+const PORT=Number(process.env.PORT||3000),VERSION='0.20.3-dev';
 // Temporary owner-controlled verification mode. Enable only while testing; turn off before public launch.
 const WSM_TEST_MODE=String(process.env.WSM_TEST_MODE||'').toLowerCase()==='true';
 app.disable('x-powered-by');
@@ -185,7 +186,7 @@ app.post('/api/integrations/tinyfish/fetch',auth,limits.research,requirePlan(3),
  }catch(err){return safe(res,504,'TINYFISH_FETCH_TIMEOUT','TinyFish Fetch did not respond in time. Please retry.');}
 });
 app.use('/api/data',auth,requireWorkspace);
-const features=registerFeatures({schemas,app,auth,requireWorkspace,requirePlan,requirePlatformAdmin,limits,rateLimit,byUser,clientIp,safe,rpc,adminDb,log,on,saveFailed,notChanged,providerJson:(...a)=>providerJson(...a),whatsappSendingOn,isPlatformAdmin,validZone,tokenClaims,forgetToken:key=>verified.delete(key),quickFetch});
+const features=registerFeatures({schemas,app,auth,requireWorkspace,requirePlan,requirePlatformAdmin,limits,rateLimit,byUser,clientIp,safe,rpc,adminDb,log,on,saveFailed,notChanged,dialled,providerJson:(...a)=>providerJson(...a),whatsappSendingOn,isPlatformAdmin,validZone,tokenClaims,forgetToken:key=>verified.delete(key),quickFetch});
 function validZone(zone){try{new Intl.DateTimeFormat('en',{timeZone:zone});return zone.length<=60}catch{return false}}
 app.post('/api/workspaces',auth,limits.workspaces,async(req,res)=>{
  const name=String(req.body?.name||'').trim();
@@ -547,6 +548,11 @@ function saveFailed(req,res,error,what){
  if(error.code==='23514'&&/not in this workspace|not supported/.test(error.message||''))return safe(res,422,'LINK_NOT_ALLOWED',error.message);
  log('error','save_failed',{requestId:req.id,error:error.code||error.message});return safe(res,400,'SAVE_FAILED','The record could not be saved. Check the details and try again.');
 }
+// Puts the country code on numbers typed the local way. The country is looked up only when there is such a number.
+async function dialled(req,rows){
+ if(!rows.some(r=>localPhone(r.phone_e164)))return rows;const {data}=await req.db.from('workspaces').select('country').eq('id',req.activeWorkspaceId).maybeSingle();
+ return rows.map(r=>r.phone_e164?{...r,phone_e164:international(r.phone_e164,data?.country)}:r);
+}
 async function notChanged(req,res,table,id,what){
  const {data}=await req.db.from(table).select('id').eq('workspace_id',req.activeWorkspaceId).eq('id',id).maybeSingle();
  return data?safe(res,403,'ROLE_NOT_ALLOWED',`Your role in this workspace cannot ${what}.`):safe(res,404,'NOT_FOUND','Record not found.');
@@ -555,7 +561,8 @@ app.post('/api/data/:table',async(req,res)=>{
  const t=req.params.table;if(!tables.has(t))return safe(res,404,'UNKNOWN_RESOURCE','Resource not available.');
  const parsed=schemas[t].safeParse(req.body);if(!parsed.success)return res.status(422).json({error:{code:'VALIDATION_FAILED',message:'Review the submitted fields.',fields:parsed.error.flatten()}});
  // Plan limits and roles are enforced by the database, which counts and saves in one step.
- const {data,error}=await req.db.from(t).insert({...parsed.data,workspace_id:req.activeWorkspaceId}).select('*').single();
+ const row=t==='contacts'?(await dialled(req,[parsed.data]))[0]:parsed.data;
+ const {data,error}=await req.db.from(t).insert({...row,workspace_id:req.activeWorkspaceId}).select('*').single();
  if(error)return saveFailed(req,res,error,`add ${t.replaceAll('_',' ')}`);
  res.status(201).json({data});
 });
@@ -563,8 +570,9 @@ app.patch('/api/data/:table/:id',async(req,res)=>{
  const t=req.params.table;if(!tables.has(t))return safe(res,404,'UNKNOWN_RESOURCE','Resource not available.');
  const parsed=schemas[t].partial().safeParse(req.body);if(!parsed.success)return res.status(422).json({error:{code:'VALIDATION_FAILED',message:'Review the submitted fields.'}});
  // Change only the fields that were sent. Validation defaults must never overwrite saved values.
- const changes=Object.fromEntries(Object.entries(parsed.data).filter(([k])=>Object.hasOwn(req.body||{},k)));
+ let changes=Object.fromEntries(Object.entries(parsed.data).filter(([k])=>Object.hasOwn(req.body||{},k)));
  if(!Object.keys(changes).length)return safe(res,400,'EMPTY_UPDATE','Provide a field to update.');
+ if(t==='contacts')[changes]=await dialled(req,[changes]);
  const {data,error}=await req.db.from(t).update({...changes,...(STAMPED.has(t)?{updated_at:new Date().toISOString()}:{})}).eq('workspace_id',req.activeWorkspaceId).eq('id',req.params.id).select('*').maybeSingle();
  if(error)return saveFailed(req,res,error,`change ${t.replaceAll('_',' ')}`);
  if(!data)return notChanged(req,res,t,req.params.id,`change ${t.replaceAll('_',' ')}`);

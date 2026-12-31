@@ -1105,3 +1105,57 @@ WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tes
 - TEST: stage38-registration
 - RESULT: Pass
 - STILL NEEDED: Release approval
+
+### WSM-211: Phone numbers typed the local way in Malawi got no country code
+- Severity: MEDIUM
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: lib/phones.js, server.js, lib/features.js
+- WHAT CHANGED AND WHY: The live database rule does not know the code 265. The server now adds it before saving, for new and edited customers, imports, the duplicate check, the shop question form and the business phone. The same list covers other African countries missing from the rule. The database was not changed.
+- TEST: stage39-release (all 16 countries)
+- RESULT: Pass
+- STILL NEEDED: Release approval. Numbers already saved wrongly are not touched
+
+### WSM-212: Phone numbers in Côte d’Ivoire lost their first 0
+- Severity: MEDIUM
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: lib/phones.js, server.js, lib/features.js
+- WHAT CHANGED AND WHY: Since 2021 the first 0 is part of the number there. The server now keeps it. The Republic of the Congo is treated the same way.
+- TEST: stage39-release
+- RESULT: Pass
+- STILL NEEDED: Release approval. Numbers already saved wrongly are not touched
+
+### WSM-213: The student report did not show the last lesson
+- Severity: MEDIUM
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: public/academy.js
+- WHAT CHANGED AND WHY: A change of wording from lesson to module on 30 December also renamed a data field. The field name is back; the new wording stays. Three tests failed because of that change: two expected the old wording, one found this fault.
+- TEST: stage36-academy-screens
+- RESULT: Pass
+- STILL NEEDED: Release approval
+
+### WSM-214: Refreshing the page after opening a password link skipped the new password
+- Severity: HIGH
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: public/app.js
+- WHAT CHANGED AND WHY: The person was let in with the old password unchanged. The step now returns after a refresh until the new password is saved. “Sign out instead” leaves it safely.
+- TEST: stage39-release (whole journey in a real browser)
+- RESULT: Pass
+- STILL NEEDED: Release approval
+
+### WSM-215: No public page explained how to delete an account
+- Severity: LOW
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: lib/site-legal.js
+- WHAT CHANGED AND WHY: App stores and privacy rules expect one. New page: /legal/account-deletion.
+- TEST: stage39-release
+- RESULT: Pass
+- STILL NEEDED: Legal review, release approval
+
+### WSM-216: The staging site could not be tested with Paystack’s own test system
+- Severity: HIGH
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: dev/test-site/hosted.mjs, dev/test-site/start.mjs
+- WHAT CHANGED AND WHY: It now accepts PAYSTACK_TEST_KEY. A live key stops the site. Only signed Paystack notices may pass the door without the access code.
+- TEST: stage39-release, hosted-staging. The real test system was NOT contacted
+- RESULT: Pass
+- STILL NEEDED: The owner’s test key, typed by the owner in Render, and approval to update staging

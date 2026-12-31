@@ -1,0 +1,1 @@
+select format('select %L||'' ''||count(*)||'' ''||md5(coalesce(string_agg(x::text,''|'' order by x::text collate "C"),'''')) from %I.%I x',schemaname||'.'||tablename,schemaname,tablename) from pg_tables where schemaname='public' or (schemaname='auth' and tablename in ('users','identities')) order by schemaname collate "C",tablename collate "C" \gexec

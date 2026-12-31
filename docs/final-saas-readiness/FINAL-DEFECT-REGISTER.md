@@ -21,6 +21,8 @@
 
 I also made and corrected faults of my own while building: a date that stopped the documents page, a shortage of stock answered as a server fault, an accepted quotation labelled "Accepted by WhatsApp", and report tables cut off on a computer. Tests or pictures found them before delivery.
 
+Corrected on 31 December 2026: WSM-211 to WSM-216, see docs/CORRECTION_REGISTER.md.
+
 ## Open
 
 | Severity | Subject | Blocks |

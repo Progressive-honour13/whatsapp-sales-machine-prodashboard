@@ -63,3 +63,23 @@ The browser now gets SUPABASE_URL and SUPABASE_ANON_KEY from the server at /conf
 ## WSM Service Fee
 
 The rate is in the database, 20 percent after the step 20270101100000_service_fee. The administrator changes it under Commercial settings. Ask your adviser how VAT applies to the fee.
+
+## Free email for the start: Gmail as the sender (not switched on)
+
+Without this, new customers get no confirmation email. It costs nothing and needs no domain. Changing it is a production setting: do it only after the owner approves.
+
+1. In the Google account eliasveriton.business@gmail.com, switch on 2-Step Verification
+2. Open myaccount.google.com/apppasswords and make an app password called WSM Pro
+3. In Supabase, open Authentication, Emails, SMTP Settings and switch on custom SMTP
+4. Sender email: the same Gmail address. Sender name: WSM Pro. Host: smtp.gmail.com. Port: 587. Username: the same Gmail address. Password: the app password. The owner types it himself and never sends it to anyone
+5. Under Rate Limits, start at 30 emails an hour
+6. Register once with an address outside the Supabase team and check the inbox and the spam folder
+
+Limits: about 500 emails a day. The sender shown is a Gmail address. Move to a mail service with your own domain when sales grow.
+
+## Paystack test system on staging (not switched on)
+
+1. In Paystack, switch to Test Mode and copy the test secret key. It starts with sk_test_
+2. In Render, open wsm-pro-staging, Environment, and add PAYSTACK_TEST_KEY. Never on the live service. A live key stops the site
+3. In Paystack Test Mode, set the webhook address to https://wsm-pro-staging.onrender.com/api/webhooks/paystack
+4. Deploy staging, sign in as the test customer and buy a plan with Paystack's test card

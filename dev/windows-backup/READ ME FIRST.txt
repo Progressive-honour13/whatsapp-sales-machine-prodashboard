@@ -1,0 +1,14 @@
+WSM PRO BACKUP
+
+What it does: copies your live database to this computer, proves the copy restores, and rehearses the 18 upgrade steps on the copy. It only reads the live database.
+
+1. Install PostgreSQL 17 (free) from https://www.postgresql.org/download/windows/
+   Keep every suggested choice. It asks you to invent a password: any will do, this tool does not need it. Skip Stack Builder at the end.
+2. Unzip this folder first (right-click, Extract All). Do not run it from inside the zip.
+3. Double-click START. If Windows shows a blue warning, press More info, then Run anyway.
+4. Type your Supabase DATABASE password and press Enter. You see only stars.
+   If you do not know it: Supabase, whatsapp-sales-machine-prodashboard, Database, Settings, Reset database password. WSM Pro does not use this password, but any other tool of yours that does will need the new one.
+5. Wait for "UPGRADE REHEARSED: 18 of 18".
+6. Send Claude only the file "RESULT - safe to share". It holds table names and row totals, no customer details.
+
+Never send anyone the password or the other files. They hold customer data. Keep a second copy on a private USB drive.
