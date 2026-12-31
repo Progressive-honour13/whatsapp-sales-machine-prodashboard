@@ -56,3 +56,4 @@
 @media print{:root{--ink:#14213d;--soft:#566176;--line:#ccc;--link:#2a5da8}}
 input:not([type=checkbox]):not([type=radio]),select,textarea,.chips a:not([aria-current]),.share a,.share button{color:var(--ink)}
 .cost.announce{font-size:1.25rem}
+@media(min-width:600px) and (max-width:1059px){.period~.plans:not(.two){grid-template-columns:repeat(2,minmax(0,1fr))}}
