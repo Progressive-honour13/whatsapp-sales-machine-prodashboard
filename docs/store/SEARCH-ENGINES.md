@@ -1,6 +1,6 @@
 # Search engines and directories
 
-State: ready in the program. Search engines cannot find anything yet, because the new website is not live and WSM_ALLOW_INDEXING is off.
+State: ready in the program. Search engines cannot find anything yet, because the new website is not live and WSM_SITE_INDEXING is off.
 
 ## In the program
 
@@ -14,7 +14,7 @@ State: ready in the program. Search engines cannot find anything yet, because th
 ## After the release, in this order
 
 1. Decide the web address. Moving later loses time in search
-2. Set APP_ORIGIN to that address and WSM_ALLOW_INDEXING to true in Render
+2. Set APP_ORIGIN to that address and WSM_SITE_INDEXING to true in Render
 3. Google Search Console: add the address, choose the HTML tag, put its content in GOOGLE_SITE_VERIFICATION, press Verify, then send sitemap.xml. Free
 4. Bing Webmaster Tools: import from Google Search Console. Free. Yahoo and DuckDuckGo use much of Bing's results
 5. Check the home page and one course page with Google's Rich Results Test
