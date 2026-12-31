@@ -7,7 +7,7 @@ before(async()=>{if(!exe)return;rig=await startRig({before:async(db,{A})=>{const
 after(async()=>{await browser?.close();await rig?.stop()});
 async function open(user,hash='',viewport={width:1280,height:800}){const ctx=await browser.newContext({locale:'en-US',viewport});const page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(()=>localStorage.setItem('wsm_region_preferences',JSON.stringify({language:'en',locale:'en-US',currency:'USD'})));
- await page.goto(rig.base+'/app'+hash);await page.fill('#authEmail',`user${user}@example.test`);await page.fill('#authPassword','synthetic-only');await page.check('#authConsent');await page.click('#authForm button[type=submit]');await page.waitForSelector('#appShell:not(.hidden)',{timeout:8000});await page.waitForTimeout(1200);return page;}
+ await page.goto(rig.base+'/app'+hash);await page.fill('#authEmail',`user${user}@example.test`);await page.fill('#authPassword','synthetic-only');if(await page.isVisible('#authConsent'))await page.check('#authConsent');await page.click('#authForm button[type=submit]');await page.waitForSelector('#appShell:not(.hidden)',{timeout:8000});await page.waitForTimeout(1200);return page;}
 const nav=async(p,v)=>{await p.evaluate(v=>document.querySelector(`.nav-item[data-view="${v}"]`).click(),v);await p.waitForTimeout(900)};
 const text=p=>p.evaluate(()=>document.querySelector('#viewRoot').innerText);const crumb=p=>p.textContent('#pageCrumb');
 test('WSM-002: with a US dollar display setting, plan prices are still in naira',opt,async()=>{const p=await open(1);await nav(p,'plans');const t=await text(p);assert.match(t,/(NGN|₦)\s?7,500/);assert.match(t,/(NGN|₦)\s?1,000,000/);assert.doesNotMatch(t,/\$\s?\d/);});

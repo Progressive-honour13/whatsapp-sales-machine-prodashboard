@@ -1265,3 +1265,23 @@ WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tes
 - Found: 1 January 2027, while following every address of the test site. The live version 0.9.49 shows the app at any address, so customers may have saved such links
 - Correction: /signin, /sign-in, /log-in, /dashboard, /signup, /sign-up, /create-account, /privacy, /terms and /refunds lead to the right page. env.example now lists the settings of the present version
 - Tests: stage47
+
+## WSM-232: Sign in did nothing
+
+- Reported: 1 January 2027, by the owner. Email and password filled in, Sign in pressed, nothing happened
+- Reproduced: in a fresh browser, with a confirmed customer. No request left the page and no message appeared
+- Cause: the sign-in form demanded a tick for the Terms every time. Without it the browser itself refused the form, before any of our program ran. The earlier tests always ticked the box, so they never met it. The live version 0.9.49 has the same rule
+- Correction: customers agree once, when they register. The page now checks the form itself and answers every press in words under the button, shows "Signing in…", refuses a second press, gives up after 25 seconds, and never leaves an empty page when the account cannot be opened. Browsers that refuse saved data can sign in too
+- Files: public/index.html, public/app.js, public/storage-guard.js, public/ui.css
+- Tests: stage48
+
+## WSM-233: Plans by the month and by the year stood below each other
+
+- Correction: one switch, Monthly or Yearly, on the website and in the app. Each shows only its own prices and workspaces. The plan chosen on the website is still open after registering. Nothing is bought by choosing
+- Files: lib/site.js, public/app.js, public/backdrop.css
+- Tests: stage49
+
+## WSM-234: Plain page backgrounds
+
+- Correction: one shared full-screen background for the website, sign-in, workspace, administration and shop pages (public/backdrop.css, public/backgrounds). Text contrast is measured on every page against its lightest colour, in light and dark
+- Tests: stage49, and the accessibility checks in stage14, stage40 and public-site

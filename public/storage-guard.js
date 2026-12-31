@@ -1,0 +1,3 @@
+// Some browsers refuse saved data (cookies blocked, strict private mode). Then the page would stop before the first button works.
+// In that case the page keeps its data in memory: people can sign in and work, and sign in again after closing the tab.
+for(const k of ['localStorage','sessionStorage'])try{window[k].setItem('wsm_check','1');window[k].removeItem('wsm_check')}catch{const m=new Map();Object.defineProperty(window,k,{configurable:true,value:{getItem:x=>m.has(String(x))?m.get(String(x)):null,setItem:(x,v)=>{m.set(String(x),String(v))},removeItem:x=>{m.delete(String(x))},clear:()=>m.clear(),key:i=>[...m.keys()][i]??null,get length(){return m.size}}})}

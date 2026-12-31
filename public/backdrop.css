@@ -1,0 +1,13 @@
+/* The one background of WSM Pro: website, sign-in, workspace, administration and shop pages.
+   Midnight navy in layers, light from champagne gold and emerald, and fine lines engraved as on a banknote. It fills the screen and stays still while the page moves. */
+html{background:#0b1631}
+.backdrop{position:fixed;inset:0;height:100lvh;z-index:-1;pointer-events:none;overflow:hidden;background-color:#0e1b36;background-image:radial-gradient(70vmax 46vmax at 92% -6%,rgba(217,183,101,.26),transparent 68%),radial-gradient(64vmax 50vmax at -4% 104%,rgba(19,128,94,.36),transparent 70%),radial-gradient(60vmax 60vmax at 46% 38%,rgba(52,82,142,.34),transparent 72%),linear-gradient(158deg,#132449 0%,#0e1b36 48%,#081024 100%)}
+.backdrop::before{content:"";position:absolute;top:max(-420px,-40vmin);inset-inline-end:max(-380px,-36vmin);width:min(1080px,120vmin);aspect-ratio:1;background:url(/backgrounds/rosette.svg) center/contain no-repeat;opacity:.3}
+.backdrop::after{content:"";position:absolute;inset:auto 0 -20px;height:260px;background:url(/backgrounds/weave.svg) 0 100%/1040px 260px repeat-x;opacity:.3;mask-image:linear-gradient(transparent,#000 70%);-webkit-mask-image:linear-gradient(transparent,#000 70%)}
+@media print{.backdrop{display:none}html{background:#fff}}
+@media(forced-colors:active){.backdrop{display:none}}
+/* Monthly or yearly: one switch, no reload. */
+.period{display:inline-flex;gap:4px;margin:0;padding:5px;border:1px solid rgba(217,183,101,.5);border-radius:99px;background:rgba(8,16,36,.55)}
+.period label{position:relative;cursor:pointer;margin:0}.period input{position:absolute!important;inset:0;width:100%!important;height:100%!important;min-height:0!important;margin:0;opacity:0;cursor:pointer}.period span{display:grid;place-items:center;min-height:44px;min-width:118px;padding:6px 22px;border-radius:99px;color:#e8edf7;font-weight:650;font-size:15px;text-transform:uppercase;letter-spacing:.04em}
+.period input:checked+span{background:#c9a24e;color:#101b33}.period input:not(:checked):hover+span{background:rgba(255,255,255,.1)}.period input:focus-visible+span{outline:3px solid #a9c8ff;outline-offset:2px}
+body:has(.period input[value=month]:checked) .per-year,body:has(.period input[value=year]:checked) .per-month{display:none!important}
