@@ -239,3 +239,4 @@ th{overflow-wrap:normal;word-break:normal}
 .auth-card .security-notice{margin:18px 0 0}
 :is(.ac-chip,.chip):not([aria-pressed=true]){color:var(--ink)}.icon-btn .nav-count,:root[data-theme=dark] .icon-btn .nav-count{background:#b3261e;color:#fff}
 .content :is(.flow-link,.lifetime-save-tag,.lifetime-current-price){color:#e6c67f}
+.field-error{display:block;margin-top:4px;color:var(--red);font-weight:600}

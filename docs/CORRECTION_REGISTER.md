@@ -1306,3 +1306,9 @@ WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tes
 
 - Correction: the missing field is named in words beside the field, in every form of the app
 - Tests: stage50
+
+## WSM-239: Privacy was proven for chosen addresses only
+
+- Now every address of the server is tried: 130 addresses, about 1,800 attempts by the owner of another company, an account that no longer exists, the platform administrator and a visitor, with the first company's own record numbers. The first version of this test was stopped by the speed limit and proved little; each attempt now has its own network address and the replies are counted
+- Result: no marked record came back and nothing changed. No program change was needed
+- Tests: stage51
