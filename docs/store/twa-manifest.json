@@ -1,0 +1,22 @@
+{
+ "packageId": "CHOOSE.AFTER.THE.NAME.IS.DECIDED",
+ "host": "whatsapp-sales-machine-prodashboard.onrender.com",
+ "name": "WSM Pro",
+ "launcherName": "WSM Pro",
+ "display": "standalone",
+ "orientation": "default",
+ "themeColor": "#0E1B36",
+ "navigationColor": "#0E1B36",
+ "backgroundColor": "#0E1B36",
+ "enableNotifications": false,
+ "startUrl": "/app?app=android",
+ "iconUrl": "https://whatsapp-sales-machine-prodashboard.onrender.com/assets/icons/wsm-icon-512.png",
+ "maskableIconUrl": "https://whatsapp-sales-machine-prodashboard.onrender.com/assets/icons/wsm-maskable-512.png",
+ "webManifestUrl": "https://whatsapp-sales-machine-prodashboard.onrender.com/manifest.webmanifest",
+ "splashScreenFadeOutDuration": 300,
+ "fallbackType": "customtabs",
+ "features": {},
+ "appVersionName": "1.0.0",
+ "appVersionCode": 1,
+ "signingKey": {"path": "./android.keystore", "alias": "wsm"}
+}

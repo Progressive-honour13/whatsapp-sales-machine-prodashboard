@@ -1,24 +1,74 @@
 {
-  "name": "WhatsApp Sales Machine Pro",
-  "short_name": "WSM Pro",
-  "description": "Workspace for customer relationships, sales and team collaboration.",
-  "start_url": "/",
-  "display": "standalone",
-  "background_color": "#f4f7fb",
-  "theme_color": "#142744",
-  "icons": [
-    {
-      "src": "/assets/icons/wsm-icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/assets/icons/wsm-icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
-  ],
-  "version": "0.9.34"
+ "id": "/app",
+ "name": "WhatsApp Sales Machine Pro",
+ "short_name": "WSM Pro",
+ "description": "Customers, sales, follow-ups and orders for a small business, in one place.",
+ "lang": "en",
+ "dir": "ltr",
+ "start_url": "/app",
+ "scope": "/",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#0e1b36",
+ "theme_color": "#0e1b36",
+ "categories": [
+  "business",
+  "productivity"
+ ],
+ "icons": [
+  {
+   "src": "/assets/icons/wsm-icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "/assets/icons/wsm-icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "/assets/icons/wsm-maskable-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "/assets/icons/wsm-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "screenshots": [
+  {
+   "src": "/pictures/phone-dashboard.webp",
+   "sizes": "1080x1920",
+   "type": "image/webp",
+   "form_factor": "narrow",
+   "label": "The dashboard on a phone, with invented records"
+  },
+  {
+   "src": "/pictures/dashboard.webp",
+   "sizes": "1280x800",
+   "type": "image/webp",
+   "form_factor": "wide",
+   "label": "The dashboard, with invented records"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Contacts",
+   "url": "/app#view=contacts"
+  },
+  {
+   "name": "Tasks",
+   "url": "/app#view=tasks"
+  },
+  {
+   "name": "Academy",
+   "url": "/app#view=academy"
+  }
+ ]
 }

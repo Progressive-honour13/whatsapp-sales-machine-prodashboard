@@ -83,3 +83,11 @@ Limits: about 500 emails a day. The sender shown is a Gmail address. Move to a m
 2. In Render, open wsm-pro-staging, Environment, and add PAYSTACK_TEST_KEY. Never on the live service. A live key stops the site
 3. In Paystack Test Mode, set the webhook address to https://wsm-pro-staging.onrender.com/api/webhooks/paystack
 4. Deploy staging, sign in as the test customer and buy a plan with Paystack's test card
+
+## Settings for search engines and store apps (all may stay empty)
+
+- BING_SITE_VERIFICATION: the content of Bing's proof tag. Google has GOOGLE_SITE_VERIFICATION
+- WSM_ANDROID_PACKAGE and WSM_ANDROID_SHA256: name and key fingerprint of the Android app
+- WSM_APPLE_APP_ID: team and app name, for example ABCDE12345.com.example.app
+
+Guides: docs/store

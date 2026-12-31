@@ -1159,3 +1159,51 @@ WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tes
 - TEST: stage39-release, hosted-staging. The real test system was NOT contacted
 - RESULT: Pass
 - STILL NEEDED: The owner’s test key, typed by the owner in Render, and approval to update staging
+
+### WSM-217: The public Academy page gave five courses a wrong number
+- Severity: MEDIUM
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: lib/site.js, public/site.css
+- WHAT CHANGED AND WHY: The website counted courses in the order of their category. Course 8 was shown as 4. The page now shows the real numbers, with pictures, and each course has its own page.
+- TEST: stage40-academy-site-app
+- STILL NEEDED: Release approval
+
+### WSM-218: The website described the Academy wrongly
+- Severity: LOW
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: lib/site.js
+- WHAT CHANGED AND WHY: The Features page said “Twelve lessons”. It is 12 courses with 69 modules.
+- TEST: stage40-academy-site-app
+- STILL NEEDED: Release approval
+
+### WSM-219: The student could not search or filter courses
+- Severity: MEDIUM
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: public/academy.js, public/ui.css
+- WHAT CHANGED AND WHY: Search in courses and modules, a filter by state and by category. One list without gaps.
+- TEST: stage40-academy-site-app, computer and phone
+- STILL NEEDED: Release approval
+
+### WSM-220: No page showed the product, and there were no questions and answers
+- Severity: MEDIUM
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: lib/site.js, public/pictures
+- WHAT CHANGED AND WHY: New pages: See it at work, with seven real pages, and Questions and answers. The home page shows the program and the first three steps.
+- TEST: stage40-academy-site-app
+- STILL NEEDED: Release approval
+
+### WSM-221: The app could not be installed properly
+- Severity: MEDIUM
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: public/manifest.webmanifest, public/sw.js, public/offline.html, server.js
+- WHAT CHANGED AND WHY: Old start address, no icon shape for Android, no page without internet. Now complete. No customer data is kept on the phone.
+- TEST: stage40-academy-site-app
+- STILL NEEDED: Release approval
+
+### WSM-222: An app from a store would have led people to a forbidden payment
+- Severity: MEDIUM
+- Correction status: CORRECTED IN DEVELOPMENT, NOT LIVE
+- FILES CHANGED: public/app.js, public/site.js
+- WHAT CHANGED AND WHY: Inside a store app nothing can be bought. The website does not change.
+- TEST: stage40-academy-site-app
+- STILL NEEDED: Release approval

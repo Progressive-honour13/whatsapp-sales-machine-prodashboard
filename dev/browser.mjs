@@ -2,9 +2,9 @@
 import fs from 'node:fs';import {chromium} from 'playwright-core';
 export const exe=['/usr/bin/google-chrome','/usr/bin/chromium'].find(fs.existsSync),opt={skip:!exe&&'Chrome not installed'};
 let browser;export const errors=[];
-export async function context(r,{viewport={width:1280,height:900},locale='en-US',timezoneId='UTC',reducedMotion='reduce'}={}){
+export async function context(r,{viewport={width:1280,height:900},locale='en-US',timezoneId='UTC',reducedMotion='reduce',serviceWorkers='block',deviceScaleFactor=1}={}){
  browser??=await chromium.launch({executablePath:exe,args:['--no-sandbox']});
- const ctx=await browser.newContext({locale,viewport,timezoneId,reducedMotion,acceptDownloads:true}),page=await ctx.newPage();page.setDefaultTimeout(10000);page.on('pageerror',e=>errors.push(e.message));
+ const ctx=await browser.newContext({locale,viewport,timezoneId,reducedMotion,acceptDownloads:true,serviceWorkers,deviceScaleFactor}),page=await ctx.newPage();page.setDefaultTimeout(10000);page.on('pageerror',e=>errors.push(e.message));
  
  return page}
 export async function login(p,r,user,path='/app'){await p.goto(r.base+path);await p.fill('#authEmail',`user${user}@example.test`);await p.fill('#authPassword','synthetic-only');await p.check('#authConsent');await p.click('#authForm button[type=submit]');await p.waitForSelector('#appShell:not(.hidden), #workspaceSetupScreen:not(.hidden)');await settle(p);return p}

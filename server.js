@@ -13,7 +13,7 @@ import { registerFeatures, currencyCode, extraSchemas } from './lib/features.js'
 import { international, localPhone } from './lib/phones.js';
 
 const app=express(), root=path.dirname(fileURLToPath(import.meta.url));
-const PORT=Number(process.env.PORT||3000),VERSION='0.20.3-dev';
+const PORT=Number(process.env.PORT||3000),VERSION='0.21.0-dev';
 // Temporary owner-controlled verification mode. Enable only while testing; turn off before public launch.
 const WSM_TEST_MODE=String(process.env.WSM_TEST_MODE||'').toLowerCase()==='true';
 app.disable('x-powered-by');
@@ -597,6 +597,9 @@ app.get('/config.js',(_req,res)=>res.set('Cache-Control','no-store').type('text/
 app.get('/vendor/supabase.js',(_req,res)=>res.sendFile(path.join(root,'node_modules/@supabase/supabase-js/dist/umd/supabase.js'),{maxAge:864e5}));
 // Server code and project files are never public, even if one is copied into /public by mistake.
 app.use((req,res,next)=>/^\/(server|billing-pricing)\.js$|^\/(lib|tests|dev|supabase|database|docs|node_modules)(\/|$)|(^|\/)\.(?!well-known\/)|\.(sql|md|env|log|sh|map|dump)$|^\/package(-lock)?\.json$/i.test(decodeURIComponentSafe(req.path))?res.status(404).type('text/plain').send('Not found'):next());
+// Proof for Android and Apple that a store app belongs to this website. Empty until the app exists: the signing key's fingerprint is not known before.
+app.get('/.well-known/assetlinks.json',(_req,res)=>{const name=process.env.WSM_ANDROID_PACKAGE,prints=String(process.env.WSM_ANDROID_SHA256||'').split(',').map(x=>x.trim().toUpperCase()).filter(x=>/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(x));if(!/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(name||'')||!prints.length)return res.status(404).type('text/plain').send('Not found');res.json([{relation:['delegate_permission/common.handle_all_urls'],target:{namespace:'android_app',package_name:name,sha256_cert_fingerprints:prints}}])});
+app.get('/.well-known/apple-app-site-association',(_req,res)=>{const id=process.env.WSM_APPLE_APP_ID;if(!/^[A-Z0-9]{10}\.[A-Za-z0-9.-]+$/.test(id||''))return res.status(404).type('text/plain').send('Not found');res.json({applinks:{details:[{appIDs:[id],components:[{'/':'/app*'}]}]}})});
 app.use(express.static(path.join(root,'public'),{dotfiles:'ignore',index:false}));
 // Pages use the app shell. A missing file is a real 404.
 app.get(['/app','/admin'],(_req,res)=>res.set('X-Robots-Tag','noindex').sendFile(path.join(root,'public','index.html')));
