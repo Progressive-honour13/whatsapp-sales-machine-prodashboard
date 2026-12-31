@@ -9,9 +9,9 @@ export function settings(){
  // The one outside company it may talk to: Paystack's own test system, where no money moves. A live key is refused.
  const paystackTest=String(process.env.PAYSTACK_TEST_KEY||'').trim();if(paystackTest&&!/^sk_test_[A-Za-z0-9]{10,}$/.test(paystackTest))stop('PAYSTACK_TEST_KEY must be a Paystack TEST secret key. It starts with sk_test_. A live key is refused.');
  // Real sign-in emails, sent by a small script in the owner's own Google account (docs/EMAIL-RELAY.md). Both settings or neither.
- const relay=relaySettings();if(relay==='wrong')stop('MAIL_RELAY_URL must be a Google script address ending in /exec, with a MAIL_RELAY_SECRET of at least 32 characters.');
- const mac=t=>crypto.createHmac('sha256',code).update(t).digest('base64url');
- return {code,origin,mac,paystackTest,realMail:Boolean(relay),port:Number(process.env.PORT)||10000,password:email=>'Test-'+mac('password:'+email).replace(/[-_]/g,'x').slice(0,12)+'7'};
+ // Only the address has to be set. The secret comes from the owner's code, so nobody types or sends one; the test desk puts it into the script.
+ const mac=t=>crypto.createHmac('sha256',code).update(t).digest('base64url'),relaySecret=String(process.env.MAIL_RELAY_SECRET||'').trim()||mac('mail script'),relay=process.env.MAIL_RELAY_URL?.trim()?relaySettings({...process.env,MAIL_RELAY_SECRET:relaySecret}):null;if(relay==='wrong')stop('MAIL_RELAY_URL must be a Google script address ending in /exec.');
+ return {code,origin,mac,paystackTest,relay,relaySecret,realMail:Boolean(relay),port:Number(process.env.PORT)||10000,password:email=>'Test-'+mac('password:'+email).replace(/[-_]/g,'x').slice(0,12)+'7'};
 }
 export function openFront({code,origin,mac,port,paystackTest,realMail,limitMail=6},{site,desk,auth}){
  const pass=mac('door'),secure=origin.startsWith('https')?'; Secure':'',same=(a,b)=>{const x=crypto.createHash('sha256').update(a).digest(),y=crypto.createHash('sha256').update(b).digest();return crypto.timingSafeEqual(x,y)};let tries=[];const seen=new Map();

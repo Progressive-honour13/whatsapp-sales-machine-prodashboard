@@ -55,3 +55,4 @@
 @media(min-width:1060px){.period~.plans:not(.two){grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:560px){.period{display:flex}.period label{flex:1}.period span{min-width:0}}
 @media print{:root{--ink:#14213d;--soft:#566176;--line:#ccc;--link:#2a5da8}}
 input:not([type=checkbox]):not([type=radio]),select,textarea,.chips a:not([aria-current]),.share a,.share button{color:var(--ink)}
+.cost.announce{font-size:1.25rem}

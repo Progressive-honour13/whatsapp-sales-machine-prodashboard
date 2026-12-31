@@ -14,7 +14,7 @@ import { registerFeatures, currencyCode, extraSchemas } from './lib/features.js'
 import { international, localPhone } from './lib/phones.js';
 
 const app=express(), root=path.dirname(fileURLToPath(import.meta.url));
-const PORT=Number(process.env.PORT||3000),VERSION='0.24.0-dev';
+const PORT=Number(process.env.PORT||3000),VERSION='0.24.1-dev';
 // Temporary owner-controlled verification mode. Enable only while testing; turn off before public launch.
 const WSM_TEST_MODE=String(process.env.WSM_TEST_MODE||'').toLowerCase()==='true';
 app.disable('x-powered-by');
@@ -303,7 +303,7 @@ app.get('/api/billing/status',auth,async(req,res)=>{
   if(!(WSM_TEST_MODE&&!adminDb)){allowance=await allowanceFor(req.user.id);if(role){scope=await planScope(workspaceId,req.user.id);overview=await rpc('wsm_billing_overview',{p_workspace:workspaceId,p_user:req.user.id});
    // A covered workspace shows the plan that covers it. The payments stay with the people who manage that plan.
    if(scope.home!==workspaceId&&scope.covered){const h=await rpc('wsm_billing_overview',{p_workspace:scope.home,p_user:req.user.id});overview={...h,tier:overview.tier,orders:scope.can_manage?h.orders:overview.orders,scheduled:scope.can_manage?h.scheduled:[]};}}
-   catalog=((await rpc('wsm_catalog',{}))||[]).map(x=>({...x,label:planLabel(x.code,x.label)}));}
+   catalog=((await rpc('wsm_catalog',{}))||[]).filter(x=>onSale(x.code)).map(x=>({...x,label:planLabel(x.code,x.label)}));}
  }catch(err){log('error','billing_status_unavailable',{requestId:req.id,error:err.reason||err});return safe(res,503,'BILLING_UNAVAILABLE',PLAN_UNKNOWN);}
  const manager=['owner','admin'].includes(role),tier=WSM_TEST_MODE?4:Number(overview.tier),c=overview.current,addon=overview.addon;
  res.json({testMode:WSM_TEST_MODE,checkoutOpen:(await checkoutState()).open,canBuy:manager&&scope.can_manage!==false,tier,planName:WSM_TEST_MODE?'Verification Test Access':TIER_NAMES[tier],
@@ -317,10 +317,12 @@ app.get('/api/billing/usage',auth,requireWorkspace,async(req,res)=>{
  try{const u=await rpc('wsm_usage',{p_workspace:req.activeWorkspaceId,p_user:req.user.id});return res.json(u&&{...u,plan:TIER_NAMES[u.tier]});}
  catch(err){log('error','usage_unavailable',{requestId:req.id,error:err.reason||err});return safe(res,503,'USAGE_UNAVAILABLE','Usage could not be read just now. Please try again shortly.');}
 });
+// Lifetime PRO has no approved price yet. Until the owner approves one and sets WSM_LIFETIME_ON_SALE=true, no price is shown and nobody can buy it. People who own it keep it.
+const onSale=code=>code!=='lifetime_pro'||String(process.env.WSM_LIFETIME_ON_SALE||'').toLowerCase()==='true',NOT_ON_SALE={code:'PRODUCT_NOT_AVAILABLE',message:'Lifetime PRO is not on sale yet. Its price will be announced.'};
 const quoteFail=(res,q)=>safe(res,q.code==='PRODUCT_NOT_AVAILABLE'?422:409,q.code,q.message);
 // Shows exactly what will be charged and what will happen, before anyone goes to Paystack.
 app.post('/api/billing/quote',auth,limits.billing,requireWorkspace,requireBillingRole,async(req,res)=>{
- try{const product=String(req.body?.product_code||'');
+ try{const product=String(req.body?.product_code||'');if(!onSale(product))return quoteFail(res,NOT_ON_SALE);
   if(product.startsWith('workspace_')){const item=(await rpc('wsm_catalog',{})).find(x=>x.code===product);if(!item)return quoteFail(res,{code:'PRODUCT_NOT_AVAILABLE',message:'This plan is not available.'});return res.json({ok:true,productCode:product,label:planLabel(product,item.label),kind:'addon',currency:'NGN',priceKobo:item.amount_kobo,creditKobo:0,chargeKobo:item.amount_kobo,feePercent:Number(item.fee_percent),feeKobo:item.fee_kobo,totalKobo:item.amount_kobo+item.fee_kobo});}
   const scope=await planScope(req.activeWorkspaceId,req.user.id);if(!scope.can_manage)return quoteFail(res,NOT_YOUR_PLAN);const q=await rpc('wsm_quote',{p_workspace:scope.home,p_product:product});if(!q.ok)return quoteFail(res,q);delete q.sources;return res.json({...q,label:planLabel(product,q.label)});}
  catch(err){log('error','quote_failed',{requestId:req.id,error:err.reason||err});return safe(res,503,'BILLING_UNAVAILABLE',PLAN_UNKNOWN);}
@@ -328,7 +330,7 @@ app.post('/api/billing/quote',auth,limits.billing,requireWorkspace,requireBillin
 app.post('/api/billing/initialize',auth,limits.billing,async(req,res,next)=>(await checkoutState()).open?next():safe(res,503,'CHECKOUT_CLOSED',CHECKOUT_CLOSED),requireWorkspace,requireBillingRole,async(req,res)=>{
  const email=String(req.user.email||'').trim();if(!email)return safe(res,400,'EMAIL_REQUIRED','Your account needs an email address before checkout.');
  const origin=appOrigin();if(!origin||(!/^https:\/\//i.test(origin)&&process.env.NODE_ENV==='production')){log('error','app_origin_missing',{requestId:req.id});return safe(res,503,'CHECKOUT_CLOSED',CHECKOUT_CLOSED);}
- const product=String(req.body?.product_code||''),reference=`wsm_${crypto.randomBytes(16).toString('hex')}`;let order;
+ const product=String(req.body?.product_code||''),reference=`wsm_${crypto.randomBytes(16).toString('hex')}`;let order;if(!onSale(product))return quoteFail(res,NOT_ON_SALE);
  try{
   // The price may have moved since the page was opened. Nobody is charged an amount they did not see.
   // expected_kobo is the total on their screen, fee included, and quoted_at is when it was worked out. Both are only compared; the database works out the amount and refuses any difference.
@@ -429,17 +431,19 @@ async function requestOpenAICompatible({provider,key,baseUrl,model,prompt,contex
 }
 async function requestLLM7(prompt,context){
  const endpoint=llm7Endpoint();
- return requestOpenAICompatible({provider:'llm7',key:process.env.LLM7_API_KEY,baseUrl:endpoint,model:process.env.LLM7_MODEL||'gemini-3-flash',prompt,context,allowNoKey:String(process.env.LLM7_ALLOW_UNAUTHENTICATED??'true').toLowerCase()==='true'});
+ return requestOpenAICompatible({provider:'llm7',key:process.env.LLM7_API_KEY,baseUrl:endpoint,model:llm7Model(),prompt,context,allowNoKey:String(process.env.LLM7_ALLOW_UNAUTHENTICATED??'true').toLowerCase()==='true'});
 }
 async function requestDeepSeek(prompt,context){
  return requestOpenAICompatible({provider:'deepseek',key:process.env.DEEPSEEK_API_KEY,baseUrl:'https://api.deepseek.com/chat/completions',model:process.env.DEEPSEEK_MODEL||'deepseek-flash',prompt,context});
 }
 const AI_PROVIDERS={llm7:requestLLM7,deepseek:requestDeepSeek};
 const AI_KEY_NAMES={llm7:'LLM7_API_KEY',deepseek:'DEEPSEEK_API_KEY'};
+// The free service takes requests without a key for its own free models only. A named model needs a key.
+const llm7Model=()=>process.env.LLM7_API_KEY?.trim()?(process.env.LLM7_MODEL||'gemini-3-flash').trim():'default';
 function configuredAIProviders(){
  const llm7Enabled=String(process.env.LLM7_ENABLED??'true').toLowerCase()!=='false';
  const llm7EndpointValid=(()=>{try{return new URL(process.env.LLM7_BASE_URL||'https://api.llm7.io/v1').protocol==='https:'}catch{return false}})();
- return {llm7:llm7Enabled&&llm7EndpointValid&&Boolean((process.env.LLM7_MODEL||'gemini-3-flash').trim()),deepseek:Boolean(process.env.DEEPSEEK_API_KEY?.trim())};
+ return {llm7:llm7Enabled&&llm7EndpointValid&&Boolean(llm7Model())&&(Boolean(process.env.LLM7_API_KEY?.trim())||String(process.env.LLM7_ALLOW_UNAUTHENTICATED??'true').toLowerCase()==='true'),deepseek:Boolean(process.env.DEEPSEEK_API_KEY?.trim())};
 }
 function aiProviderOrder(){
  const requested=String(process.env.AI_PROVIDER_ORDER||'llm7,deepseek').split(',').map(x=>x.trim().toLowerCase()).filter(x=>Object.hasOwn(AI_PROVIDERS,x));
@@ -503,7 +507,7 @@ app.post('/api/integrations/ai/draft',auth,limits.ai,requireWorkspace,async(req,
  if(!slot.ok)return safe(res,403,slot.code,'Your role in this workspace is read-only.');
  const finish=async(ok,provider)=>{for(let i=0;i<2;i++)try{return await rpc('wsm_ai_finish',{p_id:slot.id,p_ok:ok,p_provider:provider||null});}catch(err){if(i)log('error','ai_usage_not_recorded',{requestId:req.id,error:err.reason||err});}};
  let result;try{result=await generateWithGateway(prompt,context);}
- catch(err){await finish(false);log('error','ai_draft_failed',{requestId:req.id,code:err?.code,providers:(err?.failures||[]).map(f=>`${f.provider}:${f.category}`).join(',')});return safe(res,503,'AI_UNAVAILABLE','AI drafting is not available right now. This did not use up a draft. Please try again shortly.');}
+ catch(err){await finish(false);log('error','ai_draft_failed',{requestId:req.id,code:err?.code,providers:(err?.failures||[]).map(f=>`${f.provider}:${f.category}`).join(',')});return safe(res,503,'AI_UNAVAILABLE',(err?.failures||[]).some(f=>f.category==='rate_limit_or_quota')?'The AI service has reached its limit for now. This did not use up a draft. Please try again in about an hour.':'AI drafting is not available right now. This did not use up a draft. Please try again shortly.');}
  await finish(true,result.provider);
  res.json({draft:result.text,model:result.model,provider:result.provider,usage:{used:slot.used,limit:slot.limit,resetsAt:slot.resets_at},note:'Review AI output before use. Do not submit confidential or sensitive data unless authorised.'});
 });

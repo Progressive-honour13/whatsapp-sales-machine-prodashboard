@@ -3,6 +3,8 @@ import fs from 'node:fs';const real=globalThis.fetch,started={};
 const state=()=>{try{return JSON.parse(fs.readFileSync(process.env.MOCK_LOG+'.state','utf8'))}catch{return {}}};
 globalThis.fetch=async(input,init={})=>{
  const url=String(input?.url||input);if(/^http:\/\/127\.0\.0\.1/.test(url))return real(input,init);
+ // The hosted test site uses the real free AI service, without a key, and the owner's own mail script. Everything else stays local.
+ if(process.env.MOCK_REAL==='ai-mail'&&(/^https:\/\/api\.llm7\.io\/v1\/chat\/completions$/.test(url)||/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)))return real(input,init);
  if(process.env.MOCK_PAYSTACK==='off'&&/^https:\/\/api\.paystack\.co\//.test(url)&&/^sk_test_/.test(process.env.PAYSTACK_SECRET_KEY||''))return real(input,init);// Only the owner's own check with a test key: dev/paystack-verify.mjs
  let body;try{body=JSON.parse(init.body)}catch{}
  const s=state(),ok=(b,status=200)=>new Response(JSON.stringify(b),{status,headers:{'content-type':'application/json'}});

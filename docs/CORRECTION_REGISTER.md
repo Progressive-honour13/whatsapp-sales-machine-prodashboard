@@ -1285,3 +1285,24 @@ WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tes
 
 - Correction: one shared full-screen background for the website, sign-in, workspace, administration and shop pages (public/backdrop.css, public/backgrounds). Text contrast is measured on every page against its lightest colour, in light and dark
 - Tests: stage49, and the accessibility checks in stage14, stage40 and public-site
+
+## WSM-235: AI could not answer without a key
+
+- Found: 1 January 2027, by asking the real service. The preset model needs a key (401). The free models of the same service do not
+- Correction: without a key the app asks for the free service's own model. When that service has reached its limit, the page says so, and no draft is used up
+- Tests: stage50
+
+## WSM-236: Lifetime PRO was offered at a price that is not approved
+
+- Correction: until the owner approves a price and sets WSM_LIFETIME_ON_SALE=true, the website and the app show "Price to be announced", and the server refuses the purchase. Who owns it keeps it. The live version 0.9.49 still shows the earlier price
+- Tests: stage50
+
+## WSM-237: The test site imitated services
+
+- Correction: AI drafts there come from the real free service. Web search and WhatsApp sending are shown as not connected, as on the live site. Payments stay simulated and say so on the payment page
+- Real email: the owner's test desk now gives a finished script. No secret has to be typed anywhere
+
+## WSM-238: An incomplete form relied on the browser's small bubble
+
+- Correction: the missing field is named in words beside the field, in every form of the app
+- Tests: stage50
