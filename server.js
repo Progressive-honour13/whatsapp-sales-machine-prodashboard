@@ -8,12 +8,13 @@ import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { log, requestLog } from './lib/log.js';
 import { rateLimit, clientIp, byUser } from './lib/rate-limit.js';
+import { registerSessions } from './lib/sessions.js';
 import {registerSite} from './lib/site.js';import {PLAN_NAMES,planLabel} from './public/plan-names.js';import {registerSiteApi} from './lib/site-api.js';import {registerCommerce} from './lib/commerce.js';import {registerAdmin} from './lib/admin.js';import {registerAcademy} from './lib/academy-api.js';import {registerMail} from './lib/mail.js';
 import { registerFeatures, currencyCode, extraSchemas } from './lib/features.js';
 import { international, localPhone } from './lib/phones.js';
 
 const app=express(), root=path.dirname(fileURLToPath(import.meta.url));
-const PORT=Number(process.env.PORT||3000),VERSION='0.22.0-dev';
+const PORT=Number(process.env.PORT||3000),VERSION='0.23.0-dev';
 // Temporary owner-controlled verification mode. Enable only while testing; turn off before public launch.
 const WSM_TEST_MODE=String(process.env.WSM_TEST_MODE||'').toLowerCase()==='true';
 app.disable('x-powered-by');
@@ -87,7 +88,7 @@ async function auth(req,res,next){
   req.token=token;req.tokenKey=key;
   req.user=data.user;
   req.db=db;
-  return next();
+  return req.path==='/api/session/heartbeat'?next():await sessions.gate(req,res,next);
  }catch(err){
   log('error','auth_validation_failed',{requestId:req.id,error:err});
   return safe(res,503,'AUTH_SERVICE_UNAVAILABLE','Could not verify your sign-in right now. Please retry shortly.');
@@ -191,6 +192,7 @@ app.post('/api/integrations/tinyfish/fetch',auth,limits.research,requirePlan(3),
  }catch(err){return safe(res,504,'TINYFISH_FETCH_TIMEOUT','TinyFish Fetch did not respond in time. Please retry.');}
 });
 app.use('/api/data',auth,requireWorkspace);
+const sessions=registerSessions({app,auth,requirePlatformAdmin,rpc,log,safe,rateLimit,byUser,clientIp,tokenClaims,forgetToken:key=>verified.delete(key)});
 const features=registerFeatures({schemas,app,auth,requireWorkspace,requirePlan,requirePlatformAdmin,limits,rateLimit,byUser,clientIp,safe,rpc,adminDb,log,on,saveFailed,notChanged,dialled,providerJson:(...a)=>providerJson(...a),whatsappSendingOn,isPlatformAdmin,validZone,tokenClaims,forgetToken:key=>verified.delete(key),quickFetch});
 function validZone(zone){try{new Intl.DateTimeFormat('en',{timeZone:zone});return zone.length<=60}catch{return false}}
 app.post('/api/workspaces',auth,limits.workspaces,async(req,res)=>{

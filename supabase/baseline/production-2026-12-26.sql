@@ -174,3 +174,5 @@ revoke all on all functions in schema public from public;
 grant execute on all functions in schema public to service_role;
 revoke all on function public.set_workspace_id_from_membership() from service_role;
 grant execute on function public.is_workspace_member(uuid),public.wsm_is_current_user_workspace_member(uuid),public.create_workspace_for_current_user(text,text,text) to authenticated;
+-- Supabase gives these roles every NEW function in public. The live project does so, and each later step takes back what it must. Without this line a private copy hides what a step leaves behind (WSM-226).
+alter default privileges in schema public grant all on functions to anon,authenticated,service_role;

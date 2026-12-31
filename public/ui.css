@@ -204,3 +204,7 @@ th{overflow-wrap:normal;word-break:normal}
 .ac-hero h2{margin-bottom:12px}
 /* Four plans side by side, or two and two: never three and one. */
 .plan-cards-v2.plan-tier-grid{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:1500px){.plan-cards-v2.plan-tier-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:620px){.plan-cards-v2.plan-tier-grid{grid-template-columns:minmax(0,1fr)}}
+/* The way to the other page stands above the form, so nobody registers twice. */
+.auth-other{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 0 18px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r);font-weight:620}.auth-other.hidden{display:none}.auth-home{margin:14px 0 0;font-size:14px}
+.net-lost{width:min(520px,calc(100% - 32px));padding:28px;border:2px solid var(--red);border-radius:var(--r);background:var(--card);color:var(--ink,inherit)}.net-lost::backdrop{background:rgba(8,14,28,.72)}.net-lost h2{font-size:18px;line-height:1.45;margin:0 0 12px}
+#authResend{margin-bottom:10px}

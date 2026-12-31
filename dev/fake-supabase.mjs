@@ -2,14 +2,14 @@
 import http from 'node:http';
 import {uid} from './db.mjs';
 // fresh: signed in with a password just now. Otherwise the sign-in is a day old.
-export const token=(n,fresh)=>`eyJhbGciOiJub25lIn0.${Buffer.from(JSON.stringify({sub:uid(n),exp:4102444800,...(fresh?{amr:[{method:'password',timestamp:FRESH}]}:{})})).toString('base64url')}.test`;const FRESH=Math.floor(Date.now()/1000);
+export const token=(n,fresh,more={})=>`eyJhbGciOiJub25lIn0.${Buffer.from(JSON.stringify({sub:uid(n),exp:4102444800,...(fresh?{amr:[{method:'password',timestamp:FRESH}]}:{}),...more})).toString('base64url')}.test`;const FRESH=Math.floor(Date.now()/1000);
 const SERVICE='local-service-key';const q=s=>'"'+s.replace(/"/g,'""')+'"';
 // signIn: a full local sign-in service (dev/test-site/sign-in.mjs) instead of the five fixed test users. port and secret: fixed values for a test site.
 export async function startSupabase(db,{signIn,port=0,secret=SERVICE}={}){
  const state={unconfirmed:new Set(),down:false,calls:[],mails:[],waiting:new Set()};let chain=Promise.resolve();
  const handle=async(req,body)=>{
   const url=new URL(req.url,'http://x'),bearer=(req.headers.authorization||'').replace('Bearer ','');
-  const n=[1,2,3,4,5,6,7,8,9].find(i=>token(i)===bearer||token(i,true)===bearer),service=bearer===secret;
+  const s=(()=>{try{return JSON.parse(Buffer.from(String(bearer).split('.')[1],'base64url').toString()).session_id}catch{}})(),withSession=i=>s?token(i,false,{session_id:s}):'',n=[1,2,3,4,5,6,7,8,9].find(i=>token(i)===bearer||token(i,true)===bearer||withSession(i)===bearer),service=bearer===secret;
   if(signIn){const x=await signIn.answer(req,url,body,bearer,service);if(x)return x}
   const user=signIn?await signIn.user(bearer):n&&{id:uid(n),aud:'authenticated',role:'authenticated',email:`user${n}@example.test`,user_metadata:{},app_metadata:{},created_at:'2026-01-01T00:00:00Z',email_confirmed_at:state.unconfirmed.has(n)?null:'2026-01-01T00:00:00Z'};
   if(url.pathname==='/auth/v1/user'&&req.method==='GET')return user&&(await db.query('select 1 from auth.users where id=$1',[user.id])).rows.length?[200,user]:[401,{message:'invalid token'}];

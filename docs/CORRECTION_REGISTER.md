@@ -1227,3 +1227,27 @@ WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tes
 - WHAT CHANGED AND WHY: The words were not true. The card now says "A good first choice".
 - TEST: none needed, words only
 - STILL NEEDED: Release approval
+
+## WSM-226: The backup check stopped at function_grants although the live database was right
+- FILES CHANGED: supabase/baseline/production-2026-12-26.sql, dev/browser-check/restore-files.js
+- WHAT CHANGED AND WHY: On the live database three inner functions (wsm_book_refund, wsm_order_fee, wsm_true_history) may also be called by the server's own key. Supabase gives that right to every new function by itself. The private copy in the check page did not, so it expected 168 such functions and the live database has 171. The live rights did not change and nothing was opened to visitors. The private copy now behaves like Supabase, and the restore file closes what a new project opens by itself.
+- TEST: stage44-rights
+- STILL NEEDED: The owner runs the new check page on the backup
+
+## WSM-227: Visitors met an access code
+- FILES CHANGED: dev/test-site/hosted.mjs, dev/test-site/start.mjs
+- WHAT CHANGED AND WHY: The code was a door that this project had put before the whole staging site. The website, registration, sign-in and the simulated payment page are now open. Only the owner's test desk under /test/ asks for the code, because it shows test passwords and the links in test emails. Attempts are limited for each address.
+- TEST: hosted-staging
+- STILL NEEDED: Nothing on staging. The live site never had this code
+
+## WSM-228: Registering and signing in were hard to tell apart, and the emailed link signed people in by itself
+- FILES CHANGED: public/index.html, public/app.js, public/ui.css
+- WHAT CHANGED AND WHY: Each page now offers the other one above its form. After registering, a page explains the email, sends it again and leads to sign in. The link confirms the address and leads to sign in; it no longer opens the account alone.
+- TEST: stage45-open-door-and-email
+- STILL NEEDED: Release approval, and an email sender
+
+## WSM-229: No stop when the connection breaks, no list of signed-in devices
+- FILES CHANGED: public/connection.js, public/app.js, public/workspace.js, public/admin.js, lib/sessions.js, lib/site-legal.js, server.js, supabase/migrations/20270103100000_sessions_and_security.sql
+- WHAT CHANGED AND WHY: The app asks the server itself, stops all work when it does not answer, and checks the sign-in, plan and rights again before work goes on. People see their own devices and can end them. The administrator sees who is online and what happened at the door, and no business record. Kept for 90 days.
+- TEST: stage46-sessions-and-connection
+- STILL NEEDED: Release approval, and a separate approval for database step 20

@@ -28,7 +28,7 @@ test('the whole password journey in the browser: ask, open the link, refresh, sa
  await p.fill('#newPassword','a-brand-new-password');await p.fill('#newPassword2','a-brand-new-password');await p.click('dialog[open] button[type=submit]');await p.waitForSelector('#appShell:not(.hidden)');await p.reload();await p.waitForSelector('#appShell:not(.hidden)');assert.equal(await p.locator('#newPassword').count(),0,'the step is over');
  assert.equal((await token('the-old-password')).status,400);assert.equal((await token('a-brand-new-password')).status,200);
  assert.equal((await fetch(sb.url+'/auth/v1/user',{headers:{authorization:'Bearer '+other.access_token}})).status,401,'the other device is signed out');
- const again=await context(r);await again.goto(link);await again.waitForSelector('#authScreen:not(.hidden)');assert.match(await again.innerText('#authMessage'),/expired or was already used/);
+ const again=await context(r);await again.goto(link);await again.waitForSelector('#authScreen:not(.hidden)');assert.match(await again.innerText('#authMessage'),/already used/);
  // Leaving the step without a new password signs the person out, so nobody is left inside by an unfinished reset.
  await fetch(sb.url+'/auth/v1/recover',{method:'POST',body:JSON.stringify({email:EMAIL})});const q=await context(r);await q.goto(`${sb.url}/auth/v1/verify?token=${(await mails())[0].code}&home=${encodeURIComponent(r.base+'/app')}`);await q.waitForSelector('#newPassword');await q.click('text=Sign out instead');await q.waitForSelector('#authScreen:not(.hidden)');await q.reload();await q.waitForSelector('#authScreen:not(.hidden)');assert.equal(await q.locator('#newPassword').count(),0);
 });
