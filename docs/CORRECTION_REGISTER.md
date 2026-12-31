@@ -1251,3 +1251,11 @@ WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tes
 - WHAT CHANGED AND WHY: The app asks the server itself, stops all work when it does not answer, and checks the sign-in, plan and rights again before work goes on. People see their own devices and can end them. The administrator sees who is online and what happened at the door, and no business record. Kept for 90 days.
 - TEST: stage46-sessions-and-connection
 - STILL NEEDED: Release approval, and a separate approval for database step 20
+
+## WSM-230: Customers on the test site read about a test mailbox
+
+- Found: 1 January 2027, by the owner. The registration page named the test site, its test desk and its mailbox
+- Cause: the note was written for the owner, but every visitor saw it
+- Correction: the note and its link are gone. A site without an email sender now says in plain words that confirmation emails are switched off, and the page after registering no longer says that a link was sent
+- On the live site: the note could never appear there. It needs a setting that only the test site has
+- Tests: stage38, hosted-staging
