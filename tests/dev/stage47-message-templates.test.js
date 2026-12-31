@@ -11,3 +11,4 @@ test('a message template is added, changed, filed under its use, and no other bu
  const q=await open(r,4);await nav(q,'messages');assert.match(await text(q),/template/i);assert.doesNotMatch(await text(q),/Thank you/);
 });
 test('no script errors',()=>assert.deepEqual(errors,[]));
+test('addresses that people type or saved earlier lead to the right page',async()=>{for(const [f,to] of [['/login','/app'],['/signin','/app'],['/sign-in','/app'],['/dashboard','/app'],['/signup','/register'],['/create-account','/register'],['/privacy','/legal/privacy'],['/terms','/legal/terms'],['/refunds','/legal/refunds']]){const x=await fetch(r.base+f,{redirect:'manual'});assert.equal(x.status,302,f);assert.equal(x.headers.get('location'),to)}assert.equal((await fetch(r.base+'/nothing-here')).status,404)});

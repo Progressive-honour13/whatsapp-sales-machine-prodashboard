@@ -1259,3 +1259,9 @@ WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tes
 - Correction: the note and its link are gone. A site without an email sender now says in plain words that confirmation emails are switched off, and the page after registering no longer says that a link was sent
 - On the live site: the note could never appear there. It needs a setting that only the test site has
 - Tests: stage38, hosted-staging
+
+## WSM-231: Saved addresses such as /signin would have opened "not found"
+
+- Found: 1 January 2027, while following every address of the test site. The live version 0.9.49 shows the app at any address, so customers may have saved such links
+- Correction: /signin, /sign-in, /log-in, /dashboard, /signup, /sign-up, /create-account, /privacy, /terms and /refunds lead to the right page. env.example now lists the settings of the present version
+- Tests: stage47
