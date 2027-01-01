@@ -72,3 +72,7 @@ function same(a, b) {
   return d === 0;
 }
 ```
+
+## Checked with a real mailbox, 1 January 2027, staging 0.24.6
+
+Registration email arrived and its link opened the account. Sign-in before that was refused. A second confirmation email arrived and the earlier link stopped working. The password email arrived, the new password works and the old one does not. A used link was refused. The script refused a request without a valid signature. Still open with a real mailbox: a link older than one hour.

@@ -1,14 +1,14 @@
 # Settings of WSM Pro
 
-Every name that the program reads, checked in the code of version 0.24.6 on 1 January 2027. No value is written here.
+Every name that the program reads, checked in the code of version 0.25.0 on 1 January 2027. No value is written here.
 
 | Name | What for | Needed | On staging | Checked | Cost |
 |---|---|---|---|---|---|
 | NODE_VERSION | Node version on Render | required on staging | yes | yes | free |
 | STAGING_ACCESS_CODE | Opens the owner's test desk. Staging only | required on staging | yes | yes | free |
-| WSM_HMAC_SECRET | Signs every email request. Older name: MAIL_RELAY_SECRET | needed for real email | yes | present, value does not reach the Google project yet | free |
-| MAIL_RELAY_URL | Address of the Google script, ends in /exec | needed for real email | no | added when the script has its secret | free |
-| LLM7_API_KEY | Free account key for AI drafts. Without it the shared free access is used | optional | no | no | free with account |
+| WSM_HMAC_SECRET | Signs every email request. Older name: MAIL_RELAY_SECRET | needed for real email | yes | works with real email | free |
+| MAIL_RELAY_URL | Address of the Google script, ends in /exec | needed for real email | yes | works with real email | free |
+| LLM7_API_KEY | Free account key for AI drafts. Without it the shared free access is used | optional | yes | present, drafts not checked yet | free with account |
 | LLM7_MODEL, LLM7_BASE_URL, LLM7_ENABLED, LLM7_ALLOW_UNAUTHENTICATED | Choice of model, address and switch for LLM7. Presets are right | optional | no | presets tested | free |
 | AI_PRIMARY_PROVIDER, AI_PROVIDER_ORDER | Which AI service answers first | optional | no | presets tested | free |
 | DEEPSEEK_API_KEY, DEEPSEEK_MODEL | Second AI service | optional | no | no | paid |

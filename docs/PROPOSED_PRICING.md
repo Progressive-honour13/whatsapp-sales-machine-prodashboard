@@ -1,3 +1,5 @@
+> Replaced by docs/PRICING.md, approved on 1 January 2027.
+
 # Proposed prices, for your approval
 
 > The owner has given membership prices and affiliate terms as drafts. They replace the ones below: docs/release/STAGE15-COMMERCIAL-AND-PAYSTACK-REPORT.md.

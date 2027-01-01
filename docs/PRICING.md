@@ -27,3 +27,7 @@ Lifetime PRO: regular price ₦1,500,000, introductory offer ₦1,000,000, one p
 - Fee on plans: com_settings, key plan_fee. Administration, Commercial settings
 - Names and workspaces: public/plan-names.js and table wsm_plans
 - To take Lifetime PRO off sale at once: WSM_LIFETIME_ON_SALE=false
+
+## Example of a credit
+
+A customer who pays ₦150,000 for Pro, annual, and buys Lifetime PRO the same day pays ₦850,000, because the unused part comes off the price.
