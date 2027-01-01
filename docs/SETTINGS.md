@@ -1,6 +1,6 @@
 # Settings of WSM Pro
 
-Every name that the program reads, checked in the code of version 0.25.0 on 1 January 2027. No value is written here.
+Every name that the program reads, checked in the code of version 0.26.0 on 1 January 2027. No value is written here.
 
 | Name | What for | Needed | On staging | Checked | Cost |
 |---|---|---|---|---|---|
@@ -12,7 +12,7 @@ Every name that the program reads, checked in the code of version 0.25.0 on 1 Ja
 | LLM7_MODEL, LLM7_BASE_URL, LLM7_ENABLED, LLM7_ALLOW_UNAUTHENTICATED | Choice of model, address and switch for LLM7. Presets are right | optional | no | presets tested | free |
 | AI_PRIMARY_PROVIDER, AI_PROVIDER_ORDER | Which AI service answers first | optional | no | presets tested | free |
 | DEEPSEEK_API_KEY, DEEPSEEK_MODEL | Second AI service | optional | no | no | paid |
-| TINYFISH_API_KEY | Web search and page reading | optional | no | no | free with account |
+| TINYFISH_API_KEY | Web search and page reading | optional | yes | see the test register | free with account |
 | ELEVENLABS_API_KEY, ELEVENLABS_VOICE_ID, ELEVENLABS_MODEL_ID | Voice | optional | no | no | free plan for private use only, paid for business |
 | PAYSTACK_SECRET_KEY | Real payments. Staging refuses to start with it | live only, later | no | refusal tested | fee for each payment |
 | PAYSTACK_TEST_KEY | Paystack's own test system. Staging only, starts with sk_test_ | optional | no | no | free |

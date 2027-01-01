@@ -1367,3 +1367,42 @@ WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tes
 ## WSM-247: Test emails to invented people would have bounced into the owner's mailbox
 
 - Correction: on the test site, emails to addresses ending in .example stay on the test desk. All others are really sent
+
+## WSM-248 (High): Accounts disappeared whenever the staging site slept
+
+- Found on 2 January 2027. Seen by the owner as "other Gmail addresses cannot register"
+- Steps: register, let the site sleep for 15 minutes, press the link in the email
+- Cause: the free Render service empties its disk at each start. The account and the link no longer existed, so the link was refused and nobody could sign in
+- Correction: accounts of the last 30 days and the fingerprints of open links are kept, encrypted, in the owner's Google script. They are read before the site opens (dev/test-site/keep.mjs). If they cannot be read, they are never written over
+- Workspaces, records and payments on staging are still erased. The live service uses Supabase and was never affected
+- Test: stage55
+
+## WSM-249 (Medium): Six emails an hour for everybody behind one connection
+
+- Steps: register several addresses from one place. The seventh email was refused
+- Correction: 20 an hour for one connection and 6 for one address, the same for known and unknown addresses
+- Test: stage55, hosted-staging
+
+## WSM-250 (Medium): A short breakdown at Google lost the email, and link codes were stored readable
+
+- Correction: three tries with the same number, so nobody gets the email twice. The database keeps only a fingerprint of a code
+- Test: stage55
+
+## WSM-251: Emails did not look like WSM PRO
+
+- Correction: one design for confirmation, password, invitation and plan notices: official logo inside the email, sender name WSM PRO, brand colours, one button, security note, support address, plain version (lib/mail-design.js)
+- The round picture beside the sender in Gmail is the profile picture of the sending Google account. A program cannot change it
+- Test: stage55
+
+## WSM-252: Lifetime PRO by payment history
+
+- Rule of the owner, 2 January 2027: 1,000,000 naira without a verified payment for a monthly or annual plan, 1,500,000 after one. Unused days are not taken off
+- The database decides at the quote, at checkout and again when the payment arrives. A checkout opened at 1,000,000 and paid after a plan was paid for opens nothing and waits for a refund
+- The class and the amount are kept with the order and in the audit log
+- Files: database step 22 (20270105100000_lifetime_price_by_payment_history), server.js, public/app.js, lib/site.js
+- Test: stage54, stage2-billing-db, dev/test-site/acceptance-15.js
+
+## WSM-253 (Low): A reference typed in a second time was answered with "verified"
+
+- Nothing was added, but the answer misled. Now it is refused: DUPLICATE_REFERENCE
+- Test: stage54

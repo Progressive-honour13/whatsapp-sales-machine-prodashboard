@@ -9,7 +9,14 @@ Approved by the owner on 1 January 2027. A price changes only with the owner's a
 | Max | ₦30,000 | 10 | ₦300,000 | ₦25,000 | 30 |
 | Ultra | ₦60,000 | 20 | ₦600,000 | ₦50,000 | 40 |
 
-Lifetime PRO: regular price ₦1,500,000, introductory offer ₦1,000,000, one payment, unlimited workspaces, no end. The offer has no end date, and none may be shown.
+Lifetime PRO, one payment, unlimited workspaces, no end:
+
+| Customer | Price |
+|---|---|
+| No verified payment for a monthly or annual plan: visitors, free plan, pending, failed or abandoned payments | ₦1,000,000 |
+| At least one verified payment for a monthly or annual plan, also if the plan ended or was refunded later | ₦1,500,000 |
+
+Rule of the owner, 2 January 2027. It replaces the offer of 1 January with a regular price crossed out. No end date is shown.
 
 ## Rules
 
@@ -18,16 +25,19 @@ Lifetime PRO: regular price ₦1,500,000, introductory offer ₦1,000,000, one p
 - Nothing renews by itself. No subscription is made at Paystack
 - The database works out every amount. The page sends only the plan and the total that the customer saw. A difference stops the purchase
 - A plan opens only after Paystack confirms the exact amount. The same notice, repeated, counts once
-- A better plan takes the unused part of the old one off the price. A smaller plan starts when the better one ends
+- A better plan takes the unused part of the old one off the price. This does not apply to Lifetime PRO. A smaller plan starts when the better one ends
 - When a plan ends, all records stay and can be edited. Nothing can be added above the free limits. There is no grace period
 
 ## Where it stands
 
-- Prices: table wsm_plan_prices. regular_kobo is the crossed-out price
+- Prices: table wsm_plan_prices. For Lifetime PRO, amount_kobo is the lower and subscriber_kobo the higher price
 - Fee on plans: com_settings, key plan_fee. Administration, Commercial settings
 - Names and workspaces: public/plan-names.js and table wsm_plans
 - To take Lifetime PRO off sale at once: WSM_LIFETIME_ON_SALE=false
 
-## Example of a credit
+## How the server decides
 
-A customer who pays ₦150,000 for Pro, annual, and buys Lifetime PRO the same day pays ₦850,000, because the unused part comes off the price.
+- It looks for a payment that Paystack confirmed and that opened a monthly or annual plan: by this person, or for this business. Extra workspaces do not count
+- It looks three times: at the quote, at checkout, and when the payment arrives
+- If a plan was paid for after the Lifetime checkout was opened, that checkout opens nothing. The payment waits for a refund, and the customer is told
+- If the Lifetime payment was made first, it counts at ₦1,000,000, whichever notice arrives first
