@@ -14,7 +14,7 @@ import { registerFeatures, currencyCode, extraSchemas } from './lib/features.js'
 import { international, localPhone } from './lib/phones.js';
 
 const app=express(), root=path.dirname(fileURLToPath(import.meta.url));
-const PORT=Number(process.env.PORT||3000),VERSION='0.24.4-dev';
+const PORT=Number(process.env.PORT||3000),VERSION='0.24.5-dev';
 // Temporary owner-controlled verification mode. Enable only while testing; turn off before public launch.
 const WSM_TEST_MODE=String(process.env.WSM_TEST_MODE||'').toLowerCase()==='true';
 app.disable('x-powered-by');
@@ -145,6 +145,10 @@ async function billingTablesHealthy(){
 }
 async function checkoutState(){const healthy=await billingTablesHealthy();return {healthy,open:healthy&&on('WSM_CHECKOUT_ENABLED')&&billingReady()};}
 const CHECKOUT_CLOSED='Purchases are temporarily closed while we finish billing maintenance. You have not been charged.';
+// An email address or a phone number in a search would hand a customer's details to an outside company.
+const PRIVATE_WORDS=/[^\s@]+@[^\s@]+\.[a-z]{2,}|(?:\+|\b00|\b0)\d(?:[\s().-]?\d){8,}/i;
+const webText=(v,n)=>typeof v==='string'?v.replace(/\s+/g,' ').trim().slice(0,n):'';
+const webDown=(res,r,code)=>r.status===429?safe(res,429,code,'The web service has reached its limit for now. Please try again later.'):safe(res,502,code,[401,402,403].includes(r.status)?'The web service does not accept our account at the moment. Nothing was charged.':'The web service could not answer. Please try again.');
 const tinyFishHeaders=()=>({'X-API-Key':process.env.TINYFISH_API_KEY,'Accept':'application/json'});
 app.get('/api/integrations/tinyfish/status',auth,requirePlatformAdmin,(_req,res)=>res.json({
  configured:Boolean(process.env.TINYFISH_API_KEY),
@@ -156,6 +160,7 @@ app.post('/api/integrations/tinyfish/search',auth,limits.research,requirePlan(3)
  if(!process.env.TINYFISH_API_KEY)return safe(res,503,'TINYFISH_NOT_CONFIGURED','Web search is not available at the moment.');
  const query=String(req.body?.query||'').trim();
  if(query.length<2||query.length>500)return safe(res,422,'INVALID_SEARCH_QUERY','Enter a search query between 2 and 500 characters.');
+ if(PRIVATE_WORDS.test(query))return safe(res,422,'PRIVATE_DETAILS','Leave out email addresses and phone numbers. Your search goes to an outside service.');
  const params=new URLSearchParams({query});
  const optional=['location','language','purpose','domain_type','after_date','before_date'];
  for(const key of optional){const value=String(req.body?.[key]||'').trim();if(value)params.set(key,value);}
@@ -166,8 +171,8 @@ app.post('/api/integrations/tinyfish/search',auth,limits.research,requirePlan(3)
  try{
   const response=await fetch(`https://api.search.tinyfish.ai?${params.toString()}`,{headers:tinyFishHeaders(),signal:AbortSignal.timeout(35000)});
   let payload={};try{payload=await response.json()}catch{}
-  if(!response.ok)return safe(res,response.status===429?429:502,'TINYFISH_SEARCH_FAILED',response.status===429?'TinyFish rate limit reached. Try again later.':'TinyFish Search could not complete the request. Check the API key and account limits.');
-  return res.json(payload);
+  if(!response.ok)return webDown(res,response,'TINYFISH_SEARCH_FAILED');
+  return res.json({results:(Array.isArray(payload?.results)?payload.results:[]).slice(0,20).map(x=>({title:webText(x?.title,300),url:webText(x?.url,2000),site:webText(x?.site_name,120),snippet:webText(x?.snippet,600)})).filter(x=>x.url)});
  }catch(err){return safe(res,504,'TINYFISH_SEARCH_TIMEOUT','TinyFish Search did not respond in time. Please retry.');}
 });
 app.post('/api/integrations/tinyfish/fetch',auth,limits.research,requirePlan(3),async(req,res)=>{
@@ -187,8 +192,8 @@ app.post('/api/integrations/tinyfish/fetch',auth,limits.research,requirePlan(3),
  try{
   const response=await fetch('https://api.fetch.tinyfish.ai',{method:'POST',headers:{...tinyFishHeaders(),'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(90000)});
   let payload={};try{payload=await response.json()}catch{}
-  if(!response.ok)return safe(res,response.status===429?429:502,'TINYFISH_FETCH_FAILED',response.status===429?'TinyFish Fetch rate limit reached. Try again later.':'TinyFish Fetch could not complete the request. Check the API key and account limits.');
-  return res.json(payload);
+  if(!response.ok)return webDown(res,response,'TINYFISH_FETCH_FAILED');
+  const MAX=40000,say=v=>typeof v==='string'?v:v?JSON.stringify(v):'';return res.json({pages:[...(Array.isArray(payload?.results)?payload.results:[]).map(x=>{const text=say(x?.text??x?.content??x?.markdown).trim();return {url:webText(x?.final_url||x?.url,2000),title:webText(x?.title,300),text:text.slice(0,MAX),cut:text.length>MAX}}),...(Array.isArray(payload?.errors)?payload.errors:[]).map(x=>({url:webText(x?.url,2000),title:'',text:'',error:webText(x?.error,200)}))].slice(0,10)});
  }catch(err){return safe(res,504,'TINYFISH_FETCH_TIMEOUT','TinyFish Fetch did not respond in time. Please retry.');}
 });
 app.use('/api/data',auth,requireWorkspace);

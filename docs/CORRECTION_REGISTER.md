@@ -1340,3 +1340,10 @@ WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tes
 - Correction: only public website addresses are passed on
 - Files: server.js
 - Tests: stage52
+
+## WSM-244: Web search showed raw program data
+
+- Found: 1 January 2027. Results came as a block of code, and a customer's phone number or email address in a search would have gone to the outside service
+- Correction: results are a list with title, link and summary, a page is shown as plain text, and nothing from outside can act as program code. Searches holding an email address or a phone number are refused. Limits are explained. The staging site passes TINYFISH_API_KEY on if the owner sets it
+- Files: server.js, public/app.js, public/ui.css, dev/test-site/start.mjs
+- Tests: stage52

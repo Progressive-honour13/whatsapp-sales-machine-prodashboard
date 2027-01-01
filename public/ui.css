@@ -241,3 +241,4 @@ th{overflow-wrap:normal;word-break:normal}
 .content :is(.flow-link,.lifetime-save-tag,.lifetime-current-price){color:#e6c67f}
 .field-error{display:block;margin-top:4px;color:var(--red);font-weight:600}
 .form-message.danger-text{color:var(--red);font-weight:600}
+.web-results{white-space:normal;overflow-wrap:anywhere}.web-results ol{margin:0;padding-inline-start:20px}.web-results li{margin-bottom:12px}.web-results small{display:block}.web-results p{margin:4px 0 0}.web-text{white-space:pre-wrap;margin-top:8px;max-height:420px;overflow:auto}
