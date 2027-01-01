@@ -1420,3 +1420,12 @@ WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tes
 - The program behaves rightly: a clear message, and no draft is used up
 - Another free service (Groq) was prepared and taken out again, because the owner does not want it
 - Needed: the owner's decision to pay for LLM7 or DeepSeek, or to name another service. The live service uses LLM7 too
+
+## WSM-256 (High, partly open): Gmail puts the emails into Spam for other people
+
+- Found on 2 January 2027 with a second, independent Gmail inbox. The registration email arrived within a minute, but under Spam: "similar to messages that were identified as spam in the past"
+- Test: six more emails to the same inbox. Plain text only, without the second link, without any link, without the name WSM PRO, with a person's name, and a short greeting without a link. All six went to Spam
+- Cause: the reputation of the sending private Gmail account. Neither text, logo nor program changes it. The owner's own inbox hides it, because that account writes to itself
+- Done: a clear notice on the page after registering and after asking for a new password
+- Needed for customers: an own domain with a sender that signs its emails (SPF, DKIM, DMARC). A domain costs money and needs the owner's decision
+- Test: stage45
