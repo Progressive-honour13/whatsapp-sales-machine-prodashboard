@@ -240,3 +240,4 @@ th{overflow-wrap:normal;word-break:normal}
 :is(.ac-chip,.chip):not([aria-pressed=true]){color:var(--ink)}.icon-btn .nav-count,:root[data-theme=dark] .icon-btn .nav-count{background:#b3261e;color:#fff}
 .content :is(.flow-link,.lifetime-save-tag,.lifetime-current-price){color:#e6c67f}
 .field-error{display:block;margin-top:4px;color:var(--red);font-weight:600}
+.form-message.danger-text{color:var(--red);font-weight:600}

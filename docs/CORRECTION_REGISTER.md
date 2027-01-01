@@ -1312,3 +1312,10 @@ WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tes
 - Now every address of the server is tried: 130 addresses, about 1,800 attempts by the owner of another company, an account that no longer exists, the platform administrator and a visitor, with the first company's own record numbers. The first version of this test was stopped by the speed limit and proved little; each attempt now has its own network address and the replies are counted
 - Result: no marked record came back and nothing changed. No program change was needed
 - Tests: stage51
+
+## WSM-240: A failed AI draft looked as if nothing had happened
+
+- Found: 1 January 2027, on the test site with the real AI service. The message appeared in a corner for a few seconds and was gone
+- Correction: the answer now stands beside the button and stays: writing, ready, or why not. Every other error message stays at least 12 seconds
+- Also: a model that no longer exists is replaced by the free service's own model. The test site can use a free account key of the owner (LLM7_API_KEY)
+- Tests: stage50

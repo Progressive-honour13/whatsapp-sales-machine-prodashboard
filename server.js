@@ -14,7 +14,7 @@ import { registerFeatures, currencyCode, extraSchemas } from './lib/features.js'
 import { international, localPhone } from './lib/phones.js';
 
 const app=express(), root=path.dirname(fileURLToPath(import.meta.url));
-const PORT=Number(process.env.PORT||3000),VERSION='0.24.1-dev';
+const PORT=Number(process.env.PORT||3000),VERSION='0.24.2-dev';
 // Temporary owner-controlled verification mode. Enable only while testing; turn off before public launch.
 const WSM_TEST_MODE=String(process.env.WSM_TEST_MODE||'').toLowerCase()==='true';
 app.disable('x-powered-by');
@@ -429,17 +429,19 @@ async function requestOpenAICompatible({provider,key,baseUrl,model,prompt,contex
  if(!text)throw Object.assign(new Error(`${provider} returned an empty response.`),{provider,code:'EMPTY'});
  return {text,model:body.model||model,provider};
 }
-async function requestLLM7(prompt,context){
+async function requestLLM7(prompt,context,model=llm7Model()){
  const endpoint=llm7Endpoint();
- return requestOpenAICompatible({provider:'llm7',key:process.env.LLM7_API_KEY,baseUrl:endpoint,model:llm7Model(),prompt,context,allowNoKey:String(process.env.LLM7_ALLOW_UNAUTHENTICATED??'true').toLowerCase()==='true'});
+ return requestOpenAICompatible({provider:'llm7',key:process.env.LLM7_API_KEY,baseUrl:endpoint,model,prompt,context,allowNoKey:String(process.env.LLM7_ALLOW_UNAUTHENTICATED??'true').toLowerCase()==='true'});
 }
 async function requestDeepSeek(prompt,context){
  return requestOpenAICompatible({provider:'deepseek',key:process.env.DEEPSEEK_API_KEY,baseUrl:'https://api.deepseek.com/chat/completions',model:process.env.DEEPSEEK_MODEL||'deepseek-flash',prompt,context});
 }
-const AI_PROVIDERS={llm7:requestLLM7,deepseek:requestDeepSeek};
+// A named model can disappear or belong to a paid tier. Then the service's own free model answers, instead of nobody.
+async function llm7WithFallback(prompt,context){try{return await requestLLM7(prompt,context)}catch(e){if(llm7Model()==='default'||![400,402,403,404].includes(Number(e?.status)))throw e;return requestLLM7(prompt,context,'default')}}
+const AI_PROVIDERS={llm7:llm7WithFallback,deepseek:requestDeepSeek};
 const AI_KEY_NAMES={llm7:'LLM7_API_KEY',deepseek:'DEEPSEEK_API_KEY'};
 // The free service takes requests without a key for its own free models only. A named model needs a key.
-const llm7Model=()=>process.env.LLM7_API_KEY?.trim()?(process.env.LLM7_MODEL||'gemini-3-flash').trim():'default';
+const llm7Model=()=>process.env.LLM7_API_KEY?.trim()?(process.env.LLM7_MODEL?.trim()||'default'):'default';
 function configuredAIProviders(){
  const llm7Enabled=String(process.env.LLM7_ENABLED??'true').toLowerCase()!=='false';
  const llm7EndpointValid=(()=>{try{return new URL(process.env.LLM7_BASE_URL||'https://api.llm7.io/v1').protocol==='https:'}catch{return false}})();

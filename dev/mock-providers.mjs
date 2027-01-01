@@ -15,7 +15,7 @@ globalThis.fetch=async(input,init={})=>{
  if(url.includes('paystack.co/transaction/initialize')){started[body.reference]=body;return ok({status:true,data:{authorization_url:(process.env.MOCK_PAY_URL||'https://checkout.example.test/')+body.reference,reference:body.reference}});}
  if(url.includes('paystack.co/transaction/verify/')){const ref=decodeURIComponent(url.split('/').pop()),o=started[ref],x=s.tx?.[ref];if(!o&&!x)return ok({status:false,message:'Transaction reference not found'},404);if(process.env.MOCK_PAY_URL&&!x)return ok({status:true,data:{reference:ref,status:'abandoned',amount:o?.amount,currency:'NGN'}});
   return ok({status:true,data:{reference:ref,status:'success',amount:o?.amount,currency:'NGN',paid_at:new Date().toISOString(),created_at:new Date().toISOString(),customer:{email:o?.email},metadata:o?.metadata,...x}});}
- if(url.includes('chat/completions'))return s.aiDown?ok({error:{message:'down'}},500):ok({choices:[{message:{content:process.env.MOCK_AI_TEXT||'Draft text'}}],model:'mock'});
+ if(url.includes('chat/completions'))return s.aiLimit?ok({error:{message:'Your free token allowance has been reached.'}},429):s.aiNoModel&&JSON.parse(init.body||'{}').model!=='default'?ok({error:{message:'model not found'}},404):s.aiDown?ok({error:{message:'down'}},500):ok({choices:[{message:{content:process.env.MOCK_AI_TEXT||'Draft text'}}],model:'mock'});
  if(url.includes('tinyfish'))return ok({results:[]});
  return new Response('{}',{status:500});
 };
