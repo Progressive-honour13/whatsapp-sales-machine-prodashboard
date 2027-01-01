@@ -1326,3 +1326,10 @@ WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tes
 - Correction: the password leaves the page as soon as the sign-in succeeds. Signing out also clears the address
 - Files: public/app.js
 - Tests: stage48
+
+## WSM-242: The Gmail script refused every email
+
+- Found: 1 January 2027. The deployed script had no secret, because it was saved in another Google project, and it used `new URL`, which Google's script service does not have
+- Correction: one script in docs/EMAIL-RELAY.md that checks signature, time, number, recipient, kind and links. WSM Pro names the kind of each email and reads WSM_HMAC_SECRET (MAIL_RELAY_SECRET still works). The test desk shows whether the last email was accepted
+- Files: lib/relay.js, lib/mail.js, dev/test-site, docs/EMAIL-RELAY.md
+- Tests: stage45, run without a URL command, as at Google

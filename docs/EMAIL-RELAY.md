@@ -1,49 +1,74 @@
 # Real emails through your own Gmail, at no cost
 
-Render's free service may not use the email ports, so WSM Pro cannot talk to Gmail directly. This small script runs in a Google account of yours and sends each email for it. Use a separate Gmail account made for WSM Pro.
+Render's free service may not use the email ports, so WSM Pro cannot talk to Gmail directly. This small script runs in a Google account of yours and sends each email for it.
 
 - Limit: Google allows about 100 recipients a day for a free account
 - The script can only send email. It cannot read your mailbox
-- Every request must carry the right signature. Without it nothing is sent
+- Every request must carry the right signature and be less than 5 minutes old. The same message is never sent twice. Links may lead only to the addresses in SITES
 
-## Steps, about 10 minutes
+## Steps
 
-1. Sign in to the WSM Pro Gmail account and open https://script.google.com. Press New project and call it "WSM Pro mail"
-2. Delete what is there, paste the script below and press Save
-3. Open Project Settings, Script Properties, Add script property. Name: SECRET. Value: a random text of 40 or more letters and numbers, made by a password manager. Save
-4. Press Deploy, New deployment, type "Web app". Execute as: Me. Who has access: Anyone. Press Deploy and allow it to send email
-5. Copy the address that ends in /exec
-6. In Render, open the service, Environment. Add MAIL_RELAY_URL with the address and MAIL_RELAY_SECRET with the same random text. Type both yourself. Never send the secret to anybody
+1. In https://script.google.com, open the project. Delete what is there, paste the script below and press Save
+2. Project Settings, **Script Properties of this same project**, Add script property. Property: WSM_HMAC_SECRET. Value: a random text of 40 or more letters and numbers. Each project has its own properties, so a secret saved in another project does not count
+3. Deploy, New deployment, type "Web app". Execute as: Me. Who has access: Anyone. Press Deploy and allow it to send email. For a later change: Deploy, Manage deployments, the pencil, New version, so that the address stays the same
+4. In Render, Environment: WSM_HMAC_SECRET with the same text, and MAIL_RELAY_URL with the address that ends in /exec. Never send the secret to anybody
+
+MAIL_RELAY_SECRET is the older name of WSM_HMAC_SECRET and still works.
+
+For another website, add its address to SITES, without https://.
 
 To stop it: Deploy, Manage deployments, Archive.
 
 ## The script
 
 ```javascript
+// WSM PRO email script. It sends emails that carry the right signature, and nothing else. It cannot read the mailbox.
+// Script property: WSM_HMAC_SECRET, the same value as in Render.
+var SITES = ["wsm-pro-staging.onrender.com"]; // Links in emails may lead only to these addresses.
+var TYPES = ["verification", "password_reset", "invitation", "notice", "test"];
+
 function doPost(e) {
   var answer = function (o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); };
+  var no = function (error) { return answer({ ok: false, error: error }); };
   try {
-    var secret = PropertiesService.getScriptProperties().getProperty('SECRET') || '';
+    if (!e || !e.postData || !e.postData.contents) return no("missing_request");
+    var secret = PropertiesService.getScriptProperties().getProperty("WSM_HMAC_SECRET");
+    if (!secret || secret.length < 32) return no("server_configuration");
     var q = JSON.parse(e.postData.contents);
+    if (!q.body || !q.sign) return no("invalid_request");
     var want = Utilities.computeHmacSha256Signature(q.body, secret, Utilities.Charset.UTF_8)
-      .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
-    var wrong = secret.length < 32 || String(q.sign).length !== want.length ? 1 : 0;
-    for (var i = 0; i < want.length; i++) wrong |= want.charCodeAt(i) ^ String(q.sign).charCodeAt(i);
-    if (wrong) return answer({ ok: false, error: 'bad_signature' });
+      .map(function (b) { return ("0" + (b & 255).toString(16)).slice(-2); }).join("");
+    if (!same(String(q.sign), want)) return no("bad_signature");
     var m = JSON.parse(q.body);
-    if (Math.abs(Date.now() - m.at) > 300000) return answer({ ok: false, error: 'too_old' });
+    if (!m.at || Math.abs(Date.now() - Number(m.at)) > 300000) return no("expired_request");
+    if (!/^[a-zA-Z0-9_-]{12,100}$/.test(String(m.id))) return no("invalid_message_id");
+    if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(String(m.to))) return no("invalid_email");
+    if (TYPES.indexOf(m.type) < 0) return no("invalid_email_type");
+    if (!m.subject || !m.text) return no("missing_email_content");
+    // Google's script service has no URL command, so links are read from the text itself.
+    var links = (String(m.text) + " " + String(m.html || "")).match(/[a-z][a-z0-9+.-]*:\/\/[^\s"'<>]*/gi) || [];
+    for (var i = 0; i < links.length; i++) {
+      var site = /^https:\/\/([a-z0-9.-]+)(?:[\/?#]|$)/i.exec(links[i]);
+      if (!site || SITES.indexOf(site[1].toLowerCase()) < 0) return no("unapproved_link");
+    }
+    if ((m.type === "verification" || m.type === "password_reset") && !links.length) return no("invalid_link");
     var lock = LockService.getScriptLock(); lock.waitLock(10000);
     try {
-      var cache = CacheService.getScriptCache(), key = 'sent-' + m.id;
+      var cache = CacheService.getScriptCache(), key = "sent-" + m.id;
       if (cache.get(key)) return answer({ ok: true, repeated: true });
-      if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(m.to)) return answer({ ok: false, error: 'bad_address' });
-      if (MailApp.getRemainingDailyQuota() < 1) return answer({ ok: false, error: 'daily_limit' });
-      var o = { to: m.to, subject: String(m.subject).slice(0, 200), body: String(m.text), name: 'WSM Pro' };
-      if (m.html) o.htmlBody = String(m.html);
-      MailApp.sendEmail(o);
-      cache.put(key, '1', 21600);
+      if (MailApp.getRemainingDailyQuota() < 1) return no("daily_limit");
+      var mail = { to: String(m.to), subject: String(m.subject).slice(0, 200), body: String(m.text).slice(0, 20000), name: "WSM Pro" };
+      if (m.html) mail.htmlBody = String(m.html).slice(0, 30000);
+      MailApp.sendEmail(mail);
+      cache.put(key, "1", 21600);
       return answer({ ok: true });
     } finally { lock.releaseLock(); }
-  } catch (x) { return answer({ ok: false, error: 'failed' }); }
+  } catch (x) { return no("delivery_failed"); }
+}
+
+function same(a, b) {
+  if (a.length !== b.length) return false;
+  for (var i = 0, d = 0; i < b.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
 }
 ```
