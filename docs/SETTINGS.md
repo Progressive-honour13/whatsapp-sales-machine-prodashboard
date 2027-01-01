@@ -8,8 +8,9 @@ Every name that the program reads, checked in the code of version 0.26.0 on 1 Ja
 | STAGING_ACCESS_CODE | Opens the owner's test desk. Staging only | required on staging | yes | yes | free |
 | WSM_HMAC_SECRET | Signs every email request. Older name: MAIL_RELAY_SECRET | needed for real email | yes | works with real email | free |
 | MAIL_RELAY_URL | Address of the Google script, ends in /exec | needed for real email | yes | works with real email | free |
-| LLM7_API_KEY | Free account key for AI drafts. Without it the shared free access is used | optional | yes | present, drafts not checked yet | free with account |
+| LLM7_API_KEY | Free account key for AI drafts. Without it the shared free access is used | optional | yes | the real service asks for a paid balance (from 5 US dollars) before it answers | paid |
 | LLM7_MODEL, LLM7_BASE_URL, LLM7_ENABLED, LLM7_ALLOW_UNAUTHENTICATED | Choice of model, address and switch for LLM7. Presets are right | optional | no | presets tested | free |
+| GROQ_API_KEY, GROQ_MODEL | Free AI service without a card, used first when its key is set. Model preset openai/gpt-oss-120b | needed for free AI drafts | no | no | free plan, about 100 requests a day or more |
 | AI_PRIMARY_PROVIDER, AI_PROVIDER_ORDER | Which AI service answers first | optional | no | presets tested | free |
 | DEEPSEEK_API_KEY, DEEPSEEK_MODEL | Second AI service | optional | no | no | paid |
 | TINYFISH_API_KEY | Web search and page reading | optional | yes | see the test register | free with account |

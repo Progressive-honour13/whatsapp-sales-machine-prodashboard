@@ -427,12 +427,12 @@ function llm7Endpoint(){
  if(url.protocol!=='https:'||url.username||url.password)throw Object.assign(new Error('LLM7 endpoint must be a valid HTTPS URL without embedded credentials.'),{provider:'llm7',code:'INVALID_ENDPOINT'});
  return `${url.origin}${url.pathname.replace(/\/$/,'')}/chat/completions`;
 }
-async function requestOpenAICompatible({provider,key,baseUrl,model,prompt,context,allowNoKey=false}){
+async function requestOpenAICompatible({provider,key,baseUrl,model,prompt,context,allowNoKey=false,more={max_tokens:1200}}){
  if(!allowNoKey&&!key?.trim())throw Object.assign(new Error(`${provider} is not configured.`),{provider,code:'NOT_CONFIGURED'});
  if(!model?.trim())throw Object.assign(new Error(`${provider} model is not configured.`),{provider,code:'MODEL_NOT_CONFIGURED'});
  const headers={'Content-Type':'application/json'};
  if(key?.trim())headers.Authorization=`Bearer ${key.trim()}`;
- const response=await fetch(baseUrl,{method:'POST',signal:AbortSignal.timeout(45000),headers,body:JSON.stringify({model,messages:[{role:'system',content:WSM_AI_SYSTEM_PROMPT},{role:'user',content:`Task:\n${prompt}\n\nOptional context:\n${context}`}],max_tokens:1200})});
+ const response=await fetch(baseUrl,{method:'POST',signal:AbortSignal.timeout(45000),headers,body:JSON.stringify({model,messages:[{role:'system',content:WSM_AI_SYSTEM_PROMPT},{role:'user',content:`Task:\n${prompt}\n\nOptional context:\n${context}`}],...more})});
  const body=await response.json().catch(()=>({}));
  if(!response.ok)throw Object.assign(new Error(body?.error?.message||body?.message||`${provider} request failed (${response.status}).`),{provider,status:response.status,code:body?.error?.code});
  const text=String(body?.choices?.[0]?.message?.content||'').trim();
@@ -446,21 +446,25 @@ async function requestLLM7(prompt,context,model=llm7Model()){
 async function requestDeepSeek(prompt,context){
  return requestOpenAICompatible({provider:'deepseek',key:process.env.DEEPSEEK_API_KEY,baseUrl:'https://api.deepseek.com/chat/completions',model:process.env.DEEPSEEK_MODEL||'deepseek-flash',prompt,context});
 }
+// Groq has a standing free plan without a card. Its open models think before they write, so they get more room and are told to think briefly.
+async function requestGroq(prompt,context){const model=process.env.GROQ_MODEL?.trim()||'openai/gpt-oss-120b';
+ return requestOpenAICompatible({provider:'groq',key:process.env.GROQ_API_KEY,baseUrl:'https://api.groq.com/openai/v1/chat/completions',model,prompt,context,more:{max_completion_tokens:2000,...(/gpt-oss/.test(model)?{reasoning_effort:'low'}:{})}});
+}
 // A named model can disappear or belong to a paid tier. Then the service's own free model answers, instead of nobody.
 async function llm7WithFallback(prompt,context){try{return await requestLLM7(prompt,context)}catch(e){if(llm7Model()==='default'||![400,402,403,404].includes(Number(e?.status)))throw e;return requestLLM7(prompt,context,'default')}}
-const AI_PROVIDERS={llm7:llm7WithFallback,deepseek:requestDeepSeek};
-const AI_KEY_NAMES={llm7:'LLM7_API_KEY',deepseek:'DEEPSEEK_API_KEY'};
+const AI_PROVIDERS={llm7:llm7WithFallback,groq:requestGroq,deepseek:requestDeepSeek};
+const AI_KEY_NAMES={llm7:'LLM7_API_KEY',groq:'GROQ_API_KEY',deepseek:'DEEPSEEK_API_KEY'};
 // The free service takes requests without a key for its own free models only. A named model needs a key.
 const llm7Model=()=>process.env.LLM7_API_KEY?.trim()?(process.env.LLM7_MODEL?.trim()||'default'):'default';
 function configuredAIProviders(){
  const llm7Enabled=String(process.env.LLM7_ENABLED??'true').toLowerCase()!=='false';
  const llm7EndpointValid=(()=>{try{return new URL(process.env.LLM7_BASE_URL||'https://api.llm7.io/v1').protocol==='https:'}catch{return false}})();
- return {llm7:llm7Enabled&&llm7EndpointValid&&Boolean(llm7Model())&&(Boolean(process.env.LLM7_API_KEY?.trim())||String(process.env.LLM7_ALLOW_UNAUTHENTICATED??'true').toLowerCase()==='true'),deepseek:Boolean(process.env.DEEPSEEK_API_KEY?.trim())};
+ return {llm7:llm7Enabled&&llm7EndpointValid&&Boolean(llm7Model())&&(Boolean(process.env.LLM7_API_KEY?.trim())||String(process.env.LLM7_ALLOW_UNAUTHENTICATED??'true').toLowerCase()==='true'),groq:Boolean(process.env.GROQ_API_KEY?.trim()),deepseek:Boolean(process.env.DEEPSEEK_API_KEY?.trim())};
 }
 function aiProviderOrder(){
- const requested=String(process.env.AI_PROVIDER_ORDER||'llm7,deepseek').split(',').map(x=>x.trim().toLowerCase()).filter(x=>Object.hasOwn(AI_PROVIDERS,x));
- const primary=String(process.env.AI_PRIMARY_PROVIDER||'llm7').trim().toLowerCase();
- return [...new Set([...(Object.hasOwn(AI_PROVIDERS,primary)?[primary]:[]),...requested,'llm7','deepseek'])];
+ const requested=String(process.env.AI_PROVIDER_ORDER||'llm7,groq,deepseek').split(',').map(x=>x.trim().toLowerCase()).filter(x=>Object.hasOwn(AI_PROVIDERS,x));
+ const primary=String(process.env.AI_PRIMARY_PROVIDER||(process.env.GROQ_API_KEY?.trim()?'groq':'llm7')).trim().toLowerCase();
+ return [...new Set([...(Object.hasOwn(AI_PROVIDERS,primary)?[primary]:[]),...requested,'llm7','groq','deepseek'])];
 }
 function providerErrorCategory(err){const status=Number(err?.status||0);if(err?.name==='TimeoutError'||err?.name==='AbortError')return 'timeout';if(status===401)return 'invalid_or_expired_api_key';if(status===403)return 'provider_permission_or_model_access';if(status===402)return 'billing_or_credit';if(status===404)return 'model_or_endpoint_not_found';if(status===429)return 'rate_limit_or_quota';if(status>=500)return 'provider_service_error';return err?.code||'request_failed';}
 function providerNextStep(category){const steps={invalid_or_expired_api_key:'Check the provider key and account permissions. If LLM7 permits unauthenticated access, leave LLM7_API_KEY empty and keep LLM7_ALLOW_UNAUTHENTICATED=true.',provider_permission_or_model_access:'Check account access and whether this model is enabled for the provider endpoint.',billing_or_credit:'Check provider billing, credits and spending limits.',model_or_endpoint_not_found:'Check LLM7_MODEL or DEEPSEEK_MODEL against the model IDs available to your provider account.',rate_limit_or_quota:'Check provider quota and rate limits, then retry or allow the configured fallback provider to respond.',provider_service_error:'The provider returned an upstream error. Retry later and check its status.',timeout:'The provider did not respond within 45 seconds. Retry or use the fallback provider.',EMPTY:'The provider returned no usable text. Check model compatibility.',INVALID_ENDPOINT:'Set LLM7_BASE_URL to a valid HTTPS OpenAI-compatible API base URL.',request_failed:'Review provider diagnostics and server logs; secret keys are not returned.'};return steps[category]||steps.request_failed;}

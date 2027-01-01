@@ -1406,3 +1406,10 @@ WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tes
 
 - Nothing was added, but the answer misled. Now it is refused: DUPLICATE_REFERENCE
 - Test: stage54
+
+## WSM-254 (High): No AI draft could ever be written, because LLM7 is no longer free
+
+- Found on 2 January 2027 with the owner's own LLM7 key. The service answers "free token allowance has been reached", and its own test page asks for a paid balance, from 5 US dollars. No money was paid
+- Correction: Groq can be used as well. It has a free plan without a card. It needs GROQ_API_KEY from the owner and is then asked first
+- The live service uses LLM7 too. Its AI drafts will fail in the same way
+- Test: stage56. A real draft is open until the key is there
