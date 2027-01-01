@@ -177,7 +177,7 @@ app.post('/api/integrations/tinyfish/fetch',auth,limits.research,requirePlan(3),
  for(const raw of urls){
   let u;try{u=new URL(raw)}catch{return safe(res,422,'INVALID_FETCH_URL','Every URL must be a valid absolute web address.');}
   const host=u.hostname.toLowerCase();
-  if(!['http:','https:'].includes(u.protocol)||!host||host==='localhost'||host.endsWith('.local')||host==='0.0.0.0'||host==='127.0.0.1'||host==='::1'||/^10\./.test(host)||/^192\.168\./.test(host)||/^172\.(1[6-9]|2\d|3[01])\./.test(host))
+  if(!['http:','https:'].includes(u.protocol)||!host||u.username||u.password||!host.includes('.')||host.startsWith('[')||/\.(local|localhost|internal|test|invalid)\.?$/.test(host)||/^(0|10|127)\.|^192\.168\.|^169\.254\.|^172\.(1[6-9]|2\d|3[01])\.|^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(host))
    return safe(res,422,'UNSAFE_FETCH_URL','Only public HTTP or HTTPS website URLs are allowed.');
  }
  const format=['markdown','html','json'].includes(req.body?.format)?req.body.format:'markdown';

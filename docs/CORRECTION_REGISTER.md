@@ -1333,3 +1333,10 @@ WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tes
 - Correction: one script in docs/EMAIL-RELAY.md that checks signature, time, number, recipient, kind and links. WSM Pro names the kind of each email and reads WSM_HMAC_SECRET (MAIL_RELAY_SECRET still works). The test desk shows whether the last email was accepted
 - Files: lib/relay.js, lib/mail.js, dev/test-site, docs/EMAIL-RELAY.md
 - Tests: stage45, run without a URL command, as at Google
+
+## WSM-243: Page reading accepted some addresses inside networks
+
+- Found: 1 January 2027, by reading the program. 169.254.x.x, IPv6 inside addresses, bare machine names and addresses holding a password were passed on to the outside service. The feature is switched off, so nothing was ever sent
+- Correction: only public website addresses are passed on
+- Files: server.js
+- Tests: stage52
