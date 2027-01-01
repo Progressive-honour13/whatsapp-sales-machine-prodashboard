@@ -1406,7 +1406,6 @@ WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tes
 
 - Nothing was added, but the answer misled. Now it is refused: DUPLICATE_REFERENCE
 - Test: stage54
-<<<<<<< HEAD
 
 ## WSM-255 (Medium): An old sign-in in the browser was reported as an internet problem
 
@@ -1414,8 +1413,6 @@ WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tes
 - Steps: sign in, let the sign-in end on the server, open the page or an old link
 - Correction: the old sign-in is removed. The page says that the link does not work, or that the last sign-in has ended
 - Test: stage45
-=======
->>>>>>> parent of 5b35e2b (AI drafts can use Groq's free plan (WSM-254))
 
 ## WSM-254 (High, open): No AI draft can be written, because LLM7 is no longer free
 
