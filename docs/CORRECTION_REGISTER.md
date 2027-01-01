@@ -1319,3 +1319,10 @@ WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tes
 - Correction: the answer now stands beside the button and stays: writing, ready, or why not. Every other error message stays at least 12 seconds
 - Also: a model that no longer exists is replaced by the free service's own model. The test site can use a free account key of the owner (LLM7_API_KEY)
 - Tests: stage50
+
+## WSM-241: After signing out, the password was still in the sign-in form
+
+- Found: 1 January 2027, on the test site. Email and password stayed in the page after sign-in, so after signing out the next person at the same computer could press Sign in, or show the password
+- Correction: the password leaves the page as soon as the sign-in succeeds. Signing out also clears the address
+- Files: public/app.js
+- Tests: stage48
