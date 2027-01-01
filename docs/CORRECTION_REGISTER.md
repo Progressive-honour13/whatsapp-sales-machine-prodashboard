@@ -1347,3 +1347,9 @@ WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tes
 - Correction: results are a list with title, link and summary, a page is shown as plain text, and nothing from outside can act as program code. Searches holding an email address or a phone number are refused. Limits are explained. The staging site passes TINYFISH_API_KEY on if the owner sets it
 - Files: server.js, public/app.js, public/ui.css, dev/test-site/start.mjs
 - Tests: stage52
+
+## WSM-245: The WhatsApp connection used a version that Meta switches off in May 2027
+
+- Found: 1 January 2027, in Meta's list of versions
+- Correction: version 25.0 is the preset. WHATSAPP_GRAPH_VERSION can still choose another one. Not tried with Meta itself, because no business number is connected
+- Files: lib/features.js, .env.example
