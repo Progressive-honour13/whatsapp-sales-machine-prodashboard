@@ -3,7 +3,7 @@
 Render's free service may not use the email ports, so WSM Pro cannot talk to Gmail directly. This small script runs in a Google account of yours and sends each email for it.
 
 - Limit: Google allows about 100 recipients a day for a free account
-- The script can only send email. It cannot read your mailbox
+- The script can only send email and keep one encrypted note for the staging site. It cannot read your mailbox
 - Every request must carry the right signature and be less than 5 minutes old. The same message is never sent twice. Links may lead only to the addresses in SITES
 
 ## Steps
@@ -22,10 +22,12 @@ To stop it: Deploy, Manage deployments, Archive.
 ## The script
 
 ```javascript
-// WSM PRO email script. It sends emails that carry the right signature, and nothing else. It cannot read the mailbox.
+// WSM PRO email script, version 4. It sends emails that carry the right signature, and keeps one encrypted note for the staging site. It cannot read the mailbox.
 // Script property: WSM_HMAC_SECRET, the same value as in Render.
 var SITES = ["wsm-pro-staging.onrender.com"]; // Links in emails may lead only to these addresses.
 var TYPES = ["verification", "password_reset", "invitation", "notice", "test"];
+var SENDER = "WSM PRO";
+var SUPPORT = "eliasveriton.business@gmail.com"; // Answers go here.
 
 function doPost(e) {
   var answer = function (o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); };
@@ -42,6 +44,7 @@ function doPost(e) {
     var m = JSON.parse(q.body);
     if (!m.at || Math.abs(Date.now() - Number(m.at)) > 300000) return no("expired_request");
     if (!/^[a-zA-Z0-9_-]{12,100}$/.test(String(m.id))) return no("invalid_message_id");
+    if (m.type === "keep" || m.type === "kept") return answer(note(m));
     if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(String(m.to))) return no("invalid_email");
     if (TYPES.indexOf(m.type) < 0) return no("invalid_email_type");
     if (!m.subject || !m.text) return no("missing_email_content");
@@ -57,13 +60,29 @@ function doPost(e) {
       var cache = CacheService.getScriptCache(), key = "sent-" + m.id;
       if (cache.get(key)) return answer({ ok: true, repeated: true });
       if (MailApp.getRemainingDailyQuota() < 1) return no("daily_limit");
-      var mail = { to: String(m.to), subject: String(m.subject).slice(0, 200), body: String(m.text).slice(0, 20000), name: "WSM Pro" };
+      var mail = { to: String(m.to), subject: String(m.subject).slice(0, 200), body: String(m.text).slice(0, 20000), name: SENDER, replyTo: SUPPORT };
       if (m.html) mail.htmlBody = String(m.html).slice(0, 30000);
+      if (m.html && m.logo) mail.inlineImages = { wsmlogo: Utilities.newBlob(Utilities.base64Decode(String(m.logo).slice(0, 80000)), "image/png", "wsm-pro.png") };
       MailApp.sendEmail(mail);
       cache.put(key, "1", 21600);
       return answer({ ok: true });
     } finally { lock.releaseLock(); }
   } catch (x) { return no("delivery_failed"); }
+}
+
+// One note, encrypted by the staging site before it comes here. It is cut into pieces, because Google allows 9 KB for each.
+function note(m) {
+  var box = PropertiesService.getScriptProperties(), lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var n = Number(box.getProperty("note-count") || 0), i;
+    if (m.type === "kept") { var t = ""; for (i = 0; i < n; i++) t += box.getProperty("note-" + i) || ""; return { ok: true, data: t }; }
+    var data = String(m.data || ""); if (!/^[A-Za-z0-9+\/=]{20,340000}$/.test(data)) return { ok: false, error: "invalid_note" };
+    var parts = data.match(/.{1,8500}/g), all = { "note-count": String(parts.length) };
+    for (i = 0; i < parts.length; i++) all["note-" + i] = parts[i];
+    box.setProperties(all);
+    for (i = parts.length; i < n; i++) box.deleteProperty("note-" + i);
+    return { ok: true };
+  } finally { lock.releaseLock(); }
 }
 
 function same(a, b) {
