@@ -242,3 +242,4 @@ th{overflow-wrap:normal;word-break:normal}
 .field-error{display:block;margin-top:4px;color:var(--red);font-weight:600}
 .form-message.danger-text{color:var(--red);font-weight:600}
 .web-results{white-space:normal;overflow-wrap:anywhere}.web-results ol{margin:0;padding-inline-start:20px}.web-results li{margin-bottom:12px}.web-results small{display:block}.web-results p{margin:4px 0 0}.web-text{white-space:pre-wrap;margin-top:8px;max-height:420px;overflow:auto}
+.plan-pay{margin:6px 0 0;font-size:15px}.lifetime-offer{margin:16px 0 4px}.lifetime-offer div{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}.lifetime-offer dt{color:var(--on-navy)}.lifetime-offer dd{margin:0}.lifetime-offer .now dt{font-weight:700}.content .lifetime-offer .now dd{font-size:clamp(30px,4vw,44px);font-weight:800;color:#e6c67f}.content .lifetime-save{margin:0 0 6px;font-weight:700;color:#e6c67f}

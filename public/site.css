@@ -57,3 +57,5 @@
 input:not([type=checkbox]):not([type=radio]),select,textarea,.chips a:not([aria-current]),.share a,.share button{color:var(--ink)}
 .cost.announce{font-size:1.25rem}
 @media(min-width:600px) and (max-width:1059px){.period~.plans:not(.two){grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Approved prices: what is paid stands beside every price */
+.pay{margin:2px 0 8px;font-size:1.02rem}.offer{margin:10px 0 4px}.offer div{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}.offer dt{color:var(--soft)}.offer dd{margin:0}.offer .now dt{font-weight:700;color:inherit}.offer .now dd{font-size:2rem;font-weight:780}.save{margin:0 0 6px;font-weight:700;color:var(--green)}

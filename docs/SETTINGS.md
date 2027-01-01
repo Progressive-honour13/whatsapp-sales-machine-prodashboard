@@ -17,7 +17,7 @@ Every name that the program reads, checked in the code of version 0.24.6 on 1 Ja
 | PAYSTACK_SECRET_KEY | Real payments. Staging refuses to start with it | live only, later | no | refusal tested | fee for each payment |
 | PAYSTACK_TEST_KEY | Paystack's own test system. Staging only, starts with sk_test_ | optional | no | no | free |
 | WSM_CHECKOUT_ENABLED | Opens the checkout. Staging sets it itself, with simulated payments | live: leave out | set by the program | yes | - |
-| WSM_LIFETIME_ON_SALE | Sells Lifetime PRO. No approved price | leave out | no | closed, tested | - |
+| WSM_LIFETIME_ON_SALE | Set to false, it takes Lifetime PRO off sale. Otherwise it is sold at the price in the database | leave out | no | tested | - |
 | META_APP_SECRET | Checks notices from WhatsApp. Staging makes its own | live, for WhatsApp | set by the program | false notices refused | Meta account |
 | WHATSAPP_VERIFY_TOKEN | Word that Meta repeats once when the address is registered | live, for WhatsApp | set by the program | wrong word refused | Meta account |
 | WSM_CHANNEL_KEY | Encrypts each business's own WhatsApp token | live, for WhatsApp | set by the program | simulated | free |

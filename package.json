@@ -1,6 +1,6 @@
 {
   "name": "whatsapp-sales-machine-pro",
-  "version": "0.24.6-dev",
+  "version": "0.25.0-dev",
   "private": true,
   "type": "module",
   "scripts": {

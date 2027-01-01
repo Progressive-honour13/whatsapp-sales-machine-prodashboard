@@ -1353,3 +1353,17 @@ WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tes
 - Found: 1 January 2027, in Meta's list of versions
 - Correction: version 25.0 is the preset. WHATSAPP_GRAPH_VERSION can still choose another one. Not tried with Meta itself, because no business number is connected
 - Files: lib/features.js, .env.example
+
+## WSM-246: Approved prices, annual display and the Lifetime PRO offer
+
+- Asked for: 1 January 2027
+- Plans cost exactly the price shown. The 20 percent WSM Service Fee is no longer added to plans and Lifetime PRO. It stays on other purchases and on extra workspaces. The owner can set a fee on plans again in Commercial settings
+- Annual: the price for each month is shown to compare (6,250, 12,500, 25,000, 50,000 naira), with the whole amount beside it (75,000, 150,000, 300,000, 600,000). Checkout names and charges the whole amount
+- Lifetime PRO: regular price 1,500,000, introductory offer 1,000,000, save 500,000. One payment, no end, unlimited workspaces
+- Found and removed: a countdown, the words "limited time", and a price change to 1,500,000 that was planned in the database for 7 January 2027, 18:19
+- Files: database step 21 (20270104100000_approved_prices), server.js, lib/site.js, lib/site-legal.js, lib/commerce.js, public/app.js, public/commerce.js, public/plan-names.js, styles
+- Tests: stage53, stage33, stage49, stage50, stage2-billing-db
+
+## WSM-247: Test emails to invented people would have bounced into the owner's mailbox
+
+- Correction: on the test site, emails to addresses ending in .example stay on the test desk. All others are really sent

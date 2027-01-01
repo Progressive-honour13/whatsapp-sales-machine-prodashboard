@@ -14,7 +14,7 @@ import { registerFeatures, currencyCode, extraSchemas } from './lib/features.js'
 import { international, localPhone } from './lib/phones.js';
 
 const app=express(), root=path.dirname(fileURLToPath(import.meta.url));
-const PORT=Number(process.env.PORT||3000),VERSION='0.24.6-dev';
+const PORT=Number(process.env.PORT||3000),VERSION='0.25.0-dev';
 // Temporary owner-controlled verification mode. Enable only while testing; turn off before public launch.
 const WSM_TEST_MODE=String(process.env.WSM_TEST_MODE||'').toLowerCase()==='true';
 app.disable('x-powered-by');
@@ -308,7 +308,7 @@ app.get('/api/billing/status',auth,async(req,res)=>{
   if(!(WSM_TEST_MODE&&!adminDb)){allowance=await allowanceFor(req.user.id);if(role){scope=await planScope(workspaceId,req.user.id);overview=await rpc('wsm_billing_overview',{p_workspace:workspaceId,p_user:req.user.id});
    // A covered workspace shows the plan that covers it. The payments stay with the people who manage that plan.
    if(scope.home!==workspaceId&&scope.covered){const h=await rpc('wsm_billing_overview',{p_workspace:scope.home,p_user:req.user.id});overview={...h,tier:overview.tier,orders:scope.can_manage?h.orders:overview.orders,scheduled:scope.can_manage?h.scheduled:[]};}}
-   catalog=((await rpc('wsm_catalog',{}))||[]).filter(x=>onSale(x.code)).map(x=>({...x,label:planLabel(x.code,x.label)}));}
+   const list=(await rpc('wsm_catalog',{}))||[];catalog=list.filter(x=>onSale(x.code,list)).map(x=>({...x,label:planLabel(x.code,x.label)}));}
  }catch(err){log('error','billing_status_unavailable',{requestId:req.id,error:err.reason||err});return safe(res,503,'BILLING_UNAVAILABLE',PLAN_UNKNOWN);}
  const manager=['owner','admin'].includes(role),tier=WSM_TEST_MODE?4:Number(overview.tier),c=overview.current,addon=overview.addon;
  res.json({testMode:WSM_TEST_MODE,checkoutOpen:(await checkoutState()).open,canBuy:manager&&scope.can_manage!==false,tier,planName:WSM_TEST_MODE?'Verification Test Access':TIER_NAMES[tier],
@@ -322,12 +322,13 @@ app.get('/api/billing/usage',auth,requireWorkspace,async(req,res)=>{
  try{const u=await rpc('wsm_usage',{p_workspace:req.activeWorkspaceId,p_user:req.user.id});return res.json(u&&{...u,plan:TIER_NAMES[u.tier]});}
  catch(err){log('error','usage_unavailable',{requestId:req.id,error:err.reason||err});return safe(res,503,'USAGE_UNAVAILABLE','Usage could not be read just now. Please try again shortly.');}
 });
-// Lifetime PRO has no approved price yet. Until the owner approves one and sets WSM_LIFETIME_ON_SALE=true, no price is shown and nobody can buy it. People who own it keep it.
-const onSale=code=>code!=='lifetime_pro'||String(process.env.WSM_LIFETIME_ON_SALE||'').toLowerCase()==='true',NOT_ON_SALE={code:'PRODUCT_NOT_AVAILABLE',message:'Lifetime PRO is not on sale yet. Its price will be announced.'};
+// Lifetime PRO is for sale at the price the owner approved on 1 January 2027. The database has that price, with the regular price beside it, since step 21. Without the step the earlier, unapproved price could be charged, so it stays closed.
+// WSM_LIFETIME_ON_SALE=false takes it off sale at once. People who own it keep it.
+const onSale=(code,list)=>code!=='lifetime_pro'||String(process.env.WSM_LIFETIME_ON_SALE||'').toLowerCase()!=='false'&&Number(list?.find(x=>x.code===code)?.regular_kobo)>0,mayBuy=async code=>code!=='lifetime_pro'||onSale(code,await rpc('wsm_catalog',{})),NOT_ON_SALE={code:'PRODUCT_NOT_AVAILABLE',message:'Lifetime PRO is not on sale at the moment.'};
 const quoteFail=(res,q)=>safe(res,q.code==='PRODUCT_NOT_AVAILABLE'?422:409,q.code,q.message);
 // Shows exactly what will be charged and what will happen, before anyone goes to Paystack.
 app.post('/api/billing/quote',auth,limits.billing,requireWorkspace,requireBillingRole,async(req,res)=>{
- try{const product=String(req.body?.product_code||'');if(!onSale(product))return quoteFail(res,NOT_ON_SALE);
+ try{const product=String(req.body?.product_code||'');if(!await mayBuy(product))return quoteFail(res,NOT_ON_SALE);
   if(product.startsWith('workspace_')){const item=(await rpc('wsm_catalog',{})).find(x=>x.code===product);if(!item)return quoteFail(res,{code:'PRODUCT_NOT_AVAILABLE',message:'This plan is not available.'});return res.json({ok:true,productCode:product,label:planLabel(product,item.label),kind:'addon',currency:'NGN',priceKobo:item.amount_kobo,creditKobo:0,chargeKobo:item.amount_kobo,feePercent:Number(item.fee_percent),feeKobo:item.fee_kobo,totalKobo:item.amount_kobo+item.fee_kobo});}
   const scope=await planScope(req.activeWorkspaceId,req.user.id);if(!scope.can_manage)return quoteFail(res,NOT_YOUR_PLAN);const q=await rpc('wsm_quote',{p_workspace:scope.home,p_product:product});if(!q.ok)return quoteFail(res,q);delete q.sources;return res.json({...q,label:planLabel(product,q.label)});}
  catch(err){log('error','quote_failed',{requestId:req.id,error:err.reason||err});return safe(res,503,'BILLING_UNAVAILABLE',PLAN_UNKNOWN);}
@@ -335,8 +336,9 @@ app.post('/api/billing/quote',auth,limits.billing,requireWorkspace,requireBillin
 app.post('/api/billing/initialize',auth,limits.billing,async(req,res,next)=>(await checkoutState()).open?next():safe(res,503,'CHECKOUT_CLOSED',CHECKOUT_CLOSED),requireWorkspace,requireBillingRole,async(req,res)=>{
  const email=String(req.user.email||'').trim();if(!email)return safe(res,400,'EMAIL_REQUIRED','Your account needs an email address before checkout.');
  const origin=appOrigin();if(!origin||(!/^https:\/\//i.test(origin)&&process.env.NODE_ENV==='production')){log('error','app_origin_missing',{requestId:req.id});return safe(res,503,'CHECKOUT_CLOSED',CHECKOUT_CLOSED);}
- const product=String(req.body?.product_code||''),reference=`wsm_${crypto.randomBytes(16).toString('hex')}`;let order;if(!onSale(product))return quoteFail(res,NOT_ON_SALE);
+ const product=String(req.body?.product_code||''),reference=`wsm_${crypto.randomBytes(16).toString('hex')}`;let order;
  try{
+  if(!await mayBuy(product))return quoteFail(res,NOT_ON_SALE);
   // The price may have moved since the page was opened. Nobody is charged an amount they did not see.
   // expected_kobo is the total on their screen, fee included, and quoted_at is when it was worked out. Both are only compared; the database works out the amount and refuses any difference.
   const seen=req.body?.expected_kobo,at=/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:\d\d)$/.test(req.body?.quoted_at)&&Date.parse(req.body.quoted_at);if(seen!==undefined&&!Number.isSafeInteger(seen))return safe(res,409,'PRICE_CHANGED','The price has changed since you opened this page. Please review it again.');

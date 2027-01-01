@@ -125,7 +125,7 @@ Sign In|Se connecter|Iniciar sesión|Anmelden|Entrar|تسجيل الدخول
 Already have an account?|Vous avez déjà un compte ?|¿Ya tiene una cuenta?|Haben Sie schon ein Konto?|Já tem uma conta?|هل لديك حساب بالفعل؟
 Don’t have an account?|Vous n’vez pas de compte ?|¿No tiene una cuenta?|Noch kein Konto?|Não tem uma conta?|ليس لديك حساب؟
 Monthly|Par mois|Mensual|Monatlich|Mensal|شهري
-Yearly|Par an|Anual|Jährlich|Anual|سنوي
+Annual|Par an|Anual|Jährlich|Anual|سنوي
 Forgot password?|Mot de passe oublié ?|¿Olvidaste tu contraseña?|Passwort vergessen?|Esqueceu a palavra-passe?|هل نسيت كلمة المرور؟
 Welcome back|Bon retour|Bienvenido de nuevo|Willkommen zurück|Bem-vindo de volta|مرحبًا بعودتك
 Sign in to access your workspace.|Connectez-vous pour accéder à votre espace.|Inicia sesión para acceder a tu espacio.|Melden Sie sich an, um Ihren Arbeitsbereich zu öffnen.|Inicie sessão para aceder ao seu espaço.|سجّل الدخول للوصول إلى مساحة عملك.
