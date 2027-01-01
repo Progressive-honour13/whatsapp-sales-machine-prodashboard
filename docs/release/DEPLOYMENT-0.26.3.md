@@ -1,8 +1,8 @@
-# Release package: version 0.26.0
+# Release package: version 0.26.3
 
 Prepared on 1 January 2027. **Not carried out.** It needs the owner's separate, written approval.
 
-- Commit: 0e86ed840b64e36e3cf127b1421ea833c0965b13
+- Commit: 5e1c149c5d417d3e8e4fda54a8df65b08da32b03
 - Replaces the package for 0.25.0 (commit 7dc2533). New: Lifetime PRO priced by payment history, emails in the WSM PRO design. See docs/PRICING.md and docs/release/email-templates
 - Destination: the existing Render service whatsapp-sales-machine-prodashboard. No new service
 - Database: no step is needed for the release. Step 19 (plans), step 20 (devices and security records), step 21 (approved prices) and step 22 (Lifetime PRO by payment history) are separate, see below. Payments: closed. GitHub main: not touched
@@ -14,11 +14,11 @@ Prepared on 1 January 2027. **Not carried out.** It needs the owner's separate, 
 - Region Singapore, free plan, build command "npm install", start command "npm start"
 - Branch main, automatic deployment on, no health check
 
-## Settings: live service compared with version 0.26.0
+## Settings: live service compared with version 0.26.3
 
 Names only. No value was read.
 
-Used by 0.26.0 and present: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, APP_ORIGIN, NODE_ENV, PAYSTACK_SECRET_KEY, META_APP_SECRET, WHATSAPP_VERIFY_TOKEN, AI_PRIMARY_PROVIDER, DEEPSEEK_API_KEY, DEEPSEEK_MODEL, LLM7_ENABLED, LLM7_API_KEY, LLM7_BASE_URL, LLM7_MODEL, ELEVENLABS_API_KEY, TINYFISH_API_KEY
+Used by 0.26.3 and present: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, APP_ORIGIN, NODE_ENV, PAYSTACK_SECRET_KEY, META_APP_SECRET, WHATSAPP_VERIFY_TOKEN, AI_PRIMARY_PROVIDER, DEEPSEEK_API_KEY, DEEPSEEK_MODEL, LLM7_ENABLED, LLM7_API_KEY, LLM7_BASE_URL, LLM7_MODEL, ELEVENLABS_API_KEY, TINYFISH_API_KEY
 
 To add: WSM_PLATFORM_ADMIN_USER_IDS, the owner's user ID. Without it, /admin opens for nobody
 
@@ -46,7 +46,7 @@ Checked on 1 January 2027 with a copy of the program without the folders dev, te
 
 ## Sign-in settings in Supabase (read on 1 January 2027, not changed)
 
-- Site address: the live service. Allowed return addresses: the live service, with and without /app. These are the only two that 0.26.0 uses
+- Site address: the live service. Allowed return addresses: the live service, with and without /app. These are the only two that 0.26.3 uses
 - New sign-ups: on. Confirm email: on. Sign-in without an account: off
 - Own email sender (SMTP): **off**. Until it is on, new customers cannot be sent a confirmation link. The page then says that the email could not be sent
 
@@ -65,7 +65,7 @@ Not in the file: passwords, sign-in tokens and WhatsApp access tokens. After a c
 
 1. In Render, Environment: add WSM_PLATFORM_ADMIN_USER_IDS and check the two values above. Choose "Save only", not a deployment
 2. Manual Deploy, "Deploy a specific commit", paste the commit above. This turns automatic deployment off, which is right
-3. Wait for Live. /api/health must show 0.26.0-dev
+3. Wait for Live. /api/health must show 0.26.3-dev
 
 **Never press "Deploy latest commit" on this service.** It builds main and brings the old version back.
 
@@ -73,7 +73,7 @@ Permanent solution, a separate decision: change the service's branch from main t
 
 ## Step 3: checks straight after, about 15 minutes
 
-- [ ] /api/health shows 0.26.0-dev
+- [ ] /api/health shows 0.26.3-dev
 - [ ] Home, Pricing, Academy, Questions, Privacy and Terms open. robots.txt is text
 - [ ] The owner signs in. All workspaces are there, with the same number of contacts, products and tasks as before
 - [ ] In a new workspace called "WSM check": add one contact, one sale, one task. Finish the first Academy module
@@ -109,7 +109,7 @@ File: supabase/migrations/20270102100000_agreed_plans.sql. Way back: supabase/ro
 
 What it does: gives the plans their names and numbers of workspaces, makes one payment cover the buyer's own workspaces, sets the free start to one workspace, and corrects the plan names in seven Academy sentences. It changes no price, customer, workspace, contact or order.
 
-Without it, version 0.26.0 shows the new names and prices, keeps the old rule (two workspaces, one plan for each) and refuses to open checkout, even if payments are switched on. So the step must come before the first sale, not before the release.
+Without it, version 0.26.3 shows the new names and prices, keeps the old rule (two workspaces, one plan for each) and refuses to open checkout, even if payments are switched on. So the step must come before the first sale, not before the release.
 
 People who own two free workspaces today keep both.
 
@@ -119,7 +119,7 @@ File: supabase/migrations/20270103100000_sessions_and_security.sql. Way back: su
 
 What it does: adds three new, empty tables and seven functions that only the server may use. It keeps who is online, devices, network addresses, sign-ins and failed tries for 90 days. It changes no existing table or record.
 
-Without it, version 0.26.0 works. The list of devices and the two security pages for the administrator stay empty and say so.
+Without it, version 0.26.3 works. The list of devices and the two security pages for the administrator stay empty and say so.
 
 Going back removes the collected security records and nothing else.
 

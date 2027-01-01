@@ -95,3 +95,11 @@ function same(a, b) {
 ## Checked with a real mailbox, 1 January 2027, staging 0.24.6
 
 Registration email arrived and its link opened the account. Sign-in before that was refused. A second confirmation email arrived and the earlier link stopped working. The password email arrived, the new password works and the old one does not. A used link was refused. The script refused a request without a valid signature. Still open with a real mailbox: a link older than one hour.
+
+## Checked on 2 January 2027, script version 4
+
+Two independent Gmail inboxes, staging 0.26.0 to 0.26.3: registration, confirmation, new password, used link, link older than one hour. Each account is opened by its own link only. The logo shows in Gmail on a computer.
+
+**Spam.** In the owner's own inbox the emails arrive in the Inbox, because the account writes to itself. In the second, independent inbox all of them went to Spam, also a plain greeting without a link. So this way of sending is good for tests, and not for customers.
+
+What a private Gmail account cannot give: an own sender address, SPF, DKIM and DMARC for an own domain, a good reputation for many unknown recipients, reports about refused emails. Google also limits a free account to about 100 recipients a day. An own domain with an email service gives all of this. The program is ready for one: RESEND_API_KEY and MAIL_FROM for invitations and notices, and the SMTP settings in Supabase for registration and passwords.
