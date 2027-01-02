@@ -15,7 +15,7 @@ import { registerFeatures, currencyCode, extraSchemas } from './lib/features.js'
 import { international, localPhone } from './lib/phones.js';
 
 const app=express(), root=path.dirname(fileURLToPath(import.meta.url));
-const PORT=Number(process.env.PORT||3000),VERSION='0.27.3-dev';
+const PORT=Number(process.env.PORT||3000),VERSION='0.28.0-dev';
 // Temporary owner-controlled verification mode. Enable only while testing; turn off before public launch.
 const WSM_TEST_MODE=String(process.env.WSM_TEST_MODE||'').toLowerCase()==='true';
 app.disable('x-powered-by');
@@ -291,8 +291,8 @@ async function verifyPaystackAndActivate(reference,req=null){
   }
  }catch(err){if(err.code)throw err;log('error','paid_but_not_activated',{action:'activate this payment by reference',error:err.reason||err,reference});throw billingFail(503,'ENTITLEMENT_ACTIVATION_FAILED',PAID_NOT_ACTIVE);}
  if(result.line&&result.line!=='saas')site.forget();
- if(!result.activated){log('error','payment_needs_review',{action:'refund or activate this payment by hand',reference,code:result.code||result.status,reason:result.reason});throw billingFail(409,result.code||'ORDER_IN_REVIEW',result.status==='refunded'?'This payment was refunded.':/Lifetime PRO checkout was opened/.test(result.reason||order?.review_reason||'')?'This Lifetime PRO checkout was opened before you paid for a plan, so its price no longer applies. Your plan was not changed. Contact support with your payment reference for a refund. The price shown on the plans page is now right for you.':IN_REVIEW);}
- return {verified:true,activated:true,alreadyProcessed:Boolean(result.already_processed),reference,productCode:result.product_code,productName:result.title||String(result.product_code||'').replaceAll('_',' '),line:result.line||'saas',live,startsAt:result.starts_at||null,expiresAt:result.expires_at||null};
+ if(!result.activated){log('error','payment_needs_review',{action:'refund or activate this payment by hand',reference,code:result.code||result.status,reason:result.reason});throw billingFail(409,result.code||'ORDER_IN_REVIEW',result.status==='refunded'?'This payment was refunded.':/after its offer ended/.test(result.reason||order?.review_reason||'')?'The Lifetime PRO offer of this checkout had ended when you paid, so this payment opened nothing. Contact support with your payment reference for a full refund. The price shown on the plans page is the one that applies now.':/Lifetime PRO checkout was opened/.test(result.reason||order?.review_reason||'')?'This Lifetime PRO checkout was opened before you paid for a plan, so its price no longer applies. Your plan was not changed. Contact support with your payment reference for a refund. The price shown on the plans page is now right for you.':IN_REVIEW);}
+ return {verified:true,activated:true,alreadyProcessed:Boolean(result.already_processed),reference,productCode:result.product_code,productName:result.title||planLabel(result.product_code,String(result.product_code||'').replaceAll('_',' ')),line:result.line||'saas',live,startsAt:result.starts_at||null,expiresAt:result.expires_at||null,amountKobo:amount};
 }
 // Opens Paystack's page for an order that is already written down. Subscriptions and website purchases both use it.
 async function startPaystack({req,res,email,order}){
@@ -325,15 +325,17 @@ app.get('/api/billing/usage',auth,requireWorkspace,async(req,res)=>{
  try{const u=await rpc('wsm_usage',{p_workspace:req.activeWorkspaceId,p_user:req.user.id});return res.json(u&&{...u,plan:TIER_NAMES[u.tier]});}
  catch(err){log('error','usage_unavailable',{requestId:req.id,error:err.reason||err});return safe(res,503,'USAGE_UNAVAILABLE','Usage could not be read just now. Please try again shortly.');}
 });
-// Lifetime PRO is for sale at the price the owner approved on 1 January 2027. Since 2 January 2027 it has two prices: one for people without a verified payment for a plan, one after such a payment. The database has both since step 22 and decides. Without the step a wrong price could be charged, so it stays closed.
+// Lifetime PRO is for sale at the price the owner approved on 1 January 2027. Since 2 January 2027 it has two prices: one for people without a verified payment for a plan, one after such a payment. The database has both since step 22, and since step 23 also the two introductory offers with their ends, and decides. Without these steps a wrong price could be charged, so it stays closed.
 // WSM_LIFETIME_ON_SALE=false takes it off sale at once. People who own it keep it.
-const onSale=(code,list)=>code!=='lifetime_pro'||String(process.env.WSM_LIFETIME_ON_SALE||'').toLowerCase()!=='false'&&Number(list?.find(x=>x.code===code)?.subscriber_kobo)>0,mayBuy=async code=>code!=='lifetime_pro'||onSale(code,await rpc('wsm_catalog',{})),NOT_ON_SALE={code:'PRODUCT_NOT_AVAILABLE',message:'Lifetime PRO is not on sale at the moment.'};
+const onSale=(code,list)=>code!=='lifetime_pro'||String(process.env.WSM_LIFETIME_ON_SALE||'').toLowerCase()!=='false'&&list?.some(x=>x.code===code&&Number(x.subscriber_kobo)>0&&x.offer_from!==undefined),mayBuy=async code=>code!=='lifetime_pro'||onSale(code,await rpc('wsm_catalog',{})),NOT_ON_SALE={code:'PRODUCT_NOT_AVAILABLE',message:'Lifetime PRO is not on sale at the moment.'};
 const quoteFail=(res,q)=>safe(res,q.code==='PRODUCT_NOT_AVAILABLE'?422:409,q.code,q.message);
 // Shows exactly what will be charged and what will happen, before anyone goes to Paystack.
 app.post('/api/billing/quote',auth,limits.billing,requireWorkspace,requireBillingRole,async(req,res)=>{
  try{const product=String(req.body?.product_code||'');if(!await mayBuy(product))return quoteFail(res,NOT_ON_SALE);
   if(product.startsWith('workspace_')){const item=(await rpc('wsm_catalog',{})).find(x=>x.code===product);if(!item)return quoteFail(res,{code:'PRODUCT_NOT_AVAILABLE',message:'This plan is not available.'});return res.json({ok:true,productCode:product,label:planLabel(product,item.label),kind:'addon',currency:'NGN',priceKobo:item.amount_kobo,creditKobo:0,chargeKobo:item.amount_kobo,feePercent:Number(item.fee_percent),feeKobo:item.fee_kobo,totalKobo:item.amount_kobo+item.fee_kobo});}
-  const scope=await planScope(req.activeWorkspaceId,req.user.id);if(!scope.can_manage)return quoteFail(res,NOT_YOUR_PLAN);const q=await rpc('wsm_quote',{p_workspace:scope.home,p_product:product,...(product==='lifetime_pro'?{p_user:req.user.id}:{})});if(!q.ok)return quoteFail(res,q);delete q.sources;return res.json({...q,label:planLabel(product,q.label)});}
+  const scope=await planScope(req.activeWorkspaceId,req.user.id);if(!scope.can_manage)return quoteFail(res,NOT_YOUR_PLAN);const q=await rpc('wsm_quote',{p_workspace:scope.home,p_product:product,...(product==='lifetime_pro'?{p_user:req.user.id}:{})});if(!q.ok)return quoteFail(res,q);delete q.sources;
+  // The end of the offer belongs on the last page before the payment: what counts is when Paystack takes the money.
+  const offer=product==='lifetime_pro'?await rpc('wsm_lifetime_price',{p_user:req.user.id,p_workspace:scope.home}):null;return res.json({...q,label:planLabel(product,q.label),...(offer?.offer_ends_at&&Number(offer.amount_kobo)===Number(q.priceKobo)?{offer:{offer_ends_at:offer.offer_ends_at,server_now:offer.server_now,next_price:offer.next_price,subscriber_kobo:offer.subscriber_kobo}}:{})});}
  catch(err){log('error','quote_failed',{requestId:req.id,error:err.reason||err});return safe(res,503,'BILLING_UNAVAILABLE',PLAN_UNKNOWN);}
 });
 app.post('/api/billing/initialize',auth,limits.billing,async(req,res,next)=>(await checkoutState()).open?next():safe(res,503,'CHECKOUT_CLOSED',CHECKOUT_CLOSED),requireWorkspace,requireBillingRole,async(req,res)=>{

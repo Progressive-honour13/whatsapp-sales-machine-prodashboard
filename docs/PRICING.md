@@ -13,10 +13,27 @@ Lifetime PRO, one payment, unlimited workspaces, no end:
 
 | Customer | Price |
 |---|---|
-| No verified payment for a monthly or annual plan: visitors, free plan, pending, failed or abandoned payments | ₦1,000,000 |
-| At least one verified payment for a monthly or annual plan, also if the plan ended or was refunded later | ₦1,500,000 |
+| No verified payment for a monthly or annual plan: visitors, free plan, pending, failed or abandoned payments. Until 7 January 2027, 18:19 | ₦1,000,000 |
+| The same customers, from 7 January 2027, 18:19, until 7 March 2027, 18:19 | ₦1,200,000 |
+| The same customers, from 7 March 2027, 18:19 | ₦1,500,000, the regular price |
+| At least one verified payment for a monthly or annual plan, also if the plan ended or was refunded later | ₦1,500,000 at all times |
 
-Rule of the owner, 2 January 2027. It replaces the offer of 1 January with a regular price crossed out. No end date is shown.
+Schedule of the owner, 2 January 2027, evening. All times are Nigerian time (WAT, one hour ahead of UTC). The database changes the price by itself. Nobody has to do anything at 18:19.
+
+## The countdown
+
+- It shows days, hours, minutes and seconds to the end of the present offer, on the public pricing page, on the plans page in the app, and on the last page before the payment
+- The time comes from the database. The clock of the phone or computer is not used. The page asks again when it is opened, when somebody returns to it, and every five minutes
+- It counts to a fixed moment. Refreshing or signing in again changes nothing
+- At the end it stops at zero and the page shows the new price by itself. The regular price has no countdown
+- Customers with a verified plan payment see ₦1,500,000 and no countdown
+
+## A checkout opened before the end of an offer
+
+- What counts is the moment at which Paystack took the money, as Paystack states it
+- Paid before the end: it counts at the old price, also when the notice reaches us later
+- Paid at the end or after it: it opens nothing. The payment is listed for a person, who returns it in full, and the customer is told. He can buy at the present price at once
+- There is no time of grace. The last page before the payment says so
 
 ## Rules
 
@@ -30,7 +47,7 @@ Rule of the owner, 2 January 2027. It replaces the offer of 1 January with a reg
 
 ## Where it stands
 
-- Prices: table wsm_plan_prices. For Lifetime PRO, amount_kobo is the lower and subscriber_kobo the higher price
+- Prices: table wsm_plan_prices. For Lifetime PRO, one row for each time of the schedule: amount_kobo is the price without a paid plan, subscriber_kobo the one after it
 - Fee on plans: com_settings, key plan_fee. Administration, Commercial settings
 - Names and workspaces: public/plan-names.js and table wsm_plans
 - To take Lifetime PRO off sale at once: WSM_LIFETIME_ON_SALE=false
@@ -40,11 +57,11 @@ Rule of the owner, 2 January 2027. It replaces the offer of 1 January with a reg
 - It looks for a payment that Paystack confirmed and that opened a monthly or annual plan: by this person, or for this business. Extra workspaces do not count
 - It looks three times: at the quote, at checkout, and when the payment arrives
 - If a plan was paid for after the Lifetime checkout was opened, that checkout opens nothing. The payment waits for a refund, and the customer is told
-- If the Lifetime payment was made first, it counts at ₦1,000,000, whichever notice arrives first
+- If the Lifetime payment was made first, it counts at its price, whichever notice arrives first
 
 ## Checked again on 2 January 2027, version 0.27.3
 
 - Staging: visitor, free, unpaid, pending and failed customers see and are charged 1,000,000 naira; customers with a verified monthly or annual payment 1,500,000. Simulated payments, real server
 - Also tested: refunded, expired, cancelled, upgraded and downgraded plans stay at 1,500,000. A second account of the same business pays 1,500,000 when it buys for that business, and 1,000,000 for an own business that never paid. Access given by hand, without a payment, does not count as a payment
-- Steps 21 and 22 are rehearsed on a live-like copy (tests stage57) and not applied. The approval words stand in docs/release/DEPLOYMENT-0.27.3.md
+- Steps 21, 22 and 23 are rehearsed on a live-like copy (tests stage57) and not applied. The approval words stand in docs/release/DEPLOYMENT-0.27.3.md
 - No rule was changed or added

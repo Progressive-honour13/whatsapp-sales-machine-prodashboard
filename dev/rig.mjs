@@ -3,8 +3,10 @@ import crypto from 'node:crypto';
 import {openDb,seed,uid,MIGRATIONS} from './db.mjs';import {startSupabase,token} from './fake-supabase.mjs';
 const port=()=>new Promise(r=>{const s=net.createServer().listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>r(p))})});
 export const dir=process.env.SERVER_DIR||path.resolve(new URL('..',import.meta.url).pathname);
-export async function startRig({env={},migrations=MIGRATIONS,before,fee,signIn}={}){
- const db=await openDb({migrations,fee}),ids=await seed(db);if(before)await before(db,ids);
+export async function startRig({env={},migrations=MIGRATIONS,before,fee,signIn,dates=false}={}){
+ const db=await openDb({migrations,fee}),ids=await seed(db);
+ // The tests of other things are written for the first offer. From 6 January 2027 its end is moved ahead for them; dates:true keeps the real schedule.
+ if(!dates&&migrations.length>22&&Date.now()>Date.parse('2027-01-06T17:19:00Z'))await db.exec(`update wsm_plan_prices set valid_from=valid_from+interval '20 years',valid_until=valid_until+interval '20 years' where code='lifetime_pro' and valid_from>'2026-06-01';update wsm_plan_prices set valid_until=date_trunc('minute',now()+interval '5 days') where code='lifetime_pro' and valid_from<'2026-06-01'`);if(before)await before(db,ids);
  const sb=await startSupabase(db,signIn?{signIn:await signIn(db)}:{}),p=await port(),mock=path.join(fs.mkdtempSync(path.join(os.tmpdir(),'wsm-')),'calls');fs.writeFileSync(mock,'');
  const child=spawn(process.execPath,['--import',new URL('./mock-providers.mjs',import.meta.url).href,'server.js'],{cwd:dir,env:{PATH:process.env.PATH,PORT:p,NODE_ENV:'production',MOCK_LOG:mock,SUPABASE_URL:sb.url,SUPABASE_ANON_KEY:'local-anon-key',SUPABASE_SERVICE_ROLE_KEY:sb.service,PAYSTACK_SECRET_KEY:'local-paystack',WHATSAPP_ACCESS_TOKEN:'local-wa',WHATSAPP_PHONE_NUMBER_ID:'1',TINYFISH_API_KEY:'local-tf',CLOUDFLARE_ACCOUNT_ID:'0123456789abcdef'.repeat(2),CLOUDFLARE_AI_TOKEN:'local-ai',WHATSAPP_VERIFY_TOKEN:'local-verify',META_APP_SECRET:'local-meta',WSM_CHANNEL_KEY:'ab'.repeat(32),APP_ORIGIN:`https://wsm.example.test`,WSM_LIFETIME_ON_SALE:'true',...env}});
  let logs='';child.stdout.on('data',d=>logs+=d);child.stderr.on('data',d=>logs+=d);

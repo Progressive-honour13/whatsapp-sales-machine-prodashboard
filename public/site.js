@@ -29,3 +29,6 @@ document.querySelectorAll('.logo img').forEach(i=>{const off=()=>i.remove();if(i
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 // Inside an app from a store, pages that sell something say so instead.
 if((document.referrer.startsWith('android-app://')?(store.set('wsm_store','1',sessionStorage),true):store.get('wsm_store',sessionStorage)==='1')&&/^\/(pricing|membership|products|advertise|academy\/courses)(\/|$)/.test(location.pathname))$('#main').innerHTML='<section class="hero"><div class="wrap"><h1>Not available in this app</h1><p class="lead">Nothing can be bought here. Your workspace keeps the plan it has.</p><p><a class="button" href="/app">Back to my workspace</a></p></div></section>';
+
+// ---- the offer on the pricing page: the time and the price come from the server
+const offerBox=()=>{const box=$('.plan.life .offer');if(box)import('/offer-clock.js').then(({runOffer})=>runOffer(box,{ask:async()=>{const r=await fetch('/api/site/lifetime-offer',{cache:'no-store'});if(!r.ok)throw Error();return r.json()},ended:async()=>{const page=new DOMParser().parseFromString(await (await fetch(location.pathname,{cache:'reload'})).text(),'text/html').querySelector('.plan.life');if(page){box.closest('.plan.life').replaceWith(document.adoptNode(page));offerBox()}}}))};offerBox();

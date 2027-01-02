@@ -246,3 +246,4 @@ th{overflow-wrap:normal;word-break:normal}
 
 .ac-play{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:10px 0 18px}.ac-play label{display:flex;align-items:center;gap:8px;font-weight:600}.ac-play .select{width:auto;min-width:88px}.ac-video video{width:100%;height:100%;display:block;background:#0c1733}.ac-video video::cue{font-size:1em;background:rgba(8,16,38,.82)}
 .ac-chips+.field,.card>.btn+.field,.form-message+.field{margin-top:18px}.ac-chips+.field{display:grid}
+.offer{margin:12px 0}.offer-what{margin:0 0 8px}.offer-clock{display:flex;flex-wrap:wrap;gap:8px}.offer-clock span{display:grid;justify-items:center;min-width:66px;padding:8px 6px;border:1px solid rgba(201,162,78,.6);border-radius:8px;font-size:13px}.offer-clock b{font-size:24px;line-height:1.15;font-variant-numeric:tabular-nums}@media(max-width:380px){.offer-clock span{min-width:58px}}
