@@ -1419,7 +1419,8 @@ WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tes
 - Found on 2 January 2027 with the owner's own LLM7 key. The service answers "free token allowance has been reached", and its own test page asks for a paid balance, from 5 US dollars. No money was paid
 - The program behaves rightly: a clear message, and no draft is used up
 - Another free service (Groq) was prepared and taken out again, because the owner does not want it
-- Needed: the owner's decision to pay for LLM7 or DeepSeek, or to name another service. The live service uses LLM7 too
+- Since 0.27.0: the free service Cloudflare Workers AI is built in (free every day, no card, no training on customer texts). LLM7 no longer starts by itself. Eight jobs for the assistant, phone numbers and email addresses are removed, a full free day is explained. Tested with a simulated service: stage56, stage50
+- Needed: the owner's free Cloudflare account, two values in Render, docs/INTEGRATIONS.md. No real draft has been written yet, so this stays open. The live service uses LLM7 too
 
 ## WSM-256 (High, partly open): Gmail puts the emails into Spam for other people
 
@@ -1427,5 +1428,33 @@ WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tes
 - Test: six more emails to the same inbox. Plain text only, without the second link, without any link, without the name WSM PRO, with a person's name, and a short greeting without a link. All six went to Spam
 - Cause: the reputation of the sending private Gmail account. Neither text, logo nor program changes it. The owner's own inbox hides it, because that account writes to itself
 - Done: a clear notice on the page after registering and after asking for a new password
+- 0.27.0: shorter links, one link instead of two, no hidden text, no second Gmail address for answers (script version 5). Result of the new test: see docs/EMAIL-RELAY.md
 - Needed for customers: an own domain with a sender that signs its emails (SPF, DKIM, DMARC). A domain costs money and needs the owner's decision
 - Test: stage45
+
+## WSM-257 (Medium, closed in 0.27.0, staging only): A link in an email could name any address to go to afterwards
+
+- Found on 2 January 2027 while shortening the links. The staging link carried an address ("home") and the server went there with the new sign-in, whatever it was. Nobody could make a valid link without the mailbox, so no account was open, but the rule was too weak
+- Correction: the link carries only its code. The server always goes to its own page /app. Only a test on the same computer may name another address
+- Files: dev/test-site/sign-in.mjs, dev/test-site/start.mjs. Live uses Supabase for this and was never affected
+- Test: stage45, stage39
+
+## WSM-258 (Medium, closed in 0.27.0): All 69 Academy lessons were without a video
+
+- Correction: 69 narrated films, 107 minutes, with real screens, invented records and English subtitles. Made with free tools, a computer voice and no paid service. Each film says that the voice is made by a computer
+- A film opens only through a link that the server signs for four hours, after the plan was checked. The player keeps the place, has speed and subtitles, and asks for a new link when the old one ends
+- The owner adds them with one press: Administration, Courses, Add the prepared films. An own video is kept. No database step is needed
+- Files: academy-films/, lib/academy-films.js, lib/academy-api.js, public/academy.js, dev/academy/films/
+- Test: stage56
+
+## WSM-259 (Low, closed in 0.27.0): Three lessons named a button or a plan by an old name
+
+- "Mark lesson complete" is "Mark module complete", "Save record" is "Save", and "on Growth and above" is "on Pro and above"
+- The same button that adds the films corrects the three sentences. The films say the new names
+- Test: stage56
+
+## WSM-260 (Medium, closed in 0.27.0): A paid voice service would have started as soon as its key was there
+
+- ElevenLabs is now off until VOICE_PROVIDER names it. Without it nothing is sent. Reading aloud uses the free voice of the device. A text and a day have limits for an outside voice
+- Files: lib/voice.js, public/voice.js
+- Test: stage56

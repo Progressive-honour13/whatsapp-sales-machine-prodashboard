@@ -1,0 +1,628 @@
+{
+ "made": "2027-01-02",
+ "narration": "Computer voice: Kokoro-82M, Apache 2.0, voice am_michael",
+ "pictures": "Real screens of WSM Pro with invented records",
+ "films": [
+  {
+   "id": "c01-l01",
+   "course": 1,
+   "module": 1,
+   "title": "Welcome to WhatsApp Sales Machine Pro",
+   "seconds": 117,
+   "bytes": 1324355,
+   "sha256": "bc57ed6a291bfd9464af5307263ef3e4227d7136c4ed9d1ccaa8c868b4a61110"
+  },
+  {
+   "id": "c01-l02",
+   "course": 1,
+   "module": 2,
+   "title": "Understanding the WSM Pro Dashboard",
+   "seconds": 110,
+   "bytes": 1293597,
+   "sha256": "cd277080b2778c51da674989323dd796e56e9ba46e093b8dd2088079f127e858"
+  },
+  {
+   "id": "c01-l03",
+   "course": 1,
+   "module": 3,
+   "title": "Setting Up Your Workspace",
+   "seconds": 109,
+   "bytes": 1253117,
+   "sha256": "200ba22a63224180e5fb15dc4d998e647fafc5d292bbc528a87a0f28df95f1dc"
+  },
+  {
+   "id": "c01-l04",
+   "course": 1,
+   "module": 4,
+   "title": "Understanding the Main Navigation",
+   "seconds": 104,
+   "bytes": 1238004,
+   "sha256": "569370444fe19b2d92fc4ad8c6189a0d316fa23a46db71fc5c40f043611aa594"
+  },
+  {
+   "id": "c01-l05",
+   "course": 1,
+   "module": 5,
+   "title": "Personalising Your Workspace",
+   "seconds": 110,
+   "bytes": 1319288,
+   "sha256": "4dc4507114cedbea4ba5fb54a4e377b689b7ca780f675326394ddd72c17a033c"
+  },
+  {
+   "id": "c02-l01",
+   "course": 2,
+   "module": 1,
+   "title": "Understanding Leads and Contacts",
+   "seconds": 95,
+   "bytes": 1118252,
+   "sha256": "06ee2742179a13ffc0f913bdfd8d36a7dcd4ed0e85be1cfb3a41b06ec4c1da89"
+  },
+  {
+   "id": "c02-l02",
+   "course": 2,
+   "module": 2,
+   "title": "Adding New Contacts",
+   "seconds": 103,
+   "bytes": 1215272,
+   "sha256": "0b030fdb58b79304d34d804191e9728cc9c64c78b52d6cd35ef494cf8de50bdb"
+  },
+  {
+   "id": "c02-l03",
+   "course": 2,
+   "module": 3,
+   "title": "Organising Customer Information",
+   "seconds": 95,
+   "bytes": 1098337,
+   "sha256": "9652cec1a5abfdcd52eef4ff7cc3141d7f541d374983e919c53e580e27e408f3"
+  },
+  {
+   "id": "c02-l04",
+   "course": 2,
+   "module": 4,
+   "title": "Searching and Filtering Contacts",
+   "seconds": 98,
+   "bytes": 1180025,
+   "sha256": "787acab791343edb0786c678ba877a4f3ba036659cd7f2964443b10b43855571"
+  },
+  {
+   "id": "c02-l05",
+   "course": 2,
+   "module": 5,
+   "title": "Managing Lead Records",
+   "seconds": 91,
+   "bytes": 1057679,
+   "sha256": "2de4471c711816bbb13515d5260e7a46685de074c29116d0b2b40e7096663401"
+  },
+  {
+   "id": "c02-l06",
+   "course": 2,
+   "module": 6,
+   "title": "Maintaining an Organised Customer Database",
+   "seconds": 94,
+   "bytes": 1164640,
+   "sha256": "24fcd573b4bc412ce86382b5bdef18fcbdb093605fac696910c52ae8fdf3438d"
+  },
+  {
+   "id": "c03-l01",
+   "course": 3,
+   "module": 1,
+   "title": "Understanding Lead Generation",
+   "seconds": 96,
+   "bytes": 1071194,
+   "sha256": "1ef91758125e49622eafecd103dcd0ca10db9c2ed12607e78aa599486ed56751"
+  },
+  {
+   "id": "c03-l02",
+   "course": 3,
+   "module": 2,
+   "title": "Using the Find Leads Feature",
+   "seconds": 91,
+   "bytes": 1024624,
+   "sha256": "c577f6aa34bf27229a7080dd44da20b6640fa450ab8c5deff31e4d5097d27d85"
+  },
+  {
+   "id": "c03-l03",
+   "course": 3,
+   "module": 3,
+   "title": "Searching for Potential Customers",
+   "seconds": 102,
+   "bytes": 1195364,
+   "sha256": "3be070527d98f6ca726b1f3888980b2dd152f2bb964f7c46c2dc8b16af645d5d"
+  },
+  {
+   "id": "c03-l04",
+   "course": 3,
+   "module": 4,
+   "title": "Evaluating Lead Information",
+   "seconds": 91,
+   "bytes": 1024547,
+   "sha256": "9fc65de29c09f624f92526671a8814da1bbb2ab8765ccb23df39a4acda733eb5"
+  },
+  {
+   "id": "c03-l05",
+   "course": 3,
+   "module": 5,
+   "title": "Organising Newly Found Leads",
+   "seconds": 89,
+   "bytes": 999959,
+   "sha256": "50b1f11fb26b468f2a87aa687540a047df7c4e1b453ef0dd932853eb94fe9b0c"
+  },
+  {
+   "id": "c03-l06",
+   "course": 3,
+   "module": 6,
+   "title": "Moving Leads into Your Sales Process",
+   "seconds": 85,
+   "bytes": 951199,
+   "sha256": "c2e7ede17439690de64a4c2682ee37f3cd44cb33721ae3cc16adb43a2b6a25f2"
+  },
+  {
+   "id": "c04-l01",
+   "course": 4,
+   "module": 1,
+   "title": "Understanding the Sales Pipeline",
+   "seconds": 97,
+   "bytes": 1119418,
+   "sha256": "2ad48ea3e5cc2a2f5af408f1e735599008463361cc5d4f44abd8a65f5363d75e"
+  },
+  {
+   "id": "c04-l02",
+   "course": 4,
+   "module": 2,
+   "title": "Creating Sales Opportunities",
+   "seconds": 87,
+   "bytes": 924002,
+   "sha256": "7c4e4e73b269c4459f5a08d0b4e2a28e8d1662759309b5fb6edcea7aa91ea739"
+  },
+  {
+   "id": "c04-l03",
+   "course": 4,
+   "module": 3,
+   "title": "Moving Leads Through Pipeline Stages",
+   "seconds": 84,
+   "bytes": 1012050,
+   "sha256": "8bbfc643836d395838025563507ea0d0d5800de8e45e677f7a2a106e0864ee1c"
+  },
+  {
+   "id": "c04-l04",
+   "course": 4,
+   "module": 4,
+   "title": "Updating Deal Status",
+   "seconds": 83,
+   "bytes": 927477,
+   "sha256": "a4e0a3d136bb1a7ee963844adb2dc26f0ac3274cead1ea50e7306f12e5d7fe33"
+  },
+  {
+   "id": "c04-l05",
+   "course": 4,
+   "module": 5,
+   "title": "Monitoring Sales Progress",
+   "seconds": 91,
+   "bytes": 1062476,
+   "sha256": "b110da4d55f931aa6c3ab48e99b6d54220738b990abed41f356540bb5c7ffd01"
+  },
+  {
+   "id": "c04-l06",
+   "course": 4,
+   "module": 6,
+   "title": "Managing Opportunities Effectively",
+   "seconds": 83,
+   "bytes": 929715,
+   "sha256": "96577fb74f25c4b1ff2f20ba7cd079a90a62a0c9f03eec2b0fee3a4435c4b2f2"
+  },
+  {
+   "id": "c05-l01",
+   "course": 5,
+   "module": 1,
+   "title": "Why Customer Follow-Up Matters",
+   "seconds": 90,
+   "bytes": 1035418,
+   "sha256": "368f55f8fbe7ff3dde7213725a14b8ed0995880760c97bbfefa4e784a7fdbaec"
+  },
+  {
+   "id": "c05-l02",
+   "course": 5,
+   "module": 2,
+   "title": "Creating Tasks",
+   "seconds": 77,
+   "bytes": 939338,
+   "sha256": "8ebe8379cc258d9b834fbe3b0d4a55ec1482a20993216b6a78105b2249747b19"
+  },
+  {
+   "id": "c05-l03",
+   "course": 5,
+   "module": 3,
+   "title": "Scheduling Follow-Ups",
+   "seconds": 91,
+   "bytes": 1083615,
+   "sha256": "a1822431ab228174f276943a6e809c6b06872ecc3f23ae33de721bede937febc"
+  },
+  {
+   "id": "c05-l04",
+   "course": 5,
+   "module": 4,
+   "title": "Managing Due Dates",
+   "seconds": 84,
+   "bytes": 998223,
+   "sha256": "ca7dafc660981540d1ccaceb15cffe0960d4f6a9d6776f9d9b32fc0475829a07"
+  },
+  {
+   "id": "c05-l05",
+   "course": 5,
+   "module": 5,
+   "title": "Completing and Tracking Tasks",
+   "seconds": 77,
+   "bytes": 978122,
+   "sha256": "67547efae9ec997bd2337d70b203f2d94bee39f5cf0ef40b0de37922021b5900"
+  },
+  {
+   "id": "c05-l06",
+   "course": 5,
+   "module": 6,
+   "title": "Building a Consistent Follow-Up Routine",
+   "seconds": 96,
+   "bytes": 1084928,
+   "sha256": "54a0b34f666afdca4e52688a18351301cebca1e69337b10db386f78663181110"
+  },
+  {
+   "id": "c06-l01",
+   "course": 6,
+   "module": 1,
+   "title": "Understanding WhatsApp Sales Communication",
+   "seconds": 102,
+   "bytes": 1172097,
+   "sha256": "4130879849a0a223a365cad41fc0fa5bc4ce35d7a600f3f2798c63ffe5d4e56a"
+  },
+  {
+   "id": "c06-l02",
+   "course": 6,
+   "module": 2,
+   "title": "Creating Message Templates",
+   "seconds": 90,
+   "bytes": 1044590,
+   "sha256": "e42a5e9ed3b2310370beb478a760c9b05bc0a6f728ac9ba42564bd994dab1ad5"
+  },
+  {
+   "id": "c06-l03",
+   "course": 6,
+   "module": 3,
+   "title": "Writing Effective Customer Messages",
+   "seconds": 95,
+   "bytes": 1080790,
+   "sha256": "c15a9aee941048ce874009b68501461377314e6c0ecb93b775997d50bed4c2e1"
+  },
+  {
+   "id": "c06-l04",
+   "course": 6,
+   "module": 4,
+   "title": "Organising Message Templates",
+   "seconds": 85,
+   "bytes": 1055620,
+   "sha256": "1b6998e40d99b635157f863489b965f2a182d26a965ff9851ed69683e38f329a"
+  },
+  {
+   "id": "c06-l05",
+   "course": 6,
+   "module": 5,
+   "title": "Using Templates in Customer Conversations",
+   "seconds": 102,
+   "bytes": 1307392,
+   "sha256": "2ececb9c5fb62dcfc2a1ac90436cb4dbbf888da2d8a0fcc4c1334e6c6924ea11"
+  },
+  {
+   "id": "c06-l06",
+   "course": 6,
+   "module": 6,
+   "title": "Following Up Professionally",
+   "seconds": 95,
+   "bytes": 1085307,
+   "sha256": "c90617f49f7c31d49e331ac44c5f9eb3409e72f4438e0f1f2db1987cf09487ef"
+  },
+  {
+   "id": "c07-l01",
+   "course": 7,
+   "module": 1,
+   "title": "Understanding Product Management",
+   "seconds": 89,
+   "bytes": 1040063,
+   "sha256": "bea23b8b36cdf236c13bb8e8b3be02e97be19c73425a2ae04d8d9ce198926fc1"
+  },
+  {
+   "id": "c07-l02",
+   "course": 7,
+   "module": 2,
+   "title": "Adding Products and Services",
+   "seconds": 84,
+   "bytes": 958883,
+   "sha256": "4ef3125bd3efa7b9ced8c1b7a4517f7421f8e309dc3fa500d80b3036ad5dcd8f"
+  },
+  {
+   "id": "c07-l03",
+   "course": 7,
+   "module": 3,
+   "title": "Managing Product Information",
+   "seconds": 89,
+   "bytes": 942408,
+   "sha256": "42391efae85b28d51f09892691e92838e723df8eb1f765f75920d8f32dbbd0ac"
+  },
+  {
+   "id": "c07-l04",
+   "course": 7,
+   "module": 4,
+   "title": "Updating Product Records",
+   "seconds": 85,
+   "bytes": 971083,
+   "sha256": "33e8615d4c5cbcdf91cd095dc938682f570a52840d83441df23a5e2f31dbce02"
+  },
+  {
+   "id": "c07-l05",
+   "course": 7,
+   "module": 5,
+   "title": "Organising Business Operations",
+   "seconds": 108,
+   "bytes": 1346570,
+   "sha256": "6c771ad82a16a8c07db41ea35d779b769fe0325d9b163c8b2a5e340a9d3a91d5"
+  },
+  {
+   "id": "c07-l06",
+   "course": 7,
+   "module": 6,
+   "title": "Connecting Product Information to Sales Activities",
+   "seconds": 84,
+   "bytes": 1032813,
+   "sha256": "2289fa992a45cb0eb4f7a4b7557cb470ba3491eb34c747dc23a795cd03ae99f6"
+  },
+  {
+   "id": "c08-l01",
+   "course": 8,
+   "module": 1,
+   "title": "Understanding Customer Support",
+   "seconds": 87,
+   "bytes": 1004659,
+   "sha256": "ce55d5f0f331e7607a863ab28dccebf8298172f43f6bbdf16146f9f7ffa1de4b"
+  },
+  {
+   "id": "c08-l02",
+   "course": 8,
+   "module": 2,
+   "title": "Managing Customer Enquiries",
+   "seconds": 80,
+   "bytes": 877287,
+   "sha256": "3f8748926b8bc87a0db2e178a2e4f80341b9340876effb4ed909a8380b93ea99"
+  },
+  {
+   "id": "c08-l03",
+   "course": 8,
+   "module": 3,
+   "title": "Organising Support Requests",
+   "seconds": 92,
+   "bytes": 1016506,
+   "sha256": "61190441970e09c91201dc3f1622fa651ee1a1e40d64f043defaafbd8d32a20d"
+  },
+  {
+   "id": "c08-l04",
+   "course": 8,
+   "module": 4,
+   "title": "Tracking Customer Issues",
+   "seconds": 101,
+   "bytes": 1203314,
+   "sha256": "ab15951db89d37550d29062d03a168471c73ac35c224a986ff987119ec9f6aa6"
+  },
+  {
+   "id": "c08-l05",
+   "course": 8,
+   "module": 5,
+   "title": "Maintaining Customer Relationships",
+   "seconds": 103,
+   "bytes": 1243900,
+   "sha256": "4b58a799cb8481288635ca1cb3bb8473e2d94f7009eed6926e3aeb199d4a6515"
+  },
+  {
+   "id": "c09-l01",
+   "course": 9,
+   "module": 1,
+   "title": "Understanding Team Management",
+   "seconds": 83,
+   "bytes": 931801,
+   "sha256": "cdc7696c8d0d112b83e991f553862b7da75df2c8cc37ba5c17c25eeb24b9ee7c"
+  },
+  {
+   "id": "c09-l02",
+   "course": 9,
+   "module": 2,
+   "title": "Managing Team Members",
+   "seconds": 89,
+   "bytes": 1034726,
+   "sha256": "a558fbce2c7f2f3d256bd1331bc505edd724e3d60164bbf61794c7c46cb08bb7"
+  },
+  {
+   "id": "c09-l03",
+   "course": 9,
+   "module": 3,
+   "title": "Understanding User Roles",
+   "seconds": 96,
+   "bytes": 1166751,
+   "sha256": "06ddfd4c5764dc4480ca5af70e287ff02ae7355a22de4600706fc0ee7757636d"
+  },
+  {
+   "id": "c09-l04",
+   "course": 9,
+   "module": 4,
+   "title": "Assigning Permissions",
+   "seconds": 86,
+   "bytes": 979274,
+   "sha256": "96345129de2499c850d5b9181a4bb1b75a7ad1621ed35a1cdc6e45131974462c"
+  },
+  {
+   "id": "c09-l05",
+   "course": 9,
+   "module": 5,
+   "title": "Maintaining Account Security",
+   "seconds": 95,
+   "bytes": 1183478,
+   "sha256": "15400b004981bf5ae8020737d746129bfb3cfd344c712eee3327bfb671c67d41"
+  },
+  {
+   "id": "c09-l06",
+   "course": 9,
+   "module": 6,
+   "title": "Coordinating Team Activities",
+   "seconds": 86,
+   "bytes": 969916,
+   "sha256": "4ddebd6f4734f72d3f414f93769e6522d058895a0b619493f9f49c84d857d60a"
+  },
+  {
+   "id": "c10-l01",
+   "course": 10,
+   "module": 1,
+   "title": "Introduction to the WSM Pro AI Assistant",
+   "seconds": 101,
+   "bytes": 1140573,
+   "sha256": "4d4d57577f9e78a4f32b99ca28882f3a7da5e497029a46ab27cda8b6995a1d88"
+  },
+  {
+   "id": "c10-l02",
+   "course": 10,
+   "module": 2,
+   "title": "Understanding AI-Assisted Sales",
+   "seconds": 97,
+   "bytes": 1074757,
+   "sha256": "5426c8082ea0f1f19c25dcc01db23ccfe21ded3048bee4ea55537bf3382061a6"
+  },
+  {
+   "id": "c10-l03",
+   "course": 10,
+   "module": 3,
+   "title": "Using the AI Assistant",
+   "seconds": 97,
+   "bytes": 1107377,
+   "sha256": "a9a3ff4158d016ebf7e0eb8fbc0b99ec9733024ab3f52f24c408236d123ad7e3"
+  },
+  {
+   "id": "c10-l04",
+   "course": 10,
+   "module": 4,
+   "title": "Applying AI to Customer Communication",
+   "seconds": 80,
+   "bytes": 952151,
+   "sha256": "8c8b301c0f7082c941d3701d6a5689e25d436939955b418243d73f9c46374ad1"
+  },
+  {
+   "id": "c10-l05",
+   "course": 10,
+   "module": 5,
+   "title": "Understanding AI Limitations",
+   "seconds": 85,
+   "bytes": 978092,
+   "sha256": "e2b93e9ecbb222534d25df1559c58d715a6008060416e6a071394b7f02626bc0"
+  },
+  {
+   "id": "c10-l06",
+   "course": 10,
+   "module": 6,
+   "title": "Using AI Responsibly",
+   "seconds": 90,
+   "bytes": 1045134,
+   "sha256": "1e81e22ba3039c8ff40f1c9fec96fcf1d9ff796d7ef181ac9aa12bdd4b722cc2"
+  },
+  {
+   "id": "c11-l01",
+   "course": 11,
+   "module": 1,
+   "title": "Understanding Business Reports",
+   "seconds": 92,
+   "bytes": 1129343,
+   "sha256": "2ce2bed1f0e9904d609f707e3f34b1e88f8ca03dbce4f2cf0d4ba2765edc532c"
+  },
+  {
+   "id": "c11-l02",
+   "course": 11,
+   "module": 2,
+   "title": "Reading Dashboard Statistics",
+   "seconds": 81,
+   "bytes": 961286,
+   "sha256": "5e952ead6b72bd052fc84c671134698e6ae04b3f6f5d584fb281c59a7b2f4f19"
+  },
+  {
+   "id": "c11-l03",
+   "course": 11,
+   "module": 3,
+   "title": "Monitoring Sales Activities",
+   "seconds": 86,
+   "bytes": 1018551,
+   "sha256": "62848be90657169f66b9f4896fe2b6ebfe4cbcf727d7d53740df5bb31edad6be"
+  },
+  {
+   "id": "c11-l04",
+   "course": 11,
+   "module": 4,
+   "title": "Understanding Performance Indicators",
+   "seconds": 98,
+   "bytes": 1180179,
+   "sha256": "46f08362d8438634758cfd0ecb41c558e9b4ebeaf9d2f018ad047fbe68411e84"
+  },
+  {
+   "id": "c11-l05",
+   "course": 11,
+   "module": 5,
+   "title": "Using Information to Improve Sales Decisions",
+   "seconds": 97,
+   "bytes": 1076003,
+   "sha256": "6e96b95f6d3b8db326c55f482374d9942b62ec79e4e9b69a700e76a6e230edde"
+  },
+  {
+   "id": "c12-l01",
+   "course": 12,
+   "module": 1,
+   "title": "Managing Your WSM Pro Account",
+   "seconds": 90,
+   "bytes": 1062034,
+   "sha256": "8f94892c081c1a2beb3f2c5bfdd8ec280110ceee2a8a5c5d4baa8ff789854024"
+  },
+  {
+   "id": "c12-l02",
+   "course": 12,
+   "module": 2,
+   "title": "Understanding Subscription Plans",
+   "seconds": 111,
+   "bytes": 1305708,
+   "sha256": "273e72d446843adb1e543b49541d344d56127597c73f351a5298486322025571"
+  },
+  {
+   "id": "c12-l03",
+   "course": 12,
+   "module": 3,
+   "title": "Understanding Account Settings",
+   "seconds": 86,
+   "bytes": 1010803,
+   "sha256": "e473f84f99a0659065f442e296e76924b667f420861285c6ae10667ec951ddf9"
+  },
+  {
+   "id": "c12-l04",
+   "course": 12,
+   "module": 4,
+   "title": "Managing Security and Email Verification",
+   "seconds": 113,
+   "bytes": 1353810,
+   "sha256": "d3f81911222994f61ef6c032691de3574f852614fcfcd379ad82975d51da0e1f"
+  },
+  {
+   "id": "c12-l05",
+   "course": 12,
+   "module": 5,
+   "title": "Building an Integrated Sales Workflow",
+   "seconds": 100,
+   "bytes": 1129617,
+   "sha256": "e4d457fbb340fb436b87e073c0ea7d54891cb177ab1f6fb15bd8ba72563081f3"
+  },
+  {
+   "id": "c12-l06",
+   "course": 12,
+   "module": 6,
+   "title": "Putting Everything Together",
+   "seconds": 94,
+   "bytes": 1092397,
+   "sha256": "97393977f7132900f93bcdb6f9535c40430a50d03ea5c3fdc41f0870f05e6829"
+  }
+ ]
+}

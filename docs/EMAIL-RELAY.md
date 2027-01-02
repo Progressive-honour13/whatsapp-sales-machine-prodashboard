@@ -22,12 +22,11 @@ To stop it: Deploy, Manage deployments, Archive.
 ## The script
 
 ```javascript
-// WSM PRO email script, version 4. It sends emails that carry the right signature, and keeps one encrypted note for the staging site. It cannot read the mailbox.
+// WSM PRO email script, version 5. It sends emails that carry the right signature, and keeps one encrypted note for the staging site. It cannot read the mailbox.
 // Script property: WSM_HMAC_SECRET, the same value as in Render.
 var SITES = ["wsm-pro-staging.onrender.com"]; // Links in emails may lead only to these addresses.
 var TYPES = ["verification", "password_reset", "invitation", "notice", "test"];
 var SENDER = "WSM PRO";
-var SUPPORT = "eliasveriton.business@gmail.com"; // Answers go here.
 
 function doPost(e) {
   var answer = function (o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); };
@@ -60,7 +59,7 @@ function doPost(e) {
       var cache = CacheService.getScriptCache(), key = "sent-" + m.id;
       if (cache.get(key)) return answer({ ok: true, repeated: true });
       if (MailApp.getRemainingDailyQuota() < 1) return no("daily_limit");
-      var mail = { to: String(m.to), subject: String(m.subject).slice(0, 200), body: String(m.text).slice(0, 20000), name: SENDER, replyTo: SUPPORT };
+      var mail = { to: String(m.to), subject: String(m.subject).slice(0, 200), body: String(m.text).slice(0, 20000), name: SENDER }; // No other reply address: a second Gmail address here is a known sign of spam.
       if (m.html) mail.htmlBody = String(m.html).slice(0, 30000);
       if (m.html && m.logo) mail.inlineImages = { wsmlogo: Utilities.newBlob(Utilities.base64Decode(String(m.logo).slice(0, 80000)), "image/png", "wsm-pro.png") };
       MailApp.sendEmail(mail);

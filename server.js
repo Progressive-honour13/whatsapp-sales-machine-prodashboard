@@ -8,13 +8,14 @@ import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { log, requestLog } from './lib/log.js';
 import { rateLimit, clientIp, byUser } from './lib/rate-limit.js';
+import * as AI from './lib/ai.js';import * as VOICE from './lib/voice.js';import * as FILMS from './lib/academy-films.js';
 import { registerSessions } from './lib/sessions.js';
 import {registerSite} from './lib/site.js';import {PLAN_NAMES,planLabel} from './public/plan-names.js';import {registerSiteApi} from './lib/site-api.js';import {registerCommerce} from './lib/commerce.js';import {registerAdmin} from './lib/admin.js';import {registerAcademy} from './lib/academy-api.js';import {registerMail} from './lib/mail.js';
 import { registerFeatures, currencyCode, extraSchemas } from './lib/features.js';
 import { international, localPhone } from './lib/phones.js';
 
 const app=express(), root=path.dirname(fileURLToPath(import.meta.url));
-const PORT=Number(process.env.PORT||3000),VERSION='0.26.3-dev';
+const PORT=Number(process.env.PORT||3000),VERSION='0.27.0-dev';
 // Temporary owner-controlled verification mode. Enable only while testing; turn off before public launch.
 const WSM_TEST_MODE=String(process.env.WSM_TEST_MODE||'').toLowerCase()==='true';
 app.disable('x-powered-by');
@@ -96,7 +97,7 @@ async function auth(req,res,next){
 
 }
 app.get('/api/config-status',auth,async(req,res)=>{
- const providers=configuredAIProviders(),checkout=await checkoutState();
+ const providers=AI.configured(),checkout=await checkoutState();
  // Ordinary users learn only what they can use, never which systems or keys are set up.
  const body={aiConfigured:Object.values(providers).some(Boolean),whatsappConfigured:whatsappSendingOn(),paystackConfigured:checkout.open,tinyFishConfigured:Boolean(process.env.TINYFISH_API_KEY?.trim())};
  if(isPlatformAdmin(req))body.platform={supabase:configured,billingAdmin:billingAdminConfigured,paystackKey:Boolean(process.env.PAYSTACK_SECRET_KEY),checkoutEnabled:on('WSM_CHECKOUT_ENABLED'),billingTables:checkout.healthy,whatsappKeys:/^[0-9a-f]{64}$/i.test(process.env.WSM_CHANNEL_KEY||''),whatsappSendingEnabled:on('WSM_WHATSAPP_SENDING_ENABLED'),whatsappWebhook:Boolean(process.env.WHATSAPP_VERIFY_TOKEN&&process.env.META_APP_SECRET),aiProviders:providers,elevenLabs:Boolean(process.env.ELEVENLABS_API_KEY),testMode:WSM_TEST_MODE};
@@ -420,106 +421,24 @@ app.post('/api/webhooks/whatsapp',(req,res)=>{
 
 // Each workspace sends from its own connected number. This switch, off by default, turns sending on for the whole platform.
 function whatsappSendingOn(){return on('WSM_WHATSAPP_SENDING_ENABLED')&&/^[0-9a-f]{64}$/i.test(process.env.WSM_CHANNEL_KEY||'');}
-const WSM_AI_SYSTEM_PROMPT='You are the WSM PRO business assistant. Help with sales, customer service, marketing, education administration, business writing, planning and general questions. Be accurate, practical and clear. Do not invent facts, claim messages were sent, or claim payments occurred. Ask for missing information when necessary. Avoid unnecessary sensitive personal data.';
-function llm7Endpoint(){
- const raw=(process.env.LLM7_BASE_URL||'https://api.llm7.io/v1').trim();
- let url;try{url=new URL(raw)}catch{throw Object.assign(new Error('LLM7_BASE_URL is not a valid URL.'),{provider:'llm7',code:'INVALID_ENDPOINT'});}
- if(url.protocol!=='https:'||url.username||url.password)throw Object.assign(new Error('LLM7 endpoint must be a valid HTTPS URL without embedded credentials.'),{provider:'llm7',code:'INVALID_ENDPOINT'});
- return `${url.origin}${url.pathname.replace(/\/$/,'')}/chat/completions`;
-}
-async function requestOpenAICompatible({provider,key,baseUrl,model,prompt,context,allowNoKey=false}){
- if(!allowNoKey&&!key?.trim())throw Object.assign(new Error(`${provider} is not configured.`),{provider,code:'NOT_CONFIGURED'});
- if(!model?.trim())throw Object.assign(new Error(`${provider} model is not configured.`),{provider,code:'MODEL_NOT_CONFIGURED'});
- const headers={'Content-Type':'application/json'};
- if(key?.trim())headers.Authorization=`Bearer ${key.trim()}`;
- const response=await fetch(baseUrl,{method:'POST',signal:AbortSignal.timeout(45000),headers,body:JSON.stringify({model,messages:[{role:'system',content:WSM_AI_SYSTEM_PROMPT},{role:'user',content:`Task:\n${prompt}\n\nOptional context:\n${context}`}],max_tokens:1200})});
- const body=await response.json().catch(()=>({}));
- if(!response.ok)throw Object.assign(new Error(body?.error?.message||body?.message||`${provider} request failed (${response.status}).`),{provider,status:response.status,code:body?.error?.code});
- const text=String(body?.choices?.[0]?.message?.content||'').trim();
- if(!text)throw Object.assign(new Error(`${provider} returned an empty response.`),{provider,code:'EMPTY'});
- return {text,model:body.model||model,provider};
-}
-async function requestLLM7(prompt,context,model=llm7Model()){
- const endpoint=llm7Endpoint();
- return requestOpenAICompatible({provider:'llm7',key:process.env.LLM7_API_KEY,baseUrl:endpoint,model,prompt,context,allowNoKey:String(process.env.LLM7_ALLOW_UNAUTHENTICATED??'true').toLowerCase()==='true'});
-}
-async function requestDeepSeek(prompt,context){
- return requestOpenAICompatible({provider:'deepseek',key:process.env.DEEPSEEK_API_KEY,baseUrl:'https://api.deepseek.com/chat/completions',model:process.env.DEEPSEEK_MODEL||'deepseek-flash',prompt,context});
-}
-// A named model can disappear or belong to a paid tier. Then the service's own free model answers, instead of nobody.
-async function llm7WithFallback(prompt,context){try{return await requestLLM7(prompt,context)}catch(e){if(llm7Model()==='default'||![400,402,403,404].includes(Number(e?.status)))throw e;return requestLLM7(prompt,context,'default')}}
-const AI_PROVIDERS={llm7:llm7WithFallback,deepseek:requestDeepSeek};
-const AI_KEY_NAMES={llm7:'LLM7_API_KEY',deepseek:'DEEPSEEK_API_KEY'};
-// The free service takes requests without a key for its own free models only. A named model needs a key.
-const llm7Model=()=>process.env.LLM7_API_KEY?.trim()?(process.env.LLM7_MODEL?.trim()||'default'):'default';
-function configuredAIProviders(){
- const llm7Enabled=String(process.env.LLM7_ENABLED??'true').toLowerCase()!=='false';
- const llm7EndpointValid=(()=>{try{return new URL(process.env.LLM7_BASE_URL||'https://api.llm7.io/v1').protocol==='https:'}catch{return false}})();
- return {llm7:llm7Enabled&&llm7EndpointValid&&Boolean(llm7Model())&&(Boolean(process.env.LLM7_API_KEY?.trim())||String(process.env.LLM7_ALLOW_UNAUTHENTICATED??'true').toLowerCase()==='true'),deepseek:Boolean(process.env.DEEPSEEK_API_KEY?.trim())};
-}
-function aiProviderOrder(){
- const requested=String(process.env.AI_PROVIDER_ORDER||'llm7,deepseek').split(',').map(x=>x.trim().toLowerCase()).filter(x=>Object.hasOwn(AI_PROVIDERS,x));
- const primary=String(process.env.AI_PRIMARY_PROVIDER||'llm7').trim().toLowerCase();
- return [...new Set([...(Object.hasOwn(AI_PROVIDERS,primary)?[primary]:[]),...requested,'llm7','deepseek'])];
-}
-function providerErrorCategory(err){const status=Number(err?.status||0);if(err?.name==='TimeoutError'||err?.name==='AbortError')return 'timeout';if(status===401)return 'invalid_or_expired_api_key';if(status===403)return 'provider_permission_or_model_access';if(status===402)return 'billing_or_credit';if(status===404)return 'model_or_endpoint_not_found';if(status===429)return 'rate_limit_or_quota';if(status>=500)return 'provider_service_error';return err?.code||'request_failed';}
-function providerNextStep(category){const steps={invalid_or_expired_api_key:'Check the provider key and account permissions. If LLM7 permits unauthenticated access, leave LLM7_API_KEY empty and keep LLM7_ALLOW_UNAUTHENTICATED=true.',provider_permission_or_model_access:'Check account access and whether this model is enabled for the provider endpoint.',billing_or_credit:'Check provider billing, credits and spending limits.',model_or_endpoint_not_found:'Check LLM7_MODEL or DEEPSEEK_MODEL against the model IDs available to your provider account.',rate_limit_or_quota:'Check provider quota and rate limits, then retry or allow the configured fallback provider to respond.',provider_service_error:'The provider returned an upstream error. Retry later and check its status.',timeout:'The provider did not respond within 45 seconds. Retry or use the fallback provider.',EMPTY:'The provider returned no usable text. Check model compatibility.',INVALID_ENDPOINT:'Set LLM7_BASE_URL to a valid HTTPS OpenAI-compatible API base URL.',request_failed:'Review provider diagnostics and server logs; secret keys are not returned.'};return steps[category]||steps.request_failed;}
-function publicProviderError(err){const category=providerErrorCategory(err);const message=String(err?.message||'Provider request failed').replace(/(Bearer\s+)[A-Za-z0-9._-]+/gi,'$1[REDACTED]').replace(/(sk-[A-Za-z0-9_-]{8,})/g,'[REDACTED]').replace(/(key[=: ]+)[^ ,;]+/gi,'$1[REDACTED]').slice(0,240);return {category,httpStatus:Number(err?.status||0)||null,message,nextStep:providerNextStep(category)};}
-async function generateWithGateway(prompt,context){
- const failures=[];
- for(const provider of aiProviderOrder()){
-  if(!configuredAIProviders()[provider])continue;
-  try{return await AI_PROVIDERS[provider](prompt,context)}
-  catch(err){failures.push({provider,...publicProviderError(err)});}
- }
- const error=Object.assign(new Error(failures.length?'No configured AI provider completed the request.':'No AI provider is configured.'),{code:'NO_PROVIDER_KEYS',failures});
- throw error;
-}
-async function testAIProviders(){
- const configured=configuredAIProviders(),results={},connected=[];
- for(const provider of Object.keys(AI_PROVIDERS)){
-  if(!configured[provider]){results[provider]={configured:false,ok:false,status:'not_configured'};continue;}
-  try{const r=await AI_PROVIDERS[provider]('Reply with exactly: WSM PRO AI connection test successful.','');results[provider]={configured:true,ok:true,status:'connected',model:r.model};connected.push(provider);}
-  catch(err){results[provider]={configured:true,ok:false,status:'failed',error:publicProviderError(err)};}
- }
- const order=aiProviderOrder(),primary=order.find(p=>configured[p])||'llm7';
- return {results,connected,configured:Object.keys(configured).filter(p=>configured[p]),operational:connected.length>0,primary,providerOrder:order};
-}
-app.get('/api/integrations/ai/status',auth,(req,res)=>{const providers=configuredAIProviders();if(!isPlatformAdmin(req))return res.json({keysConfigured:Object.values(providers).some(Boolean),operational:null,platformManaged:true});res.json({primary:String(process.env.AI_PRIMARY_PROVIDER||'llm7').toLowerCase(),provider:'llm7',providers,...Object.fromEntries(Object.entries(providers).map(([name,ok])=>[`${name}Configured`,ok])),keysConfigured:Object.values(providers).some(Boolean),operational:null,keysStoredOnServer:true,llm7Model:process.env.LLM7_MODEL||'gemini-3-flash',llm7BaseUrl:process.env.LLM7_BASE_URL||'https://api.llm7.io/v1',llm7AuthMode:process.env.LLM7_API_KEY?.trim()?'api_key':(String(process.env.LLM7_ALLOW_UNAUTHENTICATED??'true').toLowerCase()==='true'?'unauthenticated':'api_key_required'),elevenLabsConfigured:Boolean(process.env.ELEVENLABS_API_KEY?.trim()),elevenLabsVoiceConfigured:Boolean(process.env.ELEVENLABS_VOICE_ID?.trim()),providerOrder:aiProviderOrder(),status:Object.values(providers).some(Boolean)?'provider_configured_test_required':'no_providers_configured'});});
-app.post('/api/integrations/ai/test',auth,requirePlatformAdmin,limits.ai,async(_req,res)=>{try{const report=await testAIProviders();if(!report.configured.length)return safe(res,503,'AI_KEYS_NOT_CONFIGURED','No AI provider is enabled. Check LLM7_ENABLED or configure DEEPSEEK_API_KEY.');return res.json({...report,ok:report.operational,message:report.operational?`${report.connected.length} AI provider(s) completed a live generation test.`:'Configured AI providers did not complete a successful test. Review the provider-specific results.'});}catch(err){log('error','ai_diagnostics_failed',{error:err});return safe(res,500,'AI_DIAGNOSTICS_FAILED','Could not complete AI provider diagnostics. Check server logs.');}});
-// ElevenLabs is a speech/audio provider, not a chat-completion provider.
-// Keep it separate from the LLM fallback chain and keep its API key server-side.
-function elevenLabsSafeError(status, body){
- const detail=String(body?.detail?.message||body?.detail||body?.message||'ElevenLabs request failed.').replace(/(xi-api-key|api[_ -]?key)[=: ]+[^ ,;]+/gi,'$1=[REDACTED]').slice(0,220);
- const category=status===401?'invalid_or_expired_api_key':status===403?'key_permission_or_account_access':status===429?'rate_limit_or_quota':status>=500?'provider_service_error':status===422?'invalid_voice_model_or_input':'request_failed';
- return {category,httpStatus:status||null,message:detail,nextStep:category==='invalid_or_expired_api_key'?'Create a new ElevenLabs API key, enable Text to Speech permission, and store it in Render as ELEVENLABS_API_KEY.':category==='key_permission_or_account_access'?'Edit the ElevenLabs key permissions and enable Text to Speech; check account/workspace access.':category==='rate_limit_or_quota'?'Check ElevenLabs credits, character quota and concurrency limits.':category==='invalid_voice_model_or_input'?'Check ELEVENLABS_VOICE_ID, model ID and input length.':'Check ElevenLabs service status and retry.'};
-}
-app.get('/api/integrations/elevenlabs/status',auth,requirePlatformAdmin,(_req,res)=>res.json({provider:'elevenlabs',configured:Boolean(process.env.ELEVENLABS_API_KEY?.trim()),voiceConfigured:Boolean(process.env.ELEVENLABS_VOICE_ID?.trim()),model:process.env.ELEVENLABS_MODEL_ID||'eleven_multilingual_v2',keysStoredOnServer:true,note:'ElevenLabs provides speech/audio generation and is tested separately from chat AI providers.'}));
-app.post('/api/integrations/elevenlabs/test',auth,requirePlatformAdmin,limits.ai,async(_req,res)=>{
- const key=process.env.ELEVENLABS_API_KEY?.trim();if(!key)return safe(res,503,'ELEVENLABS_NOT_CONFIGURED','Add ELEVENLABS_API_KEY to Render environment variables.');
- const voice=process.env.ELEVENLABS_VOICE_ID?.trim();if(!voice)return safe(res,503,'ELEVENLABS_VOICE_NOT_CONFIGURED','Add ELEVENLABS_VOICE_ID to Render.');
- try{const response=await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voice)}`,{method:'POST',signal:AbortSignal.timeout(45000),headers:{'xi-api-key':key,'Content-Type':'application/json','Accept':'audio/mpeg'},body:JSON.stringify({text:'WSM Pro ElevenLabs connection test.',model_id:process.env.ELEVENLABS_MODEL_ID||'eleven_multilingual_v2',output_format:'mp3_44100_128'})});if(!response.ok){const body=await response.json().catch(()=>({}));return res.status(502).json({ok:false,provider:'elevenlabs',error:elevenLabsSafeError(response.status,body)});}const audio=Buffer.from(await response.arrayBuffer());return res.json({ok:true,provider:'elevenlabs',status:'connected',model:process.env.ELEVENLABS_MODEL_ID||'eleven_multilingual_v2',audioBytes:audio.length,note:'Test speech generated successfully. Audio was discarded after verification.'});}
- catch(err){const status=err?.name==='TimeoutError'?504:502;return res.status(status).json({ok:false,provider:'elevenlabs',error:{category:status===504?'timeout':'network_error',httpStatus:null,message:'Could not complete the ElevenLabs test request.',nextStep:'Check Render outbound connectivity and ElevenLabs availability, then retry.'}});}
-});
-app.post('/api/integrations/elevenlabs/speech',auth,limits.ai,requirePlan(3),async(req,res)=>{
- const key=process.env.ELEVENLABS_API_KEY?.trim();if(!key)return safe(res,503,'ELEVENLABS_NOT_CONFIGURED','Add ELEVENLABS_API_KEY to Render environment variables.');
- const voice=String(req.body?.voiceId||process.env.ELEVENLABS_VOICE_ID||'').trim();const text=String(req.body?.text||'').trim();
- if(!voice)return safe(res,422,'ELEVENLABS_VOICE_REQUIRED','Choose a valid ElevenLabs voice ID or configure ELEVENLABS_VOICE_ID in Render.');
- if(!text||text.length>10000)return safe(res,422,'INVALID_SPEECH_TEXT','Enter narration text of 1–10,000 characters.');
- try{const response=await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voice)}`,{method:'POST',signal:AbortSignal.timeout(60000),headers:{'xi-api-key':key,'Content-Type':'application/json','Accept':'audio/mpeg'},body:JSON.stringify({text,model_id:process.env.ELEVENLABS_MODEL_ID||'eleven_multilingual_v2',output_format:'mp3_44100_128'})});if(!response.ok){const body=await response.json().catch(()=>({}));const error=elevenLabsSafeError(response.status,body);return res.status(502).json({error:{code:'ELEVENLABS_GENERATION_FAILED',...error}});}const audio=Buffer.from(await response.arrayBuffer());res.set('Content-Type','audio/mpeg');res.set('Content-Disposition','attachment; filename="wsm-pro-voiceover.mp3"');res.set('Content-Length',String(audio.length));return res.send(audio);}
- catch(err){return safe(res,err?.name==='TimeoutError'?504:502,'ELEVENLABS_NETWORK_ERROR','ElevenLabs could not complete the speech request. Check provider availability and retry.');}
-});
+app.get('/api/integrations/ai/status',auth,(req,res)=>{const providers=AI.configured(),any=Object.values(providers).some(Boolean),tasks=Object.entries(AI.TASKS).map(([id,t])=>({id,name:t.name}));if(!isPlatformAdmin(req))return res.json({keysConfigured:any,operational:null,platformManaged:true,tasks});
+ res.json({keysConfigured:any,operational:null,primary:AI.order().find(n=>providers[n])||null,tasks,services:AI.order().map(n=>({id:n,label:AI.SERVICES[n].label,cost:AI.SERVICES[n].cost,configured:providers[n],needs:AI.SERVICES[n].needs,resting:AI.resting(n)||null})),voice:VOICE.state()})});
+app.post('/api/integrations/ai/test',auth,requirePlatformAdmin,limits.ai,async(_req,res)=>{try{const report=await AI.test();if(!report.configured.length)return safe(res,503,'AI_KEYS_NOT_CONFIGURED','No AI service is connected. The free one needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_AI_TOKEN in Render.');return res.json({...report,ok:report.operational,message:report.operational?`${report.connected.length} AI provider(s) completed a live generation test.`:'Configured AI providers did not complete a successful test. Review the provider-specific results.'});}catch(err){log('error','ai_diagnostics_failed',{error:err});return safe(res,500,'AI_DIAGNOSTICS_FAILED','Could not complete AI provider diagnostics. Check server logs.');}});
+VOICE.registerVoice({app,auth,requirePlatformAdmin,limits,requirePlan,safe,log});
 const aiResetDate=iso=>new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(iso));
 app.post('/api/integrations/ai/draft',auth,limits.ai,requireWorkspace,async(req,res)=>{
- const prompt=String(req.body?.prompt||'').trim();const context=String(req.body?.context||'').trim();
+ const prompt=String(req.body?.prompt||'').trim(),context=String(req.body?.context||'').trim(),task=String(req.body?.task||''),tone=String(req.body?.tone||'');
+ if(task&&!Object.hasOwn(AI.TASKS,task))return safe(res,422,'INVALID_AI_TASK','Choose one of the jobs on the page.');
  if(prompt.length<5||prompt.length>3000||context.length>3000)return safe(res,422,'INVALID_AI_INPUT','Enter a task of 5–3000 characters. Optional context must be 3000 characters or less.');
+ // Without a connected service nothing is counted and nothing is sent.
+ if(!Object.values(AI.configured()).some(Boolean)){const [code,words]=AI.sorry({code:'AI_NOT_CONNECTED'});return safe(res,503,code,words)}
  let slot;try{slot=await rpc('wsm_ai_reserve',{p_workspace:req.activeWorkspaceId,p_user:req.user.id});}
  catch(err){log('error','ai_allowance_unavailable',{requestId:req.id,error:err.reason||err});return safe(res,503,'AI_ALLOWANCE_UNKNOWN','We could not check your AI allowance just now, so no draft was used. Please try again shortly.');}
  if(slot.code==='AI_ALLOWANCE_USED')return safe(res,402,'AI_ALLOWANCE_USED',`This workspace has used all ${slot.limit.toLocaleString('en')} AI drafts for this month. The allowance renews on ${aiResetDate(slot.resets_at)}. A higher plan includes more.`);
  if(!slot.ok)return safe(res,403,slot.code,'Your role in this workspace is read-only.');
  const finish=async(ok,provider)=>{for(let i=0;i<2;i++)try{return await rpc('wsm_ai_finish',{p_id:slot.id,p_ok:ok,p_provider:provider||null});}catch(err){if(i)log('error','ai_usage_not_recorded',{requestId:req.id,error:err.reason||err});}};
- let result;try{result=await generateWithGateway(prompt,context);}
- catch(err){await finish(false);log('error','ai_draft_failed',{requestId:req.id,code:err?.code,providers:(err?.failures||[]).map(f=>`${f.provider}:${f.category}`).join(',')});return safe(res,503,'AI_UNAVAILABLE',(err?.failures||[]).some(f=>f.category==='rate_limit_or_quota')?'The AI service has reached its limit for now. This did not use up a draft. Please try again in about an hour.':'AI drafting is not available right now. This did not use up a draft. Please try again shortly.');}
+ const said=AI.compose({task,prompt,context,tone});let result;try{result=await AI.generate(said.prompt,said.context);}
+ catch(err){await finish(false);log('error','ai_draft_failed',{requestId:req.id,code:err?.code,providers:(err?.failures||[]).map(f=>`${f.provider}:${f.category}`).join(',')});const [code,words]=AI.sorry(err);return safe(res,503,code,words);}
  await finish(true,result.provider);
  res.json({draft:result.text,model:result.model,provider:result.provider,usage:{used:slot.used,limit:slot.limit,resetsAt:slot.resets_at},note:'Review AI output before use. Do not submit confidential or sensitive data unless authorised.'});
 });
@@ -628,6 +547,7 @@ app.use((req,res,next)=>/^\/(server|billing-pricing)\.js$|^\/(lib|tests|dev|supa
 // Proof for Android and Apple that a store app belongs to this website. Empty until the app exists: the signing key's fingerprint is not known before.
 app.get('/.well-known/assetlinks.json',(_req,res)=>{const name=process.env.WSM_ANDROID_PACKAGE,prints=String(process.env.WSM_ANDROID_SHA256||'').split(',').map(x=>x.trim().toUpperCase()).filter(x=>/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(x));if(!/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(name||'')||!prints.length)return res.status(404).type('text/plain').send('Not found');res.json([{relation:['delegate_permission/common.handle_all_urls'],target:{namespace:'android_app',package_name:name,sha256_cert_fingerprints:prints}}])});
 app.get('/.well-known/apple-app-site-association',(_req,res)=>{const id=process.env.WSM_APPLE_APP_ID;if(!/^[A-Z0-9]{10}\.[A-Za-z0-9.-]+$/.test(id||''))return res.status(404).type('text/plain').send('Not found');res.json({applinks:{details:[{appIDs:[id],components:[{'/':'/app*'}]}]}})});
+FILMS.registerFilms({app});
 app.use(express.static(path.join(root,'public'),{dotfiles:'ignore',index:false}));
 // Pages use the app shell. A missing file is a real 404.
 app.get(['/app','/admin'],(_req,res)=>res.set('X-Robots-Tag','noindex').sendFile(path.join(root,'public','index.html')));

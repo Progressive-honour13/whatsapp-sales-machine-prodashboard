@@ -1,6 +1,6 @@
 # Settings of WSM Pro
 
-Every name that the program reads, checked in the code of version 0.26.3 on 1 January 2027. No value is written here.
+Every name that the program reads, checked in the code of version 0.27.0 on 2 January 2027. No value is written here.
 
 | Name | What for | Needed | On staging | Checked | Cost |
 |---|---|---|---|---|---|
@@ -8,11 +8,13 @@ Every name that the program reads, checked in the code of version 0.26.3 on 1 Ja
 | STAGING_ACCESS_CODE | Opens the owner's test desk. Staging only | required on staging | yes | yes | free |
 | WSM_HMAC_SECRET | Signs every email request. Older name: MAIL_RELAY_SECRET | needed for real email | yes | works with real email | free |
 | MAIL_RELAY_URL | Address of the Google script, ends in /exec | needed for real email | yes | works with real email | free |
-| LLM7_API_KEY | Free account key for AI drafts. Without it the shared free access is used | optional | yes | the real service asks for a paid balance, from 5 US dollars, before it answers | paid |
-| LLM7_MODEL, LLM7_BASE_URL, LLM7_ENABLED, LLM7_ALLOW_UNAUTHENTICATED | Choice of model, address and switch for LLM7. Presets are right | optional | no | presets tested | free |
+| CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_AI_TOKEN | AI drafts with the free daily amount of Cloudflare Workers AI | needed for AI drafts | not yet | simulated | free |
+| CLOUDFLARE_AI_MODEL | Another model of Cloudflare. Preset: Mistral Small 3.1 24B | leave out | no | simulated | free |
+| LLM7_ENABLED, LLM7_API_KEY, LLM7_MODEL, LLM7_BASE_URL, LLM7_ALLOW_UNAUTHENTICATED | Earlier AI service. Off unless LLM7_ENABLED is true. Staging no longer reads it | leave out | key still there, unused. You may delete it | the real service asks for a paid balance | paid |
 | AI_PRIMARY_PROVIDER, AI_PROVIDER_ORDER | Which AI service answers first | optional | no | presets tested | free |
-| DEEPSEEK_API_KEY, DEEPSEEK_MODEL | Second AI service | optional | no | no | paid |
+| DEEPSEEK_API_KEY, DEEPSEEK_MODEL | Second AI service | optional | no | simulated | paid |
 | TINYFISH_API_KEY | Web search and page reading | optional | yes | real search and page reading work | free with account |
+| VOICE_PROVIDER | Switches an outside voice service on. Empty: the free voice of each device | leave out | no | yes | free |
 | ELEVENLABS_API_KEY, ELEVENLABS_VOICE_ID, ELEVENLABS_MODEL_ID | Voice | optional | no | no | free plan for private use only, paid for business |
 | PAYSTACK_SECRET_KEY | Real payments. Staging refuses to start with it | live only, later | no | refusal tested | fee for each payment |
 | PAYSTACK_TEST_KEY | Paystack's own test system. Staging only, starts with sk_test_ | optional | no | no | free |
