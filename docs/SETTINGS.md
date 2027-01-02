@@ -1,6 +1,6 @@
 # Settings of WSM Pro
 
-Every name that the program reads, checked in the code of version 0.27.0 on 2 January 2027. No value is written here.
+Every name that the program reads, checked in the code of version 0.27.2 on 2 January 2027. No value is written here.
 
 | Name | What for | Needed | On staging | Checked | Cost |
 |---|---|---|---|---|---|

@@ -1,6 +1,6 @@
 # What each outside service still needs
 
-State of 2 January 2027, version 0.27.0-dev. Never send a key in chat or write it into a file. You type it yourself in Render, Environment, and choose "Save only".
+State of 2 January 2027, version 0.27.2-dev. Never send a key in chat or write it into a file. You type it yourself in Render, Environment, and choose "Save only".
 
 ## AI sales assistant: one free account
 Ready in the program: eight jobs (write a message, suggest a follow-up, answer a customer, explain a product, handle an objection, read a conversation, improve a message, recommend next steps), tone, monthly limits for each plan, removal of phone numbers and email addresses, clear messages when the service is missing, full or faulty. Checked with a simulated service only. No real draft has been written yet.
