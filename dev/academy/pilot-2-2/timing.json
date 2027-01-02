@@ -1,0 +1,622 @@
+[
+{
+"who": "D",
+"id": "intro",
+"title": "Introduction",
+"seconds": 39.154666666666664,
+"marks": [
+[
+0,
+"Hello, and welcome back to WSM Pro Academy."
+],
+[
+4.03,
+"I'm Daniel Morgan."
+],
+[
+5.85,
+"In this lesson we do one of the most valuable small jobs in your business."
+],
+[
+10.78,
+"We add a new customer to WSM Pro, correctly, the first time."
+],
+[
+16.1,
+"You will learn four things."
+],
+[
+18.02,
+"How to save one person by hand."
+],
+[
+20.45,
+"How WSM Pro stops you from saving the same person twice."
+],
+[
+25.3,
+"How to record permission to send messages."
+],
+[
+28.44,
+"And how to bring in a whole list from a file."
+],
+[
+31.43,
+"While you watch, think of one real person who wrote to you this week."
+],
+[
+36.08,
+"At the end, you will add that person yourself."
+]
+]
+},
+{
+"who": "D",
+"id": "why",
+"title": "Why it matters",
+"seconds": 35.93333333333333,
+"marks": [
+[
+0,
+"Let me start with a true-to-life example."
+],
+[
+2.8,
+"A hairdresser meets a bride at a wedding fair."
+],
+[
+5.96,
+"They talk for ten minutes, and she writes the number on a paper cup."
+],
+[
+10.23,
+"That evening, the cup goes into the bin."
+],
+[
+12.87,
+"The wedding had eight bridesmaids."
+],
+[
+15.07,
+"That is nine customers, lost with one cup."
+],
+[
+18.34,
+"So here is the rule for today."
+],
+[
+20.65,
+"Record a person at the first contact, while the details are fresh."
+],
+[
+25.07,
+"Five short facts are enough."
+],
+[
+27.2,
+"The name, the number, what they asked for, where they came from, and whether you may send them messages."
+],
+[
+33.5,
+"Now come with me into the program."
+]
+]
+},
+{
+"who": "S",
+"id": "open",
+"title": "Open Leads and contacts",
+"seconds": 34.864,
+"marks": [
+[
+0,
+"This is the WSM Pro dashboard."
+],
+[
+2.97,
+"On the left you see the menu."
+],
+[
+5.08,
+"Under Sales and customers, I choose Leads and contacts."
+],
+[
+9.2,
+"Here is everybody you do business with."
+],
+[
+12.0,
+"Look at the four numbers at the top."
+],
+[
+14.43,
+"All contacts is the size of your list."
+],
+[
+17.34,
+"Opted in means the person agreed to receive messages."
+],
+[
+21.25,
+"To review means something is missing, usually a valid phone number or the answer about messages."
+],
+[
+28.33,
+"And opted out means, do not message this person."
+],
+[
+31.98,
+"We will come back to these numbers at the end."
+]
+]
+},
+{
+"who": "S",
+"id": "name",
+"title": "Name and number",
+"seconds": 35.821333333333335,
+"marks": [
+[
+0,
+"To add one person, I press the gold button, Add contact."
+],
+[
+4.01,
+"The form opens."
+],
+[
+5.72,
+"A customer called Chinedu Obi wrote to me this morning, so I type his full name."
+],
+[
+11.38,
+"Next, his WhatsApp number."
+],
+[
+13.41,
+"I type it exactly as he gave it, zero eight zero three, and so on."
+],
+[
+18.45,
+"You do not have to change it."
+],
+[
+20.67,
+"When I save, WSM Pro turns a local number into the international form by itself, because WhatsApp needs it that way."
+],
+[
+29.91,
+"If you have an email address, add it too."
+],
+[
+32.96,
+"If you don't, leave it empty and carry on."
+]
+]
+},
+{
+"who": "S",
+"id": "source",
+"title": "Where he came from, stage and value",
+"seconds": 34.117333333333335,
+"marks": [
+[
+0,
+"Now, where did he come from?"
+],
+[
+2.11,
+"Chinedu saw our stand at a trade fair, so I choose Event."
+],
+[
+6.13,
+"Please do not skip this field."
+],
+[
+8.39,
+"After three months it tells you which advertisement, which fair, or which friend really brings you customers."
+],
+[
+15.71,
+"Then the stage."
+],
+[
+17.19,
+"He is new, so New lead is right."
+],
+[
+19.71,
+"Potential value is your honest estimate of what this sale could bring."
+],
+[
+24.34,
+"I enter two hundred and fifty thousand, and I check that the currency is naira."
+],
+[
+29.78,
+"An estimate is fine."
+],
+[
+31.75,
+"You can correct it at any time."
+]
+]
+},
+{
+"who": "S",
+"id": "consent",
+"title": "Permission and owner",
+"seconds": 39.28,
+"marks": [
+[
+0,
+"I scroll down to an important question."
+],
+[
+2.9,
+"Agreed to receive messages?"
+],
+[
+5.32,
+"Chinedu told me I may send him our price list on WhatsApp, so I choose Opted in."
+],
+[
+11.02,
+"In the next field I write how he agreed."
+],
+[
+13.96,
+"Asked for the price list at the fair."
+],
+[
+16.48,
+"If you are ever asked why you wrote to somebody, that one line is your answer."
+],
+[
+21.75,
+"If you are not sure, leave it on Not recorded, and ask the person first."
+],
+[
+26.98,
+"In Tags, I write fair, so that I can find all people from that day."
+],
+[
+31.87,
+"And under Assigned to, I choose You."
+],
+[
+34.5,
+"A customer without an owner is a customer nobody calls back."
+]
+]
+},
+{
+"who": "S",
+"id": "notes",
+"title": "Notes and saving",
+"seconds": 29.509333333333334,
+"marks": [
+[
+0,
+"One more field, and it is my favourite."
+],
+[
+2.9,
+"Notes."
+],
+[
+3.97,
+"Write what the person asked for, in plain words."
+],
+[
+7.28,
+"He needs twelve office chairs before the end of the month."
+],
+[
+10.91,
+"Tomorrow you will be glad you wrote that down."
+],
+[
+14.11,
+"Now I press Save."
+],
+[
+15.89,
+"And there he is, at the top of the list."
+],
+[
+18.75,
+"Look at the number."
+],
+[
+20.25,
+"It now starts with plus two three four, the code for Nigeria."
+],
+[
+24.75,
+"Chinedu is safe, and any colleague with access can take over from here."
+]
+]
+},
+{
+"who": "S",
+"id": "twice",
+"title": "The same person twice",
+"seconds": 38.27466666666667,
+"marks": [
+[
+0,
+"Now let me make a mistake on purpose."
+],
+[
+2.8,
+"Imagine that a colleague did not know Chinedu was already saved."
+],
+[
+7.24,
+"She presses Add contact and enters the same name and the same number."
+],
+[
+11.93,
+"When she presses Save, WSM Pro stops her."
+],
+[
+15.58,
+"This person may already be saved."
+],
+[
+17.91,
+"It shows who it found, and it warns that saving will create a second record."
+],
+[
+23.03,
+"The right answer here is Go back."
+],
+[
+25.26,
+"Then close the form, and open the record that already exists."
+],
+[
+29.61,
+"Save anyway is only for the rare case where two different people really share one number, such as a family or a reception desk."
+]
+]
+},
+{
+"who": "D",
+"id": "bridge",
+"title": "Why this question matters",
+"seconds": 20.877333333333333,
+"marks": [
+[
+0,
+"That one question saves you a lot of embarrassment."
+],
+[
+3.48,
+"With two records for the same person, one colleague promises a discount, and another one sends the full price."
+],
+[
+11.18,
+"One person, one record."
+],
+[
+13.23,
+"That is how a team speaks with one voice."
+],
+[
+15.88,
+"Next, let's see what to do when you don't have one new customer, but a whole list."
+]
+]
+},
+{
+"who": "S",
+"id": "import",
+"title": "Import a whole list",
+"seconds": 35.29066666666667,
+"marks": [
+[
+0,
+"Many people already have a list in a spreadsheet or on a phone."
+],
+[
+4.25,
+"WSM Pro reads two kinds of file."
+],
+[
+7.58,
+"CSV, which every spreadsheet can save, and VCF, which phones export."
+],
+[
+13.11,
+"My file has a heading for each column."
+],
+[
+15.88,
+"Name, phone, email, and consent."
+],
+[
+18.34,
+"I press Import contacts, choose the file, and wait a moment."
+],
+[
+22.67,
+"Here is the result."
+],
+[
+24.23,
+"Four people were added, and one was already saved."
+],
+[
+27.8,
+"That one was Chinedu."
+],
+[
+29.61,
+"He was in the file too, and WSM Pro did not save him a second time."
+]
+]
+},
+{
+"who": "S",
+"id": "review",
+"title": "Check after the import",
+"seconds": 26.045333333333332,
+"marks": [
+[
+0,
+"After every import, take one minute to check."
+],
+[
+3.25,
+"I open the filter for consent and choose Not recorded."
+],
+[
+7.39,
+"These are the people whose file did not say whether they agreed."
+],
+[
+11.29,
+"I do not send them a promotion."
+],
+[
+13.66,
+"I ask them first, and then I record the answer."
+],
+[
+17.21,
+"I can also type a name in the search field, and open the record to see everything in one place."
+],
+[
+23.5,
+"The details, the notes, and the history."
+]
+]
+},
+{
+"who": "D",
+"id": "tips",
+"title": "Mistakes and tips",
+"seconds": 45.629333333333335,
+"marks": [
+[
+0,
+"Let me give you three common mistakes, and how to avoid them."
+],
+[
+4.14,
+"Mistake number one."
+],
+[
+5.87,
+"Importing an old list, and writing to everybody the same day."
+],
+[
+10.1,
+"Nobody remembers you, people block your number, and WhatsApp may restrict it."
+],
+[
+15.07,
+"Check the permission first."
+],
+[
+16.99,
+"Mistake number two."
+],
+[
+18.66,
+"Saving only a name, such as John, chairs."
+],
+[
+21.95,
+"In two months you will have five Johns."
+],
+[
+24.94,
+"Use the full name, and write the details in the notes."
+],
+[
+28.63,
+"Mistake number three."
+],
+[
+30.34,
+"Waiting until Friday to enter the whole week."
+],
+[
+33.52,
+"By then, half of it is forgotten."
+],
+[
+36.0,
+"And my best tip is this."
+],
+[
+37.94,
+"Add the person while you are still talking to them."
+],
+[
+41.13,
+"It takes less than a minute, and it shows that you take them seriously."
+]
+]
+},
+{
+"who": "D",
+"id": "close",
+"title": "Conclusion",
+"seconds": 45.38666666666666,
+"marks": [
+[
+0,
+"Let's bring it together."
+],
+[
+1.79,
+"Press Add contact, and enter the full name and the number."
+],
+[
+5.59,
+"Choose where the person came from."
+],
+[
+7.84,
+"Record the permission, and how it was given."
+],
+[
+10.74,
+"Give the contact an owner, and write down what they need."
+],
+[
+14.56,
+"If WSM Pro warns you about a double, go back."
+],
+[
+18.9,
+"And for a whole list, use Import contacts, then check who is still Not recorded."
+],
+[
+24.77,
+"Now it is your turn."
+],
+[
+26.67,
+"Take the one person you thought of at the beginning, and add them today, before you close this page."
+],
+[
+33.09,
+"In the next lesson, we organise this information so that you find anybody in seconds."
+],
+[
+39.09,
+"I'm Daniel Morgan."
+],
+[
+40.9,
+"Thank you for learning with me, and let's make every enquiry count."
+]
+]
+}
+]

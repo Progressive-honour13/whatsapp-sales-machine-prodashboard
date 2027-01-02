@@ -1472,3 +1472,30 @@ WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tes
 - Correction: a window says that the link does not work, who is signed in, and offers to sign out
 - Files: public/app.js
 - Test: stage45, and by hand on staging 0.27.3. The first correction, 0.27.2, showed a technical error when the sign-in had ended too. Found on staging at once and corrected
+
+## WSM-263 (Low, closed in 0.28.0): The form for a new contact opened at its end the second time
+
+- Found on 2 January 2027 while the pilot lesson was recorded. After one contact was saved, the next form showed the last fields first, and the name was out of sight
+- Correction: a form always starts at its first field
+- Files: public/workspace.js
+- Test: stage59
+
+## WSM-264 (Medium, closed in 0.28.0): A new contact in a naira workspace was proposed in US dollars
+
+- Found in the same recording. The form took the currency from the language of the browser. An estimate of ₦250,000 could be saved as 250,000 dollars without notice
+- Correction: it takes the currency that the person chose in the settings, otherwise the one of the workspace
+- Files: public/app.js
+- Test: stage59
+
+## WSM-265 (High, closed in 0.28.0, database step 23): An old Lifetime PRO checkout stayed valid for a day after the price rose
+
+- The step of 27 December 2026 gave an old checkout one day of grace. The owner's rule of 2 January 2027 allows none. A checkout could also be opened at the price of up to 30 minutes ago when the page sent no total
+- Correction: what counts is the moment at which Paystack took the money. At the end of an offer or later, an old checkout opens nothing, waits for a refund, and the customer is told why
+- Files: supabase/migrations/20270106100000_lifetime_introductory_offers.sql, server.js
+- Test: stage58, at both changes, 1 millisecond before, exactly at, and after
+
+## WSM-266 (High, open): The 69 Academy films do not meet the standard of the owner
+
+- They last 1:17 to 1:57, show slides with a small portrait, and were counted as videos. Required are 5 to 10 minutes with Daniel Morgan presenting on screen
+- Done in 0.28.0: the program calls them short overview films, does not count them as video lessons, and says that the full lessons are being prepared. A video under 5 minutes never counts as a finished lesson
+- Open: the lessons themselves. Lengths and state: docs/academy/LESSON-STATUS.md
