@@ -1,7 +1,7 @@
 import json,re,sys,sherpa_onnx,soundfile as sf,subprocess,numpy as np
 from num2words import num2words
 d='asr/sherpa-onnx-whisper-base.en/base.en-'
-r=sherpa_onnx.OfflineRecognizer.from_whisper(encoder=d+'encoder.int8.onnx',decoder=d+'decoder.int8.onnx',tokens=d+'tokens.txt',num_threads=1)
+r=sherpa_onnx.OfflineRecognizer.from_whisper(encoder=d+'encoder.int8.onnx',decoder=d+'decoder.int8.onnx',tokens=d+'tokens.txt',num_threads=2)
 def norm(t):
     t=t.lower().replace('₦','naira ').replace('%',' percent').replace('&',' and ');t=re.sub(r'(\d),(\d)',r'\1\2',t);t=re.sub(r'\d+',lambda m:num2words(int(m[0])).replace('-',' ').replace(',',''),t)
     return re.sub(r"[^a-z ]",' ',t.replace("'",'').replace('-',' ')).split()

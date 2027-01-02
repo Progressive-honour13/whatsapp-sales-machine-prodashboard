@@ -10,7 +10,7 @@ What is missing, and who can give it:
 3. Paystack: a test key first, then the approval by Paystack for real payments
 4. WhatsApp: a verified Meta business, app, number, token
 5. Real iPhone, iPad, Android phone and Safari. docs/DEVICE-CHECKLIST.md
-6. A person who listens to some of the 69 films. Another program checked the first part of the spoken words against the script, about 3.5 percent of the words differed, mostly names and spellings
+6. A person who listens to some of the 69 films. A speech recogniser (Whisper base.en) heard all 15,536 spoken words again: 3.44 percent differ from the script, mostly where it writes WSM, AI or compound words in another way
 7. Database steps 19, 21 and 22 on the live database, before the first sale
 8. The release itself
 
