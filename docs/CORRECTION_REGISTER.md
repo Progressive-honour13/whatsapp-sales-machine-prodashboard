@@ -1466,9 +1466,9 @@ WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tes
 - Files: public/app.js
 - Test: stage56
 
-## WSM-262 (Low, closed in 0.27.2): No explanation for a dead link while another account is signed in
+## WSM-262 (Low, closed in 0.27.3): No explanation for a dead link while another account is signed in
 
 - Found on 2 January 2027 in acceptance test 6 on staging 0.27.1. The link older than one hour was refused, no password form opened and nothing changed. But another account was signed in, so the dashboard opened without a word
 - Correction: a window says that the link does not work, who is signed in, and offers to sign out
 - Files: public/app.js
-- Test: stage45, and by hand on staging 0.27.2
+- Test: stage45, and by hand on staging 0.27.3. The first correction, 0.27.2, showed a technical error when the sign-in had ended too. Found on staging at once and corrected

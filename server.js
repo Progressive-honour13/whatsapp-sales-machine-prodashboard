@@ -15,7 +15,7 @@ import { registerFeatures, currencyCode, extraSchemas } from './lib/features.js'
 import { international, localPhone } from './lib/phones.js';
 
 const app=express(), root=path.dirname(fileURLToPath(import.meta.url));
-const PORT=Number(process.env.PORT||3000),VERSION='0.27.2-dev';
+const PORT=Number(process.env.PORT||3000),VERSION='0.27.3-dev';
 // Temporary owner-controlled verification mode. Enable only while testing; turn off before public launch.
 const WSM_TEST_MODE=String(process.env.WSM_TEST_MODE||'').toLowerCase()==='true';
 app.disable('x-powered-by');
