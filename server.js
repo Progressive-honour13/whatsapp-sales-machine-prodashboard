@@ -198,7 +198,7 @@ app.post('/api/integrations/tinyfish/fetch',auth,limits.research,requirePlan(3),
  }catch(err){return safe(res,504,'TINYFISH_FETCH_TIMEOUT','TinyFish Fetch did not respond in time. Please retry.');}
 });
 app.use('/api/data',auth,requireWorkspace);
-const sessions=registerSessions({app,auth,requirePlatformAdmin,rpc,log,safe,rateLimit,byUser,clientIp,tokenClaims,forgetToken:key=>verified.delete(key)});
+const sessions=registerSessions({app,auth,requirePlatformAdmin,rpc,log,safe,rateLimit,byUser,clientIp,tokenClaims,forgetToken:key=>verified.delete(key),alreadyHere:email=>mail.alreadyHere(email)});
 const features=registerFeatures({schemas,app,auth,requireWorkspace,requirePlan,requirePlatformAdmin,limits,rateLimit,byUser,clientIp,safe,rpc,adminDb,log,on,saveFailed,notChanged,dialled,providerJson:(...a)=>providerJson(...a),whatsappSendingOn,isPlatformAdmin,validZone,tokenClaims,forgetToken:key=>verified.delete(key),quickFetch});
 function validZone(zone){try{new Intl.DateTimeFormat('en',{timeZone:zone});return zone.length<=60}catch{return false}}
 app.post('/api/workspaces',auth,limits.workspaces,async(req,res)=>{
@@ -541,7 +541,7 @@ registerAcademy({app,auth,requireWorkspace,requirePlatformAdmin,rpc,adminDb,safe
 registerAdmin({mail,app,auth,requirePlatformAdmin,rpc,adminDb,checkoutState,site,kit,version:VERSION,admins:()=>idList('WSM_PLATFORM_ADMIN_USER_IDS').size});
 app.use('/api',(_req,res)=>safe(res,404,'API_ROUTE_NOT_FOUND','API route does not exist.'));
 // The browser signs in to the same Supabase project as this server. A fixed file here once pointed every copy of the app, a test site too, at the live project.
-app.get('/config.js',(_req,res)=>res.set('Cache-Control','no-store').type('text/javascript').send(`window.WSM_CONFIG=${JSON.stringify(configured?{supabaseUrl:process.env.SUPABASE_URL,supabaseAnonKey:process.env.SUPABASE_ANON_KEY}:{}).replace(/</g,'\\u003c')};`));
+app.get('/config.js',(_req,res)=>res.set('Cache-Control','no-store').type('text/javascript').send(`window.WSM_CONFIG=${JSON.stringify(configured?{supabaseUrl:process.env.SUPABASE_URL,supabaseAnonKey:process.env.SUPABASE_ANON_KEY,...(mail.on()?{mailTells:true}:{})}:{}).replace(/</g,'\\u003c')};`));
 // The sign-in library comes from our own locked package, not from an outside address.
 app.get('/vendor/supabase.js',(_req,res)=>res.sendFile(path.join(root,'node_modules/@supabase/supabase-js/dist/umd/supabase.js'),{maxAge:864e5}));
 // Server code and project files are never public, even if one is copied into /public by mistake.

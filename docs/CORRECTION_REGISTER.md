@@ -1499,3 +1499,16 @@ WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tes
 - They last 1:17 to 1:57, show slides with a small portrait, and were counted as videos. Required are 5 to 10 minutes with Daniel Morgan presenting on screen
 - Done in 0.28.0: the program calls them short overview films, does not count them as video lessons, and says that the full lessons are being prepared. A video under 5 minutes never counts as a finished lesson
 - Open: the lessons themselves. Lengths and state: docs/academy/LESSON-STATUS.md
+
+## WSM-267 (High, closed in 0.28.0, database step 24): "Check your email", and no email came
+
+- Found on 2 January 2027 while the reported registration problem was followed with the real pages. The browser fills in the saved address. When this address already has a confirmed account, the sign-in service makes no second account and sends nothing, and the page still said "Check your email". The person waited for an email that was never sent
+- Correction: this mailbox now gets an email "You already have a WSM PRO account" with the way to sign in and to a new password. At most once an hour. The page shows everybody the same words, so strangers do not learn who has an account
+- Files: lib/mail.js, lib/sessions.js, public/app.js, supabase/migrations/20270107100000_account_known_mail.sql
+- Test: stage60
+
+## WSM-268 (Medium, partly corrected in 0.28.0): The link in the email opened a black technical page
+
+- The free server sleeps after 15 minutes without visitors. Who opens the link then sees a page of the hosting company for up to a minute, which looks like a fault
+- Correction: both emails say that the page can need up to a minute and continues by itself
+- Open: the page itself belongs to the hosting company. Only a paid server does not sleep. A decision of the owner

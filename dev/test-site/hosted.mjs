@@ -31,7 +31,7 @@ export function openFront({code,origin,mac,port,paystackTest,realMail,limitMail=
   if(p==='/test'){res.writeHead(303,{location:'/test/'});return res.end()}
   if(p.startsWith('/test/'))return on(req,res,desk,req.url.slice(5));
   // The browser signs in through this same address. The database part of the stand-in stays closed to the outside.
-  if(p==='/config.js'){res.writeHead(200,{'content-type':'text/javascript; charset=utf-8','cache-control':'no-store'});return res.end(`window.WSM_CONFIG=${JSON.stringify({supabaseUrl:origin,supabaseAnonKey:'public-key',...(realMail?{}:{mailOff:true})})};`)}
+  if(p==='/config.js'){res.writeHead(200,{'content-type':'text/javascript; charset=utf-8','cache-control':'no-store'});return res.end(`window.WSM_CONFIG=${JSON.stringify({supabaseUrl:origin,supabaseAnonKey:'public-key',...(realMail?{mailTells:true}:{mailOff:true})})};`)}
   if(p.startsWith('/auth/v1/')&&!p.startsWith('/auth/v1/admin')){if(req.method==='POST'&&/\/(signup|resend|recover|token)$/.test(p)&&!/grant_type=refresh_token/.test(u.search)&&slow(req,p)){res.writeHead(429,{'content-type':'application/json'});return res.end('{"code":"over_request_rate_limit","error_code":"over_request_rate_limit","msg":"Too many requests"}')}return on(req,res,auth,req.url)}
   if(/^\/(auth|rest)\/v1(\/|$)/.test(p)){res.writeHead(404);return res.end()}
   on(req,res,site,req.url)});
