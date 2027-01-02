@@ -59,9 +59,9 @@ Schedule of the owner, 2 January 2027, evening. All times are Nigerian time (WAT
 - If a plan was paid for after the Lifetime checkout was opened, that checkout opens nothing. The payment waits for a refund, and the customer is told
 - If the Lifetime payment was made first, it counts at its price, whichever notice arrives first
 
-## Checked again on 2 January 2027, version 0.27.3
+## Checked on staging on 2 January 2027, version 0.28.1
 
-- Staging: visitor, free, unpaid, pending and failed customers see and are charged 1,000,000 naira; customers with a verified monthly or annual payment 1,500,000. Simulated payments, real server
-- Also tested: refunded, expired, cancelled, upgraded and downgraded plans stay at 1,500,000. A second account of the same business pays 1,500,000 when it buys for that business, and 1,000,000 for an own business that never paid. Access given by hand, without a payment, does not count as a payment
-- Steps 21, 22 and 23 are rehearsed on a live-like copy (tests stage57) and not applied. The approval words stand in docs/release/DEPLOYMENT-0.27.3.md
-- No rule was changed or added
+- Both changes of the Lifetime PRO price were watched on the real server with the dates moved near, 30 of 30 checks: price in the app, quote, checkout, payment page and website before and after; a page opened before the end; a checkout paid in time; a checkout paid too late; a customer with a paid plan. Payments were simulated
+- To the millisecond, with the real dates: tests stage58. Steps 19, 21, 22 and 23 on a live-like copy, with the way back: stage57 and stage58
+- To watch a change again: test desk of staging, "Watch the Lifetime PRO offer end"
+- Steps 21, 22, 23 and 24 are not applied to the live database. The approval words stand in docs/release/DEPLOYMENT-0.28.1.md
