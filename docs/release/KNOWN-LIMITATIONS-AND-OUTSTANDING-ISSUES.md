@@ -1,3 +1,21 @@
+# State on 2 January 2027, version 0.27.3 (commit db63448)
+
+This part counts. The text below it is older and kept as history.
+
+Ready for a release in the program itself: yes. 640 of 640 automatic tests, 148 of 148 checks and 15 of 15 acceptance tests on staging.
+
+What is missing, and who can give it:
+1. Email: an own domain, otherwise other people find the emails under Spam (WSM-256). docs/EMAIL-DOMAIN.md
+2. AI drafts: a free Cloudflare account, two values in Render (WSM-254). docs/INTEGRATIONS.md
+3. Paystack: a test key first, then the approval by Paystack for real payments
+4. WhatsApp: a verified Meta business, app, number, token
+5. Real iPhone, iPad, Android phone and Safari. docs/DEVICE-CHECKLIST.md
+6. A person who listens to some of the 69 films. Another program checked the first part of the spoken words against the script, about 3.5 percent of the words differed, mostly names and spellings
+7. Database steps 19, 21 and 22 on the live database, before the first sale
+8. The release itself
+
+Limits: the free staging service sleeps after 15 minutes and then loses workspaces and records, accounts come back. The free Cloudflare amount is shared by all customers, about 400 drafts a day.
+
 # Known limitations and outstanding issues
 
 > The current list is docs/delivery/WSM-PRO-OUTSTANDING-ISSUES-REGISTER.md. This one shows the state after Stage 17.

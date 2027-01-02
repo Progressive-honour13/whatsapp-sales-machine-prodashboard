@@ -41,3 +41,10 @@ Rule of the owner, 2 January 2027. It replaces the offer of 1 January with a reg
 - It looks three times: at the quote, at checkout, and when the payment arrives
 - If a plan was paid for after the Lifetime checkout was opened, that checkout opens nothing. The payment waits for a refund, and the customer is told
 - If the Lifetime payment was made first, it counts at ₦1,000,000, whichever notice arrives first
+
+## Checked again on 2 January 2027, version 0.27.3
+
+- Staging: visitor, free, unpaid, pending and failed customers see and are charged 1,000,000 naira; customers with a verified monthly or annual payment 1,500,000. Simulated payments, real server
+- Also tested: refunded, expired, cancelled, upgraded and downgraded plans stay at 1,500,000. A second account of the same business pays 1,500,000 when it buys for that business, and 1,000,000 for an own business that never paid. Access given by hand, without a payment, does not count as a payment
+- Steps 21 and 22 are rehearsed on a live-like copy (tests stage57) and not applied. The approval words stand in docs/release/DEPLOYMENT-0.27.3.md
+- No rule was changed or added

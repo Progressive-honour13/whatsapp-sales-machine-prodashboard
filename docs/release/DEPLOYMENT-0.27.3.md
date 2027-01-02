@@ -1,8 +1,8 @@
-# Release package: version 0.27.0
+# Release package: version 0.27.3
 
 Prepared on 2 January 2027. **Not carried out.** It needs the owner's separate, written approval.
 
-- Commit: COMMITHERE
+- Commit: db63448c5d37e768969d0725964b565c9d3ae8bb
 - Replaces the package for 0.26.3 (commit 5e1c149). New since 0.26.3: 69 Academy films, the AI sales assistant with eight jobs on a free service, reading aloud, shorter emails. Also: Lifetime PRO priced by payment history, emails in the WSM PRO design. See docs/PRICING.md and docs/release/email-templates
 - Destination: the existing Render service whatsapp-sales-machine-prodashboard. No new service
 - Database: no step is needed for the release. Step 19 (plans), step 20 (devices and security records), step 21 (approved prices) and step 22 (Lifetime PRO by payment history) are separate, see below. Payments: closed. GitHub main: not touched
@@ -14,11 +14,11 @@ Prepared on 2 January 2027. **Not carried out.** It needs the owner's separate, 
 - Region Singapore, free plan, build command "npm install", start command "npm start"
 - Branch main, automatic deployment on, no health check
 
-## Settings: live service compared with version 0.27.0
+## Settings: live service compared with version 0.27.3
 
 Names only. No value was read.
 
-Used by 0.27.0 and present: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, APP_ORIGIN, NODE_ENV, PAYSTACK_SECRET_KEY, META_APP_SECRET, WHATSAPP_VERIFY_TOKEN, AI_PRIMARY_PROVIDER, DEEPSEEK_API_KEY, DEEPSEEK_MODEL, LLM7_ENABLED, LLM7_API_KEY, LLM7_BASE_URL, LLM7_MODEL, ELEVENLABS_API_KEY, TINYFISH_API_KEY
+Used by 0.27.3 and present: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, APP_ORIGIN, NODE_ENV, PAYSTACK_SECRET_KEY, META_APP_SECRET, WHATSAPP_VERIFY_TOKEN, AI_PRIMARY_PROVIDER, DEEPSEEK_API_KEY, DEEPSEEK_MODEL, LLM7_ENABLED, LLM7_API_KEY, LLM7_BASE_URL, LLM7_MODEL, ELEVENLABS_API_KEY, TINYFISH_API_KEY
 
 AI drafts on the live service stop until CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_AI_TOKEN are there: LLM7 does not start by itself any more, and it asks for a paid balance anyway
 
@@ -113,7 +113,7 @@ File: supabase/migrations/20270102100000_agreed_plans.sql. Way back: supabase/ro
 
 What it does: gives the plans their names and numbers of workspaces, makes one payment cover the buyer's own workspaces, sets the free start to one workspace, and corrects the plan names in seven Academy sentences. It changes no price, customer, workspace, contact or order.
 
-Without it, version 0.27.0 shows the new names and prices, keeps the old rule (two workspaces, one plan for each) and refuses to open checkout, even if payments are switched on. So the step must come before the first sale, not before the release.
+Without it, version 0.27.3 shows the new names and prices, keeps the old rule (two workspaces, one plan for each) and refuses to open checkout, even if payments are switched on. So the step must come before the first sale, not before the release.
 
 People who own two free workspaces today keep both.
 
@@ -123,7 +123,7 @@ File: supabase/migrations/20270103100000_sessions_and_security.sql. Way back: su
 
 What it does: adds three new, empty tables and seven functions that only the server may use. It keeps who is online, devices, network addresses, sign-ins and failed tries for 90 days. It changes no existing table or record.
 
-Without it, version 0.27.0 works. The list of devices and the two security pages for the administrator stay empty and say so.
+Without it, version 0.27.3 works. The list of devices and the two security pages for the administrator stay empty and say so.
 
 Going back removes the collected security records and nothing else.
 
