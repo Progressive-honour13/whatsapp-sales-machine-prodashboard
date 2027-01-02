@@ -1458,3 +1458,10 @@ WSM-064 to WSM-067 and WSM-070 were faults in the new work, found by its own tes
 - ElevenLabs is now off until VOICE_PROVIDER names it. Without it nothing is sent. Reading aloud uses the free voice of the device. A text and a day have limits for an outside voice
 - Files: lib/voice.js, public/voice.js
 - Test: stage56
+
+## WSM-261 (Medium, closed in 0.27.1): The Max plan promised a voice service that is not switched on
+
+- The list of the Max plan named "Voice generation", and a notice said that it starts on Max. The service costs money and is off
+- Correction: the promise is gone. The page says that reading aloud uses the free voice of the device, on every plan
+- Files: public/app.js
+- Test: stage56

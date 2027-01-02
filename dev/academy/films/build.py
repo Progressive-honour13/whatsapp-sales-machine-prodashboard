@@ -27,6 +27,6 @@ for x in json.load(open('beats.json')):
     with open('/tmp/c.txt','w') as f:
         for p,d in lst: f.write(f"file '{p}'\nduration {d:.3f}\n")
         f.write(f"file '{lst[-1][0]}'\n")
-    with open(f'out/{i}.vtt','w') as f: f.write('WEBVTT\n\n'+''.join(f"{ts(a)} --> {ts(e)}\n{p}\n\n" for a,e,p in cues))
+    with open(f'out/{i}.vtt','w') as f: f.write('WEBVTT\n\n'+''.join(f"{ts(a)} --> {ts(e)} line:3%\n{p}\n\n" for a,e,p in cues))
     subprocess.run(['ffmpeg','-y','-v','error','-f','concat','-safe','0','-i','/tmp/c.txt','-i','/tmp/a.wav','-vf','fps=10,format=yuv420p','-c:v','libx264','-profile:v','high','-preset','slow','-tune','stillimage','-crf','30','-g','250','-af','loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100','-c:a','aac','-b:a','40k','-ac','1','-t',f'{t:.3f}','-movflags','+faststart','-metadata',f"title=WSM Pro Academy {x['course']}.{x['position']}: {x['title']}",'-metadata','comment=Narration: computer voice (Kokoro-82M, Apache 2.0). Invented records only.',f'out/{i}.mp4'],check=True)
     print(i,round(t,1),os.path.getsize(f'out/{i}.mp4')//1024,'KB',flush=True)
